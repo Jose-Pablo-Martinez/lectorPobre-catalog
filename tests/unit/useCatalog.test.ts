@@ -240,11 +240,13 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
         const productosConSub: Producto[] = [
             {
                 ...PRODUCTOS_MOCK[0]!,
-                subcategoria: {
-                    nombre: 'Acrílico',
-                    slug: { _type: 'slug', current: 'acrilico' },
-                    categoriaPadreSlug: 'llaveros',
-                },
+                subcategorias: [
+                    {
+                        nombre: 'Acrílico',
+                        slug: { _type: 'slug', current: 'acrilico' },
+                        categoriaPadreSlug: 'llaveros',
+                    },
+                ],
             },
             {
                 _id: 'prod-4',
@@ -255,11 +257,13 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 nombre: 'Llavero Botánico Hoja Monstera',
                 slug: { _type: 'slug', current: 'llavero-monstera' },
                 categoria: { nombre: 'Llaveros', slug: { _type: 'slug', current: 'llaveros' } },
-                subcategoria: {
-                    nombre: 'Resina',
-                    slug: { _type: 'slug', current: 'resina' },
-                    categoriaPadreSlug: 'llaveros',
-                },
+                subcategorias: [
+                    {
+                        nombre: 'Resina',
+                        slug: { _type: 'slug', current: 'resina' },
+                        categoriaPadreSlug: 'llaveros',
+                    },
+                ],
                 stock: 6,
                 precio: 95,
                 activo: true,
@@ -332,21 +336,21 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 _id: 'l-xib',
                 nombre: 'Llavero Xibalba',
                 precio: 90,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             {
                 ...PRODUCTOS_MOCK[0]!,
                 _id: 'l-mis',
                 nombre: 'Llavero Místico',
                 precio: 75,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             {
                 ...PRODUCTOS_MOCK[0]!,
                 _id: 'l-esp',
                 nombre: 'Llavero Edición Oro',
                 precio: 150,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             PRODUCTOS_MOCK[1]!,
         ];
@@ -485,11 +489,6 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 },
                 null,
             ],
-            subcategoria: {
-                nombre: 'Resina',
-                slug: { _type: 'slug', current: 'resina' },
-                categoriaPadreSlug: 'llaveros',
-            },
         };
 
         const resueltas = getProductSubcategories(productoMultiSub);
@@ -587,5 +586,107 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 }
             )
         ).toBe(true);
+    });
+
+    it('PC-UT-MSUB-03: combina múltiples subcategorías con intersección AND en useCatalog y soporta toggle/limpieza', () => {
+        const subcategoriasMock: Subcategoria[] = [
+            {
+                _id: 'sub-locales',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Locales',
+                slug: { _type: 'slug', current: 'locales' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+            {
+                _id: 'sub-acrilico',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Acrílico',
+                slug: { _type: 'slug', current: 'acrilico' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+            {
+                _id: 'sub-resina',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Resina',
+                slug: { _type: 'slug', current: 'resina' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+        ];
+
+        const prodLocalAcrilico: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'l-loc-acr',
+            nombre: 'Llavero Local Acrílico',
+            subcategorias: [
+                { nombre: 'Locales', slug: { _type: 'slug', current: 'locales' }, categoriaPadreSlug: 'llaveros' },
+                { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' }, categoriaPadreSlug: 'llaveros' },
+            ],
+        };
+        const prodLocalResina: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'l-loc-res',
+            nombre: 'Llavero Local Resina',
+            subcategorias: [
+                { nombre: 'Locales', slug: { _type: 'slug', current: 'locales' }, categoriaPadreSlug: 'llaveros' },
+                { nombre: 'Resina', slug: { _type: 'slug', current: 'resina' }, categoriaPadreSlug: 'llaveros' },
+            ],
+        };
+        const prodSoloAcrilico: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'l-acr',
+            nombre: 'Llavero Nacional Acrílico',
+            subcategorias: [
+                { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' }, categoriaPadreSlug: 'llaveros' },
+            ],
+        };
+
+        const catalog = useCatalog({
+            initialProductos: [prodLocalAcrilico, prodLocalResina, prodSoloAcrilico],
+            initialCategorias: CATEGORIAS_MOCK,
+            initialSubcategorias: subcategoriasMock,
+            categoria: 'llaveros',
+            subcategorias: ['locales', 'acrilico'],
+            criterioOrden: 'alfabetico_asc',
+        });
+
+        expect(catalog.subcategoriasSeleccionadas.value).toEqual(['locales', 'acrilico']);
+        expect(catalog.productosFiltrados.value.map((p) => p._id)).toEqual(['l-loc-acr']);
+
+        // Desactivar 'acrilico' y activar 'resina'
+        catalog.seleccionarSubcategoria('acrilico');
+        catalog.seleccionarSubcategoria('resina');
+        expect(catalog.subcategoriasSeleccionadas.value).toEqual(['locales', 'resina']);
+        expect(catalog.productosFiltrados.value.map((p) => p._id)).toEqual(['l-loc-res']);
+
+        // Asignación directa por arreglo y limpieza explícita
+        catalog.seleccionarSubcategoria(['locales']);
+        expect(catalog.productosFiltrados.value.map((p) => p._id)).toEqual([
+            'l-loc-acr',
+            'l-loc-res',
+        ]);
+        catalog.limpiarSubcategorias();
+        expect(catalog.subcategoriasSeleccionadas.value).toEqual([]);
+        expect(catalog.productosFiltrados.value).toHaveLength(3);
     });
 });

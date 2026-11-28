@@ -9,12 +9,18 @@ import { describe, expect, it } from 'vitest';
 import {
     esRangoPrecioInvalido,
     hashSeedConId,
+    isSubcategorySelected,
     matchesPriceFilter,
+    matchesSubcategoryFilters,
+    MAX_SUBCATEGORY_FILTERS,
+    normalizeSubcategoryFilterList,
     OPCIONES_ORDEN_CATALOGO,
     ordenarProductos,
+    parseSubcategoryFilterParam,
     resolverCriterioOrden,
     resolverRangoPrecio,
     sanitizarPrecioLimite,
+    toggleSubcategorySelection,
 } from '~/composables/catalog/catalogFilters';
 import type { Producto } from '~/types/sanity';
 
@@ -183,5 +189,67 @@ describe('P0.0-C: Ordenación Dinámica y Filtros de Precio (catalogFilters.ts)'
             min: null,
             max: null,
         });
+    });
+
+    it('PC-UT-MSUB-01: gestiona multi-selección AND, toggle, limpieza y límite máximo de subcategorías', () => {
+        expect(normalizeSubcategoryFilterList(undefined)).toEqual([]);
+        expect(normalizeSubcategoryFilterList([' Locales ', 'locales', '', 'Grandes'])).toEqual([
+            'Locales',
+            'Grandes',
+        ]);
+
+        let selection = toggleSubcategorySelection([], 'locales');
+        expect(selection).toEqual(['locales']);
+        selection = toggleSubcategorySelection(selection, 'grandes');
+        expect(selection).toEqual(['locales', 'grandes']);
+        expect(isSubcategorySelected(selection, 'Locales')).toBe(true);
+        expect(isSubcategorySelected(selection, 'pequenos')).toBe(false);
+        expect(isSubcategorySelected(selection, '')).toBe(false);
+
+        // Toggle off individual y limpieza total con ""
+        selection = toggleSubcategorySelection(selection, 'LOCALES');
+        expect(selection).toEqual(['grandes']);
+        selection = toggleSubcategorySelection(selection, '');
+        expect(selection).toEqual([]);
+        expect(isSubcategorySelected(selection, '')).toBe(true);
+
+        // Tope máximo de subcategorías seleccionadas
+        const maxed = Array.from({ length: MAX_SUBCATEGORY_FILTERS }, (_, i) => `sub-${i}`);
+        expect(toggleSubcategorySelection(maxed, 'extra')).toHaveLength(MAX_SUBCATEGORY_FILTERS);
+
+        const stickerLocalGrande: Producto = {
+            ...crearProducto('st-lg', 'Sticker G Local', 40),
+            categoria: { nombre: 'Stickers', slug: { _type: 'slug', current: 'stickers' } },
+            subcategorias: [
+                { nombre: 'Locales', slug: { _type: 'slug', current: 'locales' }, categoriaPadreSlug: 'stickers' },
+                { nombre: 'Grandes', slug: { _type: 'slug', current: 'grandes' }, categoriaPadreSlug: 'stickers' },
+            ],
+        };
+        const stickerSoloGrande: Producto = {
+            ...crearProducto('st-g', 'Sticker G Bandido', 40),
+            categoria: { nombre: 'Stickers', slug: { _type: 'slug', current: 'stickers' } },
+            subcategorias: [
+                { nombre: 'Grandes', slug: { _type: 'slug', current: 'grandes' }, categoriaPadreSlug: 'stickers' },
+            ],
+        };
+
+        expect(matchesSubcategoryFilters(stickerLocalGrande, ['locales', 'grandes'])).toBe(true);
+        expect(matchesSubcategoryFilters(stickerSoloGrande, ['locales', 'grandes'])).toBe(false);
+        expect(matchesSubcategoryFilters(stickerSoloGrande, [])).toBe(true);
+    });
+
+    it('PC-UT-MSUB-02: parsea y sanitiza ?sub= con múltiples slugs separados por coma', () => {
+        expect(parseSubcategoryFilterParam('locales, grandes, locales')).toEqual([
+            'locales',
+            'grandes',
+        ]);
+        expect(parseSubcategoryFilterParam(['locales,pequenos', 'bad slug!', '<script>'])).toEqual([
+            'locales',
+            'pequenos',
+        ]);
+        expect(parseSubcategoryFilterParam(null)).toEqual([]);
+
+        const oversized = Array.from({ length: 15 }, (_, i) => `slug-${i}`).join(',');
+        expect(parseSubcategoryFilterParam(oversized)).toHaveLength(MAX_SUBCATEGORY_FILTERS);
     });
 });

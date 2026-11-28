@@ -227,10 +227,12 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             props: {
                 initialProducto: {
                     ...DETALLE_PRODUCTO,
-                    subcategoria: {
-                        nombre: 'Esmaltados',
-                        slug: { _type: 'slug', current: 'esmaltados' },
-                    },
+                    subcategorias: [
+                        {
+                            nombre: 'Esmaltados',
+                            slug: { _type: 'slug', current: 'esmaltados' },
+                        },
+                    ],
                 },
                 initialConfig: null,
                 initialComentarios: [],

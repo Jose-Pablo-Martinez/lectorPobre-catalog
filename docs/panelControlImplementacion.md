@@ -31,11 +31,12 @@ El desarrollo se divide en entregas secuenciales e independientes:
 | Productos | Crear, editar, eliminar, publicar/despublicar, orden, asignación de subcategoría | RF-11, RF-13 |
 | Imágenes | Subir, reemplazar, eliminar y asignar imagen principal/galería | RF-12 |
 | Stock | Vista y edición rápida de existencias, alertas de bajo stock | RF-14 |
-| Categorías y Subcategorías | CRUD de categorías y subcategorías jerárquicas, asignación y reordenamiento | RF-13 (ampliado), RF-04 (ampliado) |
+| Categorías y Subcategorías | CRUD de categorías y subcategorías jerárquicas, asignación múltiple (`subcategorias[]`), reordenamiento y filtros combinables (`AND`) en catálogo | RF-13 (ampliado), RF-04 (ampliado) |
 | Configuración global | Paleta (RF-15), variantes visuales (RF-16), WhatsApp (RF-17), redes sociales (RF-05), sinónimos de búsqueda, criterio de orden predeterminado del catálogo | RF-15, RF-16, RF-17, RF-05, RF-04 (ampliado) |
 | Páginas institucionales y legales (`/info` y `/terminos`) | Edición controlada de historia del emprendimiento, pasos/cuidados y cláusulas legales LFPC (respaldada por documento singleton en Sanity) sin tocar código fuente | RF-01, RF-17, RF-20 |
 | Moderación | Aprobar/rechazar/eliminar comentarios y calificaciones | RF-06, RF-07 |
 | Métricas y gráficas | Productos más vistos, comentarios, calificaciones, stock, resumen de tráfico | RF-14 (ampliado) / RNF-06 |
+| Sincronización con Meta | Sincronización automática de stock y disponibilidad hacia Meta Commerce Manager (WhatsApp Business / catálogo Meta) vía Data Feed programado y Catalog Batch API (`items_batch`) | RF-14 (ampliado), RF-17 |
 
 ### 1.3 Fuera de alcance
 
@@ -57,7 +58,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **`v1.3.0`** | *Minor (Pre-Panel)* | **P0.0-B** | Subcategorías jerárquicas en Sanity (`subcategoria`) y catálogo (chips contextuales de 2.º nivel y breadcrumbs Schema.org), conviviendo sin migración con `palabrasClave` | `feat/catalog-subcategories` → `develop` → `release/1.3.0` → `main` |
 | **`v1.4.0`** | *Minor (Pre-Panel)* | **P0.0-C** | Ordenación dinámica configurable (`criterioOrdenDefault` en Sanity con fallback `aleatorio` + selector de 6 opciones para el cliente) y filtros de presupuesto (`< $50`, `< $100`, `< $200` y rango `De $X a $Y`) | `feat/catalog-sorting-price-filters` → `develop` → `release/1.4.0` → `main` |
 | **`v1.5.0`** | *Minor (Pre-Panel)* | **P0.0-D** | Páginas públicas `/info` (emprendimiento + diagrama de flujo de compra SVG) y `/terminos` (Términos y Condiciones mínimos obligatorios LFPC/PROFECO), enlaces en footer y avisos en cotizaciones WhatsApp, SEO/JSON-LD, `sitemap.xml`, soporte multi-subcategorías (`subcategorias[]` de la misma categoría) y saneamiento SonarQube/Go | `featinfo-politics` → `develop` → `release/1.5.0` → `main` |
-| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas y hardening | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
+| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, retiro definitivo del campo legado `subcategoria` *(listo en `2df17e9`)*, filtros combinables `AND` de subcategorías *(`P6.5-A` ✅ listo en `11aa028`)*, sincronización automática de stock con Meta (`P6.5-B`) y hardening *(las mejoras de subcategorías ya completadas en esta rama pueden adelantarse si se requiere parcheo urgente)* | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
 
 ### 2.2 Fases de Ejecución
 
@@ -74,6 +75,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **P4** | `v2.0.0` | Gestión de catálogo | Productos, categorías, imágenes, stock | CRUD completo, subida de imágenes, edición rápida de stock |
 | **P5** | `v2.0.0` | Configuración global y moderación | Paleta, variantes, redes, comentarios | Formularios de configuración, bandeja de moderación |
 | **P6** | `v2.0.0` | Métricas y gráficas | Dashboard | Gráficas y KPIs desde Sanity y analítica |
+| **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables (`P6.5-A` ✅) y sincronización con Meta (`P6.5-B`) | Catálogo público (`catalogFilters.ts`, `useCatalog.ts`, `SubcategoryChipsList.vue`, `index.vue`) + `admin-api` (`pkg/meta`) + panel `admin/` | Multi-selección AND de subcategorías (`?sub=locales,grandes`, completado en `11aa028`), Data Feed CSV/TSV horario y push `items_batch` a Meta Commerce Manager |
 | **P7** | `v2.0.0` | Hardening, pruebas y liberación | Seguridad, V&V, despliegue | Checklist de seguridad, pruebas E2E, release, documentación para el cliente |
 
 ---
@@ -92,6 +94,8 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | Aislamiento ante clientes | Sin enlaces ni código del panel en el bundle de la tienda, `noindex`, `robots.txt` sin pistas, respuesta **404** a no autenticados | Los clientes no pueden descubrir la ruta |
 | Reflejo en la tienda | Cada mutación dispara el webhook de rebuild existente (Fase 4 de la tienda) | La tienda se actualiza en < 5 min |
 | Gráficas | Librería ligera (p. ej. Chart.js vía `vue-chartjs`) | Sin dependencias pesadas; carga solo en el panel |
+| Filtros de subcategorías en tienda | Multi-selección combinable con lógica **AND** (`?cat=stickers&sub=locales,grandes`) sobre `subcategorias[]` | Permite cruzar atributos (p. ej. `Locales` + `Grandes`) sin crear subcategorías compuestas |
+| Sincronización de stock con Meta | Integración desacoplada vía **Meta Commerce Manager** en 2 etapas progresivas: (1) Data Feed público programado cada 1 h y (2) Catalog Batch API (`items_batch`) desde `admin-api` | Reconciliación garantizada sin tokens en etapa 1 y actualización casi en tiempo real desde el panel en etapa 2 |
 | V&V | Se **reutiliza** [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) y se extiende con IDs `PC-*` | Una sola fuente de reglas de verificación |
 
 > [!NOTE]
@@ -375,6 +379,10 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | All | Vercel KV |
 | `STORE_REBUILD_HOOK_URL` | Production | Deploy Hook de la tienda |
 | `ALLOWED_ORIGIN` | Production / Preview | `https://admin.lectorpobre.com` (prohibido usar `*`; en Preview usar origen exacto o validación estricta `https://*-*.vercel.app` — `V-09`) |
+| `META_SYNC_ENABLED` | All *(Fase P6.5, opcional)* | `true` / `false` — Feature flag para activar o desactivar la sincronización push hacia Meta |
+| `META_CATALOG_ID` | Production / Preview *(Fase P6.5, opcional)* | ID numérico del catálogo en Meta Commerce Manager (`^\d{5,30}$`) |
+| `META_SYSTEM_USER_TOKEN` | Production / Preview *(Fase P6.5, opcional)* | Token permanente de System User con permiso `catalog_management`, estrictamente en servidor (`V-10`) |
+| `META_GRAPH_API_VERSION` | All *(Fase P6.5, opcional)* | Versión objetivo de Graph API (ej. `v22.0`), validada con `^v\d+\.\d+$` para facilitar rotación anual |
 
 ### P0.3 Verificación y Controles de Seguridad
 
@@ -496,6 +504,8 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 | GET/PATCH | `/api/admin/config` | Configuración global |
 | GET/PATCH/DELETE | `/api/admin/moderacion` | Comentarios y calificaciones |
 | GET | `/api/admin/metricas` | Agregados para el dashboard |
+| GET | `/api/admin/meta/status` | Estado de sincronización con Meta, último sync y errores por `retailer_id` (`P6.5`) |
+| POST | `/api/admin/meta/sync` | Disparar sincronización manual / reintento de lote hacia Meta (`items_batch`, rate-limited, `P6.5`) |
 
 ### P3.3 Tests
 
@@ -526,7 +536,7 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 1. **Productos:** tabla con búsqueda, filtros (categoría, estado, stock) y paginación; formulario de creación/edición con validación y vista previa de cómo se verá en la tienda. Validar en servidor `slug` con regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` (evitando caracteres que rompan rutas o el sitemap XML — `M-2`) y `precio` numérico finito `>= 0` (`V-08`).
 2. **Imágenes:** subida con previsualización, recorte/hotspot básico, texto alternativo obligatorio (accesibilidad), reordenar galería. **Seguridad de archivos (`POST /api/admin/imagenes`):** validar *magic bytes* en servidor con `http.DetectContentType` permitiendo únicamente `image/jpeg`, `image/png`, `image/webp` e `image/avif` (rechazar explícitamente `image/svg+xml` y HTML para prevenir Stored XSS), limitar tamaño a 5 MB y generar nombres de asset sanitizados sin usar rutas del cliente.
 3. **Categorías y Subcategorías:** CRUD de categorías y subcategorías jerárquicas (establecidas en P0.0) con reordenamiento determinista; selector dependiente multi-selección de subcategorías en formulario de producto (`subcategorias[]`, validando en servidor que todas pertenezcan a la misma `categoriaPadre` seleccionada); impedir eliminar categorías o subcategorías que aún tengan productos referenciados sin reasignación previa.
-4. **Stock:** edición rápida en línea, indicador de bajo stock configurable, historial opcional de ajustes; validar en servidor que `stock` sea entero en rango `[0, 99999]`.
+4. **Stock:** edición rápida en línea, indicador de bajo stock configurable, historial opcional de ajustes; validar en servidor que `stock` sea entero en rango `[0, 99999]`. Cuando `META_SYNC_ENABLED=true` (`P6.5-B`), guardar un ajuste de stock dispara de forma asíncrona/debounced la sincronización hacia Meta Commerce Manager sin bloquear la escritura en Sanity.
 5. Confirmación explícita al eliminar y estado "borrador/publicado".
 
 ### P4.2 Tests
@@ -610,6 +620,160 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 
 ---
 
+## Fase P6.5 — Mejoras Extras para `v2.0.0`: Filtros Combinables y Sincronización con Meta
+
+**Objetivo:** Incorporar dos mejoras funcionales y de integración para la entrega `v2.0.0`: (A) combinación multi-selección de subcategorías en el catálogo público sin crear taxonomías artificiales, y (B) sincronización automatizada de inventario y disponibilidad hacia Meta Commerce Manager.
+
+**Satisface:** RF-04 (ampliado), RF-14 (ampliado), RF-17, RNF-04, RNF-05
+
+> [!NOTE]
+> **Consolidación en `v2.0.0`:** La limpieza del campo heredado `subcategoria` (`refactor/remove-legacy-subcategoria`) se mantiene preparada para liberarse junto con **`v2.0.0`**, salvo que se requiera un parcheo urgente previo a `main`.
+
+---
+
+### P6.5-A — Filtros Combinables de Subcategorías en Catálogo Público (Multi-selección AND) *(✅ Completado — `11aa028`)*
+
+**Estado:** Implementado y verificado (`Vitest` 20/20 archivos, 128/128 pruebas, `nuxt typecheck`, `nuxt generate` y 0.00 % duplicación en código nuevo).
+
+**Alcance:** Permitir al visitante seleccionar múltiples chips de subcategorías dentro de una misma categoría principal (por ejemplo: `Stickers` → **`Locales` + `Grandes`**, o **`Locales` + `Pequeños`**) aplicando intersección lógica **AND** sobre `subcategorias[]`, sin tener que crear nuevas subcategorías compuestas en Sanity.
+
+#### 1. Reglas funcionales y de UX
+
+- **Activación por toggle:** hacer clic o tap en un chip de subcategoría lo agrega o lo retira de la selección activa (`subcategoriasSeleccionadas[]`).
+- **Intersección lógica (`AND`):** cuando hay 2 o más subcategorías activas, solo se muestran productos cuyo arreglo `subcategorias[]` contenga **todas** las subcategorías seleccionadas.
+- **Chip `"Todas"`:** limpia `subcategoriasSeleccionadas[]` y muestra todos los productos de la categoría padre.
+- **Reinicio automático:** cambiar de categoría principal o ejecutar una búsqueda libre por palabras clave limpia `subcategoriasSeleccionadas[]` para evitar estados vacíos confusos.
+- **Estado vacío asistido:** si una combinación (`Locales` + otra subcategoría) no arroja resultados, mostrar un botón directo `"Limpiar combinación de subcategorías"` en el estado vacío del catálogo.
+
+#### 2. Cambios técnicos implementados
+
+1. **Lógica pura (`composables/catalog/catalogFilters.ts`):**
+   - `normalizeSubcategoryFilterList`, `parseSubcategoryFilterParam` (regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` y límite `MAX_SUBCATEGORY_FILTERS = 10`), `toggleSubcategorySelection`, `isSubcategorySelected` y `matchesSubcategoryFilters` (lógica `AND`).
+2. **Estado y filtrado (`composables/useCatalog.ts`):**
+   - Evolucionado `subcategoriaSeleccionada` (`computed` de compatibilidad) → `subcategoriasSeleccionadas: Ref<string[]>`, exponiendo `seleccionarSubcategoria` (toggle / arreglo) y `limpiarSubcategorias()`.
+3. **Componente DRY y vista (`components/SubcategoryChipsList.vue`, `pages/index.vue`):**
+   - Extraído `SubcategoryChipsList.vue` reutilizado en barra móvil (`md`) y escritorio (`sm`) con icono `Check` y `aria-pressed` dentro de `<fieldset>` (sin `Web:S6819`), además de deep-linking `?sub=locales,grandes` y botón de limpieza en estado vacío.
+
+#### 3. Tests (`Modelo en V`)
+
+- [x] `PC-UT-MSUB-01` (`catalogFilters.test.ts`): intersección `AND` con múltiples subcategorías (`Locales` + `Grandes`, `Locales` + `Pequeños`), toggle individual, limpieza con `"Todas"` y tope de 10.
+- [x] `PC-UT-MSUB-02` (`catalogFilters.test.ts`): parseo y sanitización defensiva de `?sub=locales,grandes` (deduplicación, rechazo de slugs inválidos y límite de 10 ítems).
+- [x] `PC-UT-MSUB-03` (`useCatalog.test.ts`): multi-selección `AND`, toggle y limpieza explícita en `useCatalog`.
+- [x] `PC-ST-MSUB-01` (`CatalogControls.test.ts`): flujo interactivo en `pages/index.vue` verificando `aria-pressed`, selección múltiple y botón de limpieza en estado vacío.
+
+---
+
+### P6.5-B — Integración y Sincronización Automática de Stock con Meta Commerce Manager
+
+**Objetivo:** Mantener sincronizados de forma automática el stock (`inventory`) y la disponibilidad (`availability`) del catálogo de **Meta Commerce Manager** (que alimenta WhatsApp Business y canales de Meta) respecto a los datos reales de Sanity gestionados desde el Panel de Control (`v2.0.0`).
+
+#### 1. Principio arquitectónico y dirección del flujo
+
+- **Fuente única de verdad:** Sanity Content Lake (editado desde `admin/` → `admin-api`) es el único maestro de inventario y precios.
+- **Dirección unidireccional (`Web / Panel → Meta`):** debido a que LectorPobre opera sin checkout en línea (`RNF-01`), cuando el administrador registra una venta o ajusta existencias en el panel (`P4`), el cambio se guarda en Sanity y se propaga automáticamente hacia Meta.
+- **Regla de plataforma Meta:** Meta **no** expone una API pública para editar el catálogo local creado dentro de la app gratuita de WhatsApp Business en el celular; toda automatización debe pasar por un **Catálogo central en Meta Commerce Manager** vinculado a un Meta Business Portfolio.
+
+```mermaid
+flowchart LR
+    Admin["Administrador (Panel admin/)"] -->|"1. Edita stock o producto"| Api["Backend Go (admin-api)"]
+    Api -->|"2. Patch con _rev"| Sanity[("Sanity Content Lake")]
+    Api -->|"3. Push items_batch (asincrono)"| MetaAPI["Meta Graph API (items_batch)"]
+    Sanity -->|"4. Rebuild SSG /api/feeds/meta-catalog.csv"| Feed["Data Feed Publico (Pull cada 1 h)"]
+    Feed -->|"Reconciliacion horaria"| Commerce["Meta Commerce Manager"]
+    MetaAPI -->|"Actualizacion casi inmediata"| Commerce
+    Commerce -->|"Catalogo conectado / WABA"| Channels["WhatsApp Business / Canales Meta"]
+```
+
+#### 2. Estrategia dual progresiva (híbrida recomendada)
+
+Para combinar simplicidad operativa y respuesta rápida, la integración se diseña en dos capas complementarias:
+
+| Aspecto | Etapa 1: Data Feed Programado *(Pull)* | Etapa 2: Catalog Batch API `items_batch` *(Push)* |
+|---|---|---|
+| **Mecanismo** | Endpoint público de solo lectura en la tienda (`GET /api/feeds/meta-catalog.csv` o `.tsv`) generado en build SSG o cacheado | Backend Go `admin-api/pkg/meta` envía `POST https://graph.facebook.com/<VERSION>/<CATALOG_ID>/items_batch` tras mutaciones de inventario |
+| **Frecuencia de sync** | Automática cada **1 hora** (programada en Commerce Manager) | **Casi inmediata** (segundos después de guardar en el panel, con debounce corto) |
+| **Dependencia de credenciales** | **Cero tokens** de Meta en servidor | Requiere `META_SYSTEM_USER_TOKEN` (`catalog_management`) y `META_CATALOG_ID` |
+| **Rol en la arquitectura** | **Base segura y red de reconciliación** (corrige cualquier falla puntual de red o expiración de token) | **Acelerador en tiempo real** al editar stock, precios o activar/ocultar piezas |
+
+> [!IMPORTANT]
+> **Consideración operativa sobre WhatsApp Business (App gratuita vs. Cloud API):**
+> - **Si se usa la App móvil gratuita de WhatsApp Business:** al conectar el catálogo de Commerce Manager ("Catálogo conectado"), la edición manual desde el teléfono queda deshabilitada, aplica el tope de **500 productos** y Meta puede tardar **hasta 24 horas** en propagar cambios hacia la app móvil aunque Commerce Manager ya esté actualizado.
+> - **Si se migra a WhatsApp Business Platform (Cloud API):** las actualizaciones vía `items_batch` se reflejan prácticamente al instante y los productos marcados como `out of stock` se remueven automáticamente de carritos activos en WhatsApp, a cambio de operar con un inbox/CRM externo y cubrir tarifas por conversaciones iniciadas por el negocio.
+
+#### 3. Prerrequisitos en Meta Business Portfolio (Fase P0 / P6.5)
+
+1. Contar con un **Meta Business Portfolio** verificado con la Página de Facebook y cuenta de WhatsApp Business vinculadas.
+2. Crear un **Catálogo de tipo Comercio Electrónico (*Ecommerce*)** en Meta Commerce Manager con moneda predeterminada **`MXN`** y conectarlo como catálogo activo en WhatsApp Manager.
+3. Crear una aplicación en **Meta for Developers** (modo Producción, con producto/permisos de catálogo) y registrar un **Usuario del Sistema (*System User*)** con rol Admin dentro del Business Portfolio.
+4. Asignar al *System User* acceso de control total al Catálogo creado y generar un **token permanente** con el permiso **`catalog_management`**.
+5. Configurar en el proyecto Vercel de `admin/` las variables privadas `META_SYNC_ENABLED`, `META_CATALOG_ID`, `META_SYSTEM_USER_TOKEN` y `META_GRAPH_API_VERSION`.
+
+#### 4. Modelo de datos y mapeo Sanity ↔ Meta (`retailer_id`)
+
+- **Identificador estable (`retailer_id`):** usar siempre `producto._id` (UUID inmutable de Sanity), **nunca** `slug` ni `nombre`, evitando duplicados o pérdidas de historial si se renombra un artículo.
+- **Regla de precio obligatorio:** Meta Commerce Manager exige `price` válido en formato `"XX.XX MXN"`. Todo producto sin `precio > 0` se **omite** de forma segura del envío/feed y se reporta como `"omitido por falta de precio"` en el panel.
+
+| Campo Meta | Origen en Sanity (`producto`) | Transformación / Regla de Validación |
+|---|---|---|
+| `id` / `retailer_id` | `_id` | UUID inmutable de Sanity (`^[A-Za-z0-9_-]{1,100}$`) |
+| `title` | `nombre` | Texto limpio recortado a máximo 200 caracteres |
+| `description` | `descripcion` | Texto plano sin HTML; fallback seguro `"{nombre} — Ilustración original de Lector Pobre"` si viene vacía |
+| `availability` | `activo`, `stock` | `"in stock"` únicamente cuando `activo == true && stock > 0`; `"out of stock"` si `stock == 0` o `activo == false` |
+| `inventory` | `stock` | Entero `>= 0` (`0` si `activo == false`) |
+| `condition` | *(fijo)* | `"new"` |
+| `price` | `precio` | Formato estricto `fmt.Sprintf("%.2f MXN", precio)`; requerido `> 0` |
+| `link` | `slug.current` | URL canónica HTTPS `https://lectorpobre.com/product/{slug}` |
+| `image_link` | `imagenPrincipal` | URL HTTPS directa de Sanity CDN (`?w=1080&h=1080&fit=max&auto=format`, mínimo recomendado `500x500 px`) |
+| `additional_image_link` | `imagenes[]` | Lista separada por coma de URLs Sanity CDN (hasta 10 imágenes adicionales válidas) |
+| `brand` | *(fijo)* | `"Lector Pobre"` |
+| `product_type` | `categoria`, `subcategorias[]` | Jerarquía legible, ej. `"Stickers > Locales, Grandes"` |
+
+**Seguimiento de estado por producto:** guardar metadatos ligeros en Vercel KV (o campos administrativos no proyectados en consultas públicas de la tienda) con `metaSyncStatus` (`synced` | `pending` | `error` | `skipped`), `metaLastSyncedAt` y `metaLastError`.
+
+#### 5. Diseño del backend Go (`admin-api/pkg/meta/`) y resiliencia
+
+- **Estructura de paquetes:**
+  - `admin-api/pkg/meta/mapper.go`: convierte structs de producto Sanity al payload `items_batch` y a filas CSV/TSV aplicando sanitización.
+  - `admin-api/pkg/meta/client.go`: cliente HTTP dedicado hacia `https://graph.facebook.com/<VERSION>/<CATALOG_ID>/items_batch` y `check_batch_request_status`.
+  - `admin-api/pkg/meta/batch.go`: orquestador de lotes y actualización de estado en KV.
+- **Operaciones soportadas en `items_batch`:**
+  - Crear / editar producto o ajustar stock (`PATCH /api/admin/stock/{id}` / `/api/admin/productos/{id}`) → `method: "UPDATE"` (o `UPSERT` equivalente con `create`/`update` en Graph API según existencia previa).
+  - Desactivar producto (`activo = false`) → enviar `UPDATE` con `availability: "out of stock"`, `inventory: 0` (preferible a `DELETE` para conservar el `retailer_id` al reactivarlo).
+  - Eliminar definitivamente un producto (`DELETE /api/admin/productos/{id}`) → `method: "DELETE"` con `retailer_id`.
+- **Fallo no bloqueante:** si Meta devuelve timeout (> 10 s), HTTP `429` o `5xx`, la mutación en Sanity **siempre se confirma**. El error se guarda en KV (`metaSyncStatus: "error"`) para reintento manual desde el panel y queda cubierto por la reconciliación horaria del Data Feed.
+- **Verificación de lote asíncrona:** capturar el `handles` devuelto por `items_batch` y consultar `GET /<CATALOG_ID>/check_batch_request_status?handle=<HANDLE>` para extraer errores granulares por `retailer_id` (ej. imágenes por debajo de `500x500 px` o rechazos automáticos de política comercial).
+- **Debounce / Lotes:** cuando se editen varios productos en secuencia desde el panel, agrupar en un solo request `items_batch` (soporta miles de ítems por llamada) con cooldown para no saturar cuotas de Graph API.
+
+#### 6. Seguridad y cumplimiento (`V-04`, `V-09`, `V-10`, `V-11`)
+
+- **Aislamiento de credenciales (`V-10`):** `META_SYSTEM_USER_TOKEN` y `META_CATALOG_ID` residen exclusivamente en el backend Go de `admin-api`; nunca se exponen en variables `NUXT_PUBLIC_*`, respuestas JSON al navegador ni logs.
+- **Prevención SSRF (`V-11`):** host fijo e inmutable `https://graph.facebook.com`; validar al arrancar `META_GRAPH_API_VERSION` con `^v\d+\.\d+$` y `META_CATALOG_ID` con `^\d{5,30}$`, y aplicar `http.Client{ Timeout: 10 * time.Second }`.
+- **Protección del Data Feed público (`CSV Formula Injection`):** cualquier campo de texto exportado al feed (`title`, `description`, `product_type`) que inicie con `=`, `+`, `-`, `@`, `\t` o `\r` debe anteponer un apóstrofe seguro o sanearse antes de serializar el CSV/TSV; el feed excluye estrictamente borradores (`drafts.*`) y respeta los límites de caché para evitar sobrecarga (`V-04`).
+- **Mantenimiento de Graph API:** parametrizar `META_GRAPH_API_VERSION` por variable de entorno para actualizar de versión sin refactorizar código ante deprecaciones de Meta.
+
+#### 7. Pantalla en el Panel de Control (`admin/`)
+
+- Vista dedicada **"Sincronización Meta"** (accesible desde la navegación administrativa):
+  - Indicador global de estado (`Habilitada` / `Solo Data Feed` según `META_SYNC_ENABLED`), fecha de última sincronización exitosa y botón para copiar la URL del Data Feed.
+  - Resumen numérico: productos sincronizados, omitidos (sin precio o inactivos) y con error.
+  - Tabla de incidencias mostrando `retailer_id`, nombre del producto, motivo exacto reportado por Meta y enlace directo a la ficha de edición en el panel.
+  - Botón **"Sincronizar catálogo completo ahora"** conectado a `POST /api/admin/meta/sync` (protegido por JWT, CSRF y rate limit de 1 solicitud por minuto por administrador).
+
+#### 8. Tests (`v2.0.0` — Modelo en V) y Verificación
+
+- `PC-UT-META-01`: mapeo de productos Sanity a payload Meta (`in stock` vs `out of stock`, formato `"%.2f MXN"`, omisión segura sin precio, sanitización anti CSV Formula Injection).
+- `PC-UT-META-02`: cliente Go `items_batch` con servidor mock HTTP cubriendo éxito, errores parciales por `retailer_id` en `check_batch_request_status`, `429`, timeout de 10 s y garantía de que Sanity no se revierte ante error de Meta.
+- `PC-SEC-META-01`: verificación de cero fuga de `META_SYSTEM_USER_TOKEN`, rechazo de `META_CATALOG_ID`/`META_GRAPH_API_VERSION` inválidos (anti-SSRF) y exclusión de borradores en el Data Feed.
+- `PC-IT-META-01`: prueba end-to-end contra catálogo de pruebas en Meta Commerce Manager verificando actualización de `inventory` y `availability`.
+
+- [x] Multi-selección `AND` de subcategorías funcional en catálogo (`?cat=...&sub=locales,grandes`) con `aria-pressed` y `<fieldset>` sin issues `Web:S6819` *(implementado en `11aa028`)*
+- [ ] Data Feed público `meta-catalog.csv` generado sin borradores ni riesgos de CSV Formula Injection
+- [ ] Sincronización `items_batch` en Go no bloqueante, con manejo de errores por `retailer_id` y vista operativa en `admin/`
+- [x] Commit filtros multi-subcategoría (`P6.5-A`): `feat(catalog): support combinable AND multi-subcategory filters [RF-04, RNF-05]` (`11aa028`)
+- [ ] Commit sincronización Meta (`P6.5-B`): `feat(meta): add Meta Commerce stock sync and catalog feed [RF-14, RF-17]`
+
+---
+
 ## Fase P7 — Hardening, Pruebas y Liberación
 
 **Objetivo:** Verificar seguridad y calidad antes de entregar al cliente.
@@ -670,7 +834,10 @@ graph LR
     P3 --> P5
     P4 --> P6["P6: Métricas"]
     P5 --> P6
+    P4 --> P65["P6.5: Filtros AND y Sync Meta"]
+    P5 --> P65
     P6 --> P7["P7: Hardening y liberación"]
+    P65 --> P7
 ```
 
 ---
@@ -685,7 +852,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | VyV §6.1.4 | UAT-11 | Acceso del administrador al panel (P2, P7) |
 | VyV §6.1.4 | UAT-12..UAT-15 | Edición de contenido; se validan primero en Studio (Release 1) y se re-validan aquí (P4, P5) |
 | VyV NF | NF-10 | Protección de acceso (P2, P7) |
-| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel (`v2.0.0`); se agregan al VyV al implementarse |
+| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel y extras (`v2.0.0`); se agregan al VyV al implementarse |
 
 **Nota:** en el VyV, UT-GO-25 y UT-GO-26 corresponden a pruebas HMAC (webhook), no a login; las pruebas unitarias de login del panel usan los IDs `PC-UT-*`.
 
@@ -696,21 +863,21 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | Requisito | Descripción | Fase / Versión |
 |---|---|---|
 | RF-18 / RF-23 (ampliado) | Búsqueda multi-término por relevancia sin falsos positivos y confirmación con sugerencias persistentes al presionar `Enter` | **P0.0-A (`v1.2.0`)** |
-| RF-04 (ampliado) | Filtrado por subcategorías, ordenación dinámica (Sanity/cliente) y filtro de precios | **P0.0-B (`v1.3.0`)**, **P0.0-C (`v1.4.0`)**, **P4**, **P5** |
+| RF-04 (ampliado) | Filtrado por subcategorías (incluyendo multi-selección `AND` en `P6.5`), ordenación dinámica (Sanity/cliente) y filtro de precios | **P0.0-B (`v1.3.0`)**, **P0.0-C (`v1.4.0`)**, **P4**, **P5**, **P6.5 (`v2.0.0`)** |
 | RF-01 / RF-17 / RF-20 | Páginas públicas `/info` (diagrama de compra SVG) y `/terminos` (LFPC/PROFECO), avisos en WhatsApp y sitemap (edición desde panel en `v2.0.0`) | **P0.0-D (`v1.5.0`)**, **P5 (`v2.0.0`)** |
 | RF-08 | Login de administrador | **P2 (`v2.0.0`)** |
 | RF-09 | Logout con invalidación | **P2 (`v2.0.0`)** |
 | RF-10 | Panel protegido | **P2**, **P3 (`v2.0.0`)** |
-| RF-11 | Editar producto (incluye selector de subcategoría) | **P4 (`v2.0.0`)** |
+| RF-11 | Editar producto (incluye selector múltiple de subcategorías) | **P4 (`v2.0.0`)** |
 | RF-12 | Modificar imagen | **P4 (`v2.0.0`)** |
 | RF-13 (ampliado) | Crear/eliminar productos, categorías y subcategorías | **P0.0-B (`v1.3.0`)**, **P4 (`v2.0.0`)** |
-| RF-14 | Visualizar y editar stock (+ métricas) | **P4**, **P6 (`v2.0.0`)** |
+| RF-14 | Visualizar y editar stock (+ métricas y sincronización automática con Meta Commerce) | **P4**, **P6**, **P6.5 (`v2.0.0`)** |
 | RF-15 | Personalización de paleta | **P5 (`v2.0.0`)** |
 | RF-16 | Variantes visuales | **P5 (`v2.0.0`)** |
-| RF-17 | Enlace WhatsApp | **P5 (`v2.0.0`)** |
+| RF-17 | Enlace WhatsApp y sincronización de disponibilidad en catálogo conectado | **P5**, **P6.5 (`v2.0.0`)** |
 | RF-05 | Redes sociales (administración) | **P5 (`v2.0.0`)** |
 | RF-06 / RF-07 | Moderación de calificaciones/comentarios | **P5 (`v2.0.0`)** |
-| RNF-04 | Seguridad del backend sin estado | **P0, P2, P3, P7 (`v2.0.0`)** |
+| RNF-04 | Seguridad del backend sin estado | **P0, P2, P3, P6.5, P7 (`v2.0.0`)** |
 | RNF-06 | Analítica de tráfico (lectura) | **P6 (`v2.0.0`)** |
 
 ---
@@ -727,6 +894,9 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | Divergencia con los esquemas de Sanity | Esquemas compartidos desde `sanity/`; pruebas de integración contra `staging` |
 | Reconstrucciones excesivas de la tienda | Debounce de webhooks y edición por lotes |
 | Los clientes descubren la ruta | Dominio separado, sin enlaces, `noindex`, 404 para anónimos, opcional Zero Trust |
+| Expiración/revocación de token de Meta o deprecación de Graph API | Data Feed horario como respaldo autónomo, `META_GRAPH_API_VERSION` configurable por entorno y alertas de error visibles en `admin/` |
+| Rechazos automáticos de Meta por políticas comerciales o falta de precio | Validación previa en `mapper.go`, omisión controlada de ítems sin precio con aviso en el panel y consulta granular vía `check_batch_request_status` |
+| Desfase de propagación (hasta 24 h) en WhatsApp Business App gratuita | Documentar la latencia del catálogo conectado en la app móvil gratuita y mantener la arquitectura preparada para migrar a Cloud API si la demanda lo requiere |
 
 ---
 

@@ -12,12 +12,14 @@ import {
     type FiltroPrecioPreset,
     type RangoPrecio,
     esRangoPrecioInvalido,
-    getProductSubcategories,
     matchesPriceFilter,
+    matchesSubcategoryFilters,
+    normalizeSubcategoryFilterList,
     ordenarProductos,
     resolverCriterioOrden,
     resolverRangoPrecio,
     sanitizarPrecioLimite,
+    toggleSubcategorySelection,
 } from '~/composables/catalog/catalogFilters';
 
 export { getProductSubcategories } from '~/composables/catalog/catalogFilters';
@@ -57,20 +59,14 @@ export function matchesCategoryFilter(
 }
 
 /**
- * Verifica si un producto pertenece a la subcategoría filtrada (por slug o nombre),
- * considerando múltiples subcategorías y manteniendo compatibilidad con `subcategoria`.
+ * Verifica si un producto pertenece a todas las subcategorías filtradas (por slug
+ * o nombre) aplicando intersección lógica AND sobre `subcategorias[]`.
  */
 export function matchesSubcategoryFilter(
     producto: Producto,
-    subcategoryFilter: string
+    subcategoryFilter: string | readonly string[]
 ): boolean {
-    const clean = subcategoryFilter.trim().toLowerCase();
-    if (!clean) return true;
-    return getProductSubcategories(producto).some((sub) => {
-        const slugSub = sub.slug?.current?.toLowerCase() ?? '';
-        const nombreSub = sub.nombre?.toLowerCase() ?? '';
-        return slugSub === clean || nombreSub === clean;
-    });
+    return matchesSubcategoryFilters(producto, subcategoryFilter);
 }
 
 /**
@@ -93,6 +89,7 @@ export interface UseCatalogOptions {
     pagina?: number;
     categoria?: string;
     subcategoria?: string;
+    subcategorias?: readonly string[];
     criterioOrden?: CriterioOrdenCatalogo;
     filtroPrecioPreset?: FiltroPrecioPreset;
     precioMin?: number | null;
@@ -199,7 +196,6 @@ export const PRODUCTO_GROQ_FIELDS = `
     imagenes,
     categoria->{nombre, slug},
     "subcategorias": subcategorias[]->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
-    subcategoria->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
     stock,
     precio,
     activo,
@@ -368,7 +364,12 @@ export function useCatalog(options: UseCatalogOptions = {}) {
     }
 
     const categoriaSeleccionada = ref<string>(options.categoria ?? '');
-    const subcategoriaSeleccionada = ref<string>(options.subcategoria ?? '');
+    const subcategoriasSeleccionadas = ref<string[]>(
+        normalizeSubcategoryFilterList(options.subcategorias ?? options.subcategoria)
+    );
+    const subcategoriaSeleccionada = computed<string>(
+        () => subcategoriasSeleccionadas.value[0] ?? ''
+    );
     const paginaActual = ref<number>(options.pagina ?? 1);
     const estrategiaDestacado = ref<EstrategiaDestacado>(
         options.estrategiaDestacado ?? 'aleatorio'
@@ -433,15 +434,18 @@ export function useCatalog(options: UseCatalogOptions = {}) {
     const searchQuery = search.query;
 
     watch(searchQuery, (nuevaQuery) => {
-        if ((nuevaQuery ?? '').trim().length > 0 && subcategoriaSeleccionada.value) {
-            subcategoriaSeleccionada.value = '';
+        if (
+            (nuevaQuery ?? '').trim().length > 0 &&
+            subcategoriasSeleccionadas.value.length > 0
+        ) {
+            subcategoriasSeleccionadas.value = [];
         }
     });
 
     watch(
         [
             categoriaSeleccionada,
-            subcategoriaSeleccionada,
+            subcategoriasSeleccionadas,
             searchQuery,
             criterioOrden,
             filtroPrecioPreset,
@@ -468,7 +472,7 @@ export function useCatalog(options: UseCatalogOptions = {}) {
         const filtrados = base.filter(
             (p) =>
                 matchesCategoryFilter(p, categoriaSeleccionada.value) &&
-                matchesSubcategoryFilter(p, subcategoriaSeleccionada.value) &&
+                matchesSubcategoryFilter(p, subcategoriasSeleccionadas.value) &&
                 matchesPriceFilter(p, rangoPrecioActivo.value)
         );
 
@@ -502,11 +506,22 @@ export function useCatalog(options: UseCatalogOptions = {}) {
 
     const seleccionarCategoria = (slugONombre: string): void => {
         categoriaSeleccionada.value = slugONombre;
-        subcategoriaSeleccionada.value = '';
+        subcategoriasSeleccionadas.value = [];
     };
 
-    const seleccionarSubcategoria = (slugONombre: string): void => {
-        subcategoriaSeleccionada.value = slugONombre;
+    const seleccionarSubcategoria = (slugONombre: string | readonly string[]): void => {
+        if (Array.isArray(slugONombre)) {
+            subcategoriasSeleccionadas.value = normalizeSubcategoryFilterList(slugONombre);
+            return;
+        }
+        subcategoriasSeleccionadas.value = toggleSubcategorySelection(
+            subcategoriasSeleccionadas.value,
+            slugONombre as string
+        );
+    };
+
+    const limpiarSubcategorias = (): void => {
+        subcategoriasSeleccionadas.value = [];
     };
 
     const seleccionarOrden = (criterio: string): void => {
@@ -560,6 +575,7 @@ export function useCatalog(options: UseCatalogOptions = {}) {
         estrategiaDestacado,
         obtenerExplicacionRecomendacion,
         categoriaSeleccionada,
+        subcategoriasSeleccionadas,
         subcategoriaSeleccionada,
         criterioOrden,
         filtroPrecioPreset,
@@ -569,6 +585,7 @@ export function useCatalog(options: UseCatalogOptions = {}) {
         filtroPrecioActivo,
         seleccionarCategoria,
         seleccionarSubcategoria,
+        limpiarSubcategorias,
         seleccionarOrden,
         seleccionarPresetPrecio,
         aplicarRangoPrecioPersonalizado,
