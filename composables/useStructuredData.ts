@@ -5,6 +5,7 @@
  * @satisfies RF-20 (SEO y metadatos)
  */
 
+import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import type { Comentario, Producto } from '~/types/sanity';
 
 export interface WebsiteSchemaOptions {
@@ -12,6 +13,16 @@ export interface WebsiteSchemaOptions {
     siteName?: string;
     description?: string;
     logoUrl?: string;
+}
+
+export interface StaticPageSchemaOptions {
+    siteUrl: string;
+    path: string;
+    title: string;
+    description: string;
+    breadcrumbLabel: string;
+    pageType?: 'AboutPage' | 'WebPage';
+    siteName?: string;
 }
 
 export interface ProductSchemaOptions {
@@ -71,6 +82,62 @@ export function buildWebsiteJsonLd(options: WebsiteSchemaOptions): Record<string
 }
 
 /**
+ * Genera el JSON-LD para páginas institucionales o legales estáticas (`/info`, `/terminos`),
+ * vinculando la ruta con `WebSite`, `Store` y `BreadcrumbList`.
+ *
+ * @param options - Metadatos de la página estática a describir en Schema.org.
+ * @returns Objeto JSON-LD listo para serializar en etiqueta script `application/ld+json`.
+ * @satisfies RF-20 (SEO y metadatos)
+ */
+export function buildStaticPageJsonLd(
+    options: StaticPageSchemaOptions
+): Record<string, unknown> {
+    const siteUrl = removeTrailingSlash(options.siteUrl);
+    const normalizedPath = options.path.startsWith('/')
+        ? options.path
+        : `/${options.path}`;
+    const pageUrl = `${siteUrl}${normalizedPath}`;
+    const pageType = options.pageType ?? 'WebPage';
+
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    {
+                        '@type': 'ListItem',
+                        position: 1,
+                        name: 'Catálogo',
+                        item: `${siteUrl}/`,
+                    },
+                    {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: options.breadcrumbLabel,
+                        item: pageUrl,
+                    },
+                ],
+            },
+            {
+                '@type': pageType,
+                '@id': `${pageUrl}#webpage`,
+                url: pageUrl,
+                name: options.title,
+                description: options.description,
+                inLanguage: 'es',
+                isPartOf: {
+                    '@id': `${siteUrl}/#website`,
+                },
+                about: {
+                    '@id': `${siteUrl}/#store`,
+                },
+            },
+        ],
+    };
+}
+
+/**
  * Construye la ruta de migas de pan Schema.org (`Catálogo › Categoría › Subcategoría › Producto`).
  */
 export function buildProductBreadcrumbs(
@@ -88,13 +155,14 @@ export function buildProductBreadcrumbs(
         items.push({ name: prod.categoria.nombre, item: catUrl });
     }
 
-    const subSlug = prod.subcategoria?.slug?.current ?? prod.subcategoria?.nombre ?? '';
-    if (prod.subcategoria?.nombre && subSlug) {
+    const primarySub = getProductSubcategories(prod)[0];
+    const subSlug = primarySub?.slug?.current ?? primarySub?.nombre ?? '';
+    if (primarySub?.nombre && subSlug) {
         const encodedSub = encodeURIComponent(subSlug);
         const subUrl = catSlug
             ? `${siteUrl}/?cat=${encodeURIComponent(catSlug)}&sub=${encodedSub}`
             : `${siteUrl}/?sub=${encodedSub}`;
-        items.push({ name: prod.subcategoria.nombre, item: subUrl });
+        items.push({ name: primarySub.nombre, item: subUrl });
     }
 
     items.push({ name: prod.nombre, item: currentUrl });

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildProductJsonLd,
+    buildStaticPageJsonLd,
     buildWebsiteJsonLd,
     removeTrailingSlash,
 } from '~/composables/useStructuredData';
@@ -150,6 +151,69 @@ describe('Datos Estructurados Schema.org JSON-LD (RF-20)', () => {
             'https://lectorpobre.vercel.app/?cat=llaveros&sub=resina'
         );
         expect(breadcrumbNode.itemListElement[3].name).toBe('Llavero Gato Mágico');
+    });
+
+    it('v1.5.0: buildProductJsonLd soporta arreglo subcategorias[] en BreadcrumbList', () => {
+        const productoConSubcategorias: Producto = {
+            ...PRODUCTO_MOCK,
+            subcategorias: [
+                {
+                    nombre: 'Acrílico',
+                    slug: { _type: 'slug', current: 'acrilico' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+                {
+                    nombre: 'Resina',
+                    slug: { _type: 'slug', current: 'resina' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+            ],
+        };
+
+        const jsonLd = buildProductJsonLd({
+            producto: productoConSubcategorias,
+            siteUrl: 'https://lectorpobre.vercel.app',
+            stockActual: 5,
+            comentarios: [],
+        });
+
+        const breadcrumbNode = jsonLd['@graph'].find((n: any) => n['@type'] === 'BreadcrumbList');
+        expect(breadcrumbNode.itemListElement).toHaveLength(4);
+        expect(breadcrumbNode.itemListElement[2].name).toBe('Acrílico');
+        expect(breadcrumbNode.itemListElement[2].item).toBe(
+            'https://lectorpobre.vercel.app/?cat=llaveros&sub=acrilico'
+        );
+    });
+
+    it('v1.5.0: buildStaticPageJsonLd genera AboutPage/WebPage con BreadcrumbList y normaliza rutas', () => {
+        const aboutJsonLd = buildStaticPageJsonLd({
+            siteUrl: 'https://lectorpobre.vercel.app/',
+            path: '/info',
+            title: 'Sobre Lector Pobre',
+            description: 'Historia del taller y flujo de compra.',
+            breadcrumbLabel: 'Sobre Lector Pobre',
+            pageType: 'AboutPage',
+        });
+
+        const aboutGraph = aboutJsonLd['@graph'] as Array<Record<string, any>>;
+        const aboutBreadcrumbs = aboutGraph.find((n) => n['@type'] === 'BreadcrumbList');
+        const aboutPage = aboutGraph.find((n) => n['@type'] === 'AboutPage');
+
+        expect(aboutBreadcrumbs?.itemListElement).toHaveLength(2);
+        expect(aboutBreadcrumbs?.itemListElement[1].item).toBe('https://lectorpobre.vercel.app/info');
+        expect(aboutPage?.url).toBe('https://lectorpobre.vercel.app/info');
+
+        const termsJsonLd = buildStaticPageJsonLd({
+            siteUrl: 'https://lectorpobre.vercel.app',
+            path: 'terminos',
+            title: 'Términos y Condiciones',
+            description: 'Políticas LFPC.',
+            breadcrumbLabel: 'Términos y Condiciones',
+        });
+
+        const termsGraph = termsJsonLd['@graph'] as Array<Record<string, any>>;
+        const termsPage = termsGraph.find((n) => n['@type'] === 'WebPage');
+        expect(termsPage?.url).toBe('https://lectorpobre.vercel.app/terminos');
     });
 });
 
