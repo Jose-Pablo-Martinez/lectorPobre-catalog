@@ -4,12 +4,13 @@
  * @satisfies RF-20 (SEO y metadatos)
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     buildProductJsonLd,
     buildStaticPageJsonLd,
     buildWebsiteJsonLd,
     removeTrailingSlash,
+    useStaticPageSeo,
 } from '~/composables/useStructuredData';
 import type { Comentario, Producto } from '~/types/sanity';
 
@@ -214,6 +215,68 @@ describe('Datos Estructurados Schema.org JSON-LD (RF-20)', () => {
         const termsGraph = termsJsonLd['@graph'] as Array<Record<string, any>>;
         const termsPage = termsGraph.find((n) => n['@type'] === 'WebPage');
         expect(termsPage?.url).toBe('https://lectorpobre.vercel.app/terminos');
+    });
+
+    describe('useStaticPageSeo', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it('configura SEO y JSON-LD con Nuxt runtime y aplica fallback seguro cuando falla', () => {
+            const seoMetaSpy = vi.fn();
+            const headSpy = vi.fn();
+
+            vi.stubGlobal('useRuntimeConfig', () => ({
+                public: { siteUrl: 'https://custom.lectorpobre.mx/' },
+            }));
+            vi.stubGlobal('useSeoMeta', seoMetaSpy);
+            vi.stubGlobal('useHead', headSpy);
+
+            useStaticPageSeo({
+                title: 'Información',
+                description: 'Guía de compra',
+                path: 'info',
+                breadcrumbLabel: 'Información',
+            });
+
+            expect(seoMetaSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    title: 'Información',
+                    ogUrl: 'https://custom.lectorpobre.mx/info',
+                })
+            );
+            expect(headSpy).toHaveBeenCalledTimes(1);
+
+            seoMetaSpy.mockClear();
+            headSpy.mockClear();
+
+            vi.stubGlobal('useRuntimeConfig', () => ({ public: {} }));
+            useStaticPageSeo({
+                title: 'Términos',
+                description: 'Términos legales',
+                path: '/terminos',
+                breadcrumbLabel: 'Términos y Condiciones',
+            });
+
+            expect(seoMetaSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ogUrl: 'https://lectorpobre.vercel.app/terminos',
+                })
+            );
+
+            vi.stubGlobal('useRuntimeConfig', () => {
+                throw new Error('Nuxt context unavailable');
+            });
+
+            expect(() =>
+                useStaticPageSeo({
+                    title: 'Fallback',
+                    description: 'Sin runtime',
+                    path: '/info',
+                    breadcrumbLabel: 'Información',
+                })
+            ).not.toThrow();
+        });
     });
 });
 

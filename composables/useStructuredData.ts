@@ -81,6 +81,10 @@ export function buildWebsiteJsonLd(options: WebsiteSchemaOptions): Record<string
     };
 }
 
+function normalizeRoutePath(path: string): string {
+    return path.startsWith('/') ? path : `/${path}`;
+}
+
 /**
  * Genera el JSON-LD para páginas institucionales o legales estáticas (`/info`, `/terminos`),
  * vinculando la ruta con `WebSite`, `Store` y `BreadcrumbList`.
@@ -93,10 +97,7 @@ export function buildStaticPageJsonLd(
     options: StaticPageSchemaOptions
 ): Record<string, unknown> {
     const siteUrl = removeTrailingSlash(options.siteUrl);
-    const normalizedPath = options.path.startsWith('/')
-        ? options.path
-        : `/${options.path}`;
-    const pageUrl = `${siteUrl}${normalizedPath}`;
+    const pageUrl = `${siteUrl}${normalizeRoutePath(options.path)}`;
     const pageType = options.pageType ?? 'WebPage';
 
     return {
@@ -135,6 +136,48 @@ export function buildStaticPageJsonLd(
             },
         ],
     };
+}
+
+/**
+ * Registra metadatos SEO (`useSeoMeta`), enlace canónico y JSON-LD para una página
+ * estática de Nuxt, aplicando fallback seguro fuera del runtime (pruebas unitarias).
+ *
+ * @param options - Metadatos de la página estática sin `siteUrl`.
+ * @satisfies RF-20 (SEO y metadatos)
+ */
+export function useStaticPageSeo(
+    options: Omit<StaticPageSchemaOptions, 'siteUrl'>
+): void {
+    try {
+        const runtimeConfig = useRuntimeConfig();
+        const siteUrl = removeTrailingSlash(
+            runtimeConfig.public.siteUrl || 'https://lectorpobre.vercel.app'
+        );
+        const canonicalUrl = `${siteUrl}${normalizeRoutePath(options.path)}`;
+        const jsonLd = buildStaticPageJsonLd({ ...options, siteUrl });
+
+        useSeoMeta({
+            title: options.title,
+            description: options.description,
+            ogTitle: options.title,
+            ogDescription: options.description,
+            ogUrl: canonicalUrl,
+            ogType: 'website',
+            twitterCard: 'summary_large_image',
+        });
+
+        useHead({
+            link: [{ rel: 'canonical', href: canonicalUrl }],
+            script: [
+                {
+                    type: 'application/ld+json',
+                    innerHTML: JSON.stringify(jsonLd),
+                },
+            ],
+        });
+    } catch {
+        // Fallback seguro fuera del runtime de Nuxt en pruebas unitarias
+    }
 }
 
 /**

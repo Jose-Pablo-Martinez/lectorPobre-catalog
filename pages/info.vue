@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     Sparkles,
 } from 'lucide-vue-next';
+import ActionLinkButton from '~/components/ActionLinkButton.vue';
 import ExpandableInfoCard from '~/components/ExpandableInfoCard.vue';
 import InfoPageHeader from '~/components/InfoPageHeader.vue';
 import PurchaseFlowDiagram from '~/components/PurchaseFlowDiagram.vue';
@@ -25,7 +26,7 @@ import {
     STORE_INFO_SEO,
     type BrandHighlightIcon,
 } from '~/composables/content/storeInfoContent';
-import { buildStaticPageJsonLd, removeTrailingSlash } from '~/composables/useStructuredData';
+import { useStaticPageSeo } from '~/composables/useStructuredData';
 
 const HIGHLIGHT_ICONS: Record<BrandHighlightIcon, Component> = {
     palette: Palette,
@@ -34,43 +35,13 @@ const HIGHLIGHT_ICONS: Record<BrandHighlightIcon, Component> = {
     messageCircle: MessageCircle,
 };
 
-try {
-    const runtimeConfig = useRuntimeConfig();
-    const siteUrl = removeTrailingSlash(
-        runtimeConfig.public.siteUrl || 'https://lectorpobre.vercel.app'
-    );
-    const canonicalUrl = `${siteUrl}/info`;
-    const jsonLd = buildStaticPageJsonLd({
-        siteUrl,
-        path: '/info',
-        title: STORE_INFO_SEO.title,
-        description: STORE_INFO_SEO.description,
-        breadcrumbLabel: 'Sobre Lector Pobre',
-        pageType: 'AboutPage',
-    });
-
-    useSeoMeta({
-        title: STORE_INFO_SEO.title,
-        description: STORE_INFO_SEO.description,
-        ogTitle: STORE_INFO_SEO.title,
-        ogDescription: STORE_INFO_SEO.description,
-        ogUrl: canonicalUrl,
-        ogType: 'website',
-        twitterCard: 'summary_large_image',
-    });
-
-    useHead({
-        link: [{ rel: 'canonical', href: canonicalUrl }],
-        script: [
-            {
-                type: 'application/ld+json',
-                innerHTML: JSON.stringify(jsonLd),
-            },
-        ],
-    });
-} catch {
-    // Fallback seguro fuera del runtime de Nuxt en pruebas unitarias
-}
+useStaticPageSeo({
+    path: '/info',
+    title: STORE_INFO_SEO.title,
+    description: STORE_INFO_SEO.description,
+    breadcrumbLabel: 'Sobre Lector Pobre',
+    pageType: 'AboutPage',
+});
 </script>
 
 <template>
@@ -192,23 +163,29 @@ try {
             </div>
 
             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-                <a
+                <ActionLinkButton
                     href="/"
-                    class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand-primario hover:opacity-95 text-white font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    variant="primary"
+                    :full-width-mobile="true"
                     data-testid="info-cta-catalog"
                 >
                     <span>Explorar el catálogo</span>
-                    <ArrowRight class="w-4 h-4" aria-hidden="true" />
-                </a>
+                    <template #icon-right>
+                        <ArrowRight class="w-4 h-4" aria-hidden="true" />
+                    </template>
+                </ActionLinkButton>
 
-                <a
+                <ActionLinkButton
                     href="/terminos"
-                    class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-100 hover:text-zinc-950 dark:hover:text-zinc-950 font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-600 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    variant="secondary"
+                    :full-width-mobile="true"
                     data-testid="info-cta-terms"
                 >
-                    <ShieldCheck class="w-4 h-4" aria-hidden="true" />
+                    <template #icon-left>
+                        <ShieldCheck class="w-4 h-4" aria-hidden="true" />
+                    </template>
                     <span>Términos y Condiciones</span>
-                </a>
+                </ActionLinkButton>
             </div>
         </section>
     </div>

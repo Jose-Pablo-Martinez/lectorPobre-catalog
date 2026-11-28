@@ -8,6 +8,8 @@
 
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import ActionLinkButton from '~/components/ActionLinkButton.vue';
+import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import ExpandableInfoCard from '~/components/ExpandableInfoCard.vue';
 import InfoPageHeader from '~/components/InfoPageHeader.vue';
 import LegalTocNav from '~/components/LegalTocNav.vue';
@@ -301,5 +303,55 @@ describe('Módulos de contenido y componentes /info y /terminos (v1.5.0)', () =>
         await wrapper.find('[data-testid="summary-card-summary-warranty"]').trigger('click');
         expect(wrapper.find('[data-testid="term-detail-toggle-garantia"]').attributes('aria-expanded')).toBe('true');
         expect(wrapper.find('[data-testid="terms-to-info-link"]').attributes('href')).toBe('/info');
+    });
+
+    it('renderiza ActionLinkButton con variantes, tamaños, fullWidthMobile y slots', () => {
+        const primaryWrapper = mount(ActionLinkButton, {
+            props: {
+                href: '/terminos',
+                variant: 'primary',
+                size: 'sm',
+                fullWidthMobile: true,
+            },
+            slots: {
+                'icon-left': '<span data-testid="slot-left">L</span>',
+                default: 'Ir a términos',
+                'icon-right': '<span data-testid="slot-right">R</span>',
+            },
+        });
+
+        expect(primaryWrapper.attributes('href')).toBe('/terminos');
+        expect(primaryWrapper.classes()).toContain('bg-brand-primario');
+        expect(primaryWrapper.classes()).toContain('text-xs');
+        expect(primaryWrapper.classes()).toContain('w-full');
+        expect(primaryWrapper.find('[data-testid="slot-left"]').text()).toBe('L');
+        expect(primaryWrapper.text()).toContain('Ir a términos');
+        expect(primaryWrapper.find('[data-testid="slot-right"]').text()).toBe('R');
+
+        const secondaryWrapper = mount(ActionLinkButton, {
+            props: {
+                href: '/info',
+                variant: 'secondary',
+                size: 'md',
+                fullWidthMobile: false,
+            },
+            slots: {
+                default: 'Ir a información',
+            },
+        });
+
+        expect(secondaryWrapper.attributes('href')).toBe('/info');
+        expect(secondaryWrapper.classes()).toContain('bg-white');
+        expect(secondaryWrapper.classes()).toContain('py-2.5');
+        expect(secondaryWrapper.classes()).not.toContain('w-full');
+        expect(secondaryWrapper.text()).toContain('Ir a información');
+
+        const navHiddenWrapper = mount(CatalogBreadcrumbNav, {
+            props: {
+                showBreadcrumbs: false,
+            },
+        });
+        expect(navHiddenWrapper.find('[data-testid="back-to-catalog-link"]').attributes('href')).toBe('/');
+        expect(navHiddenWrapper.find('[data-testid="breadcrumbs"]').exists()).toBe(false);
     });
 });

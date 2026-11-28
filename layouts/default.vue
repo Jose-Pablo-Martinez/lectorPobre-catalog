@@ -96,6 +96,11 @@ try {
     // Fallback seguro fuera de Nuxt runtime
 }
 
+const FOOTER_INFO_LINKS = [
+    { href: '/info', label: 'Sobre Lector Pobre', testId: 'footer-info-link' },
+    { href: '/terminos', label: 'Términos y Condiciones', testId: 'footer-terms-link' },
+] as const;
+
 const FALLBACK_INSTAGRAM_URL = 'https://www.instagram.com/lector_pobre';
 const FALLBACK_FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61594042757515';
 const FALLBACK_YOUTUBE_URL = 'https://www.youtube.com/@lectorpobre';
@@ -229,18 +234,13 @@ const urlYouTube = computed(() =>
                         data-testid="footer-info-links"
                     >
                         <a
-                            href="/info"
+                            v-for="footerLink in FOOTER_INFO_LINKS"
+                            :key="footerLink.href"
+                            :href="footerLink.href"
                             class="min-h-[44px] inline-flex items-center font-display text-xs sm:text-sm font-bold text-brand-secundario dark:text-sky-300 hover:text-brand-primario dark:hover:text-pink-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded"
-                            data-testid="footer-info-link"
+                            :data-testid="footerLink.testId"
                         >
-                            Sobre Lector Pobre
-                        </a>
-                        <a
-                            href="/terminos"
-                            class="min-h-[44px] inline-flex items-center font-display text-xs sm:text-sm font-bold text-brand-secundario dark:text-sky-300 hover:text-brand-primario dark:hover:text-pink-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded"
-                            data-testid="footer-terms-link"
-                        >
-                            Términos y Condiciones
+                            {{ footerLink.label }}
                         </a>
                     </nav>
                 </div>

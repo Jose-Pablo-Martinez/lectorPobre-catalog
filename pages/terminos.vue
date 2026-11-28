@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ArrowRight, ChevronDown, Info } from 'lucide-vue-next';
+import ActionLinkButton from '~/components/ActionLinkButton.vue';
 import InfoPageHeader from '~/components/InfoPageHeader.vue';
 import LegalTocNav from '~/components/LegalTocNav.vue';
 import {
@@ -18,7 +19,7 @@ import {
     TERMS_SEO,
     TERMS_SUMMARY_HIGHLIGHTS,
 } from '~/composables/content/legalTermsContent';
-import { buildStaticPageJsonLd, removeTrailingSlash } from '~/composables/useStructuredData';
+import { useStaticPageSeo } from '~/composables/useStructuredData';
 
 const tocItems = computed(() => buildTermsTocItems(TERMS_SECTIONS));
 const activeSectionId = ref<string>(TERMS_SECTIONS[0]?.id ?? '');
@@ -39,43 +40,13 @@ const toggleFaq = (sectionId: string): void => {
     expandedFaqId.value = expandedFaqId.value === sectionId ? null : sectionId;
 };
 
-try {
-    const runtimeConfig = useRuntimeConfig();
-    const siteUrl = removeTrailingSlash(
-        runtimeConfig.public.siteUrl || 'https://lectorpobre.vercel.app'
-    );
-    const canonicalUrl = `${siteUrl}/terminos`;
-    const jsonLd = buildStaticPageJsonLd({
-        siteUrl,
-        path: '/terminos',
-        title: TERMS_SEO.title,
-        description: TERMS_SEO.description,
-        breadcrumbLabel: 'Términos y Condiciones',
-        pageType: 'WebPage',
-    });
-
-    useSeoMeta({
-        title: TERMS_SEO.title,
-        description: TERMS_SEO.description,
-        ogTitle: TERMS_SEO.title,
-        ogDescription: TERMS_SEO.description,
-        ogUrl: canonicalUrl,
-        ogType: 'website',
-        twitterCard: 'summary_large_image',
-    });
-
-    useHead({
-        link: [{ rel: 'canonical', href: canonicalUrl }],
-        script: [
-            {
-                type: 'application/ld+json',
-                innerHTML: JSON.stringify(jsonLd),
-            },
-        ],
-    });
-} catch {
-    // Fallback seguro fuera del runtime de Nuxt en pruebas unitarias
-}
+useStaticPageSeo({
+    path: '/terminos',
+    title: TERMS_SEO.title,
+    description: TERMS_SEO.description,
+    breadcrumbLabel: 'Términos y Condiciones',
+    pageType: 'WebPage',
+});
 </script>
 
 <template>
@@ -243,21 +214,25 @@ try {
                     </div>
 
                     <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
-                        <a
+                        <ActionLinkButton
                             href="/info"
-                            class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-100 hover:text-zinc-950 dark:hover:text-zinc-950 font-display text-xs sm:text-sm font-bold border-2 border-brand-texto dark:border-slate-600 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            variant="secondary"
+                            :full-width-mobile="true"
                             data-testid="terms-to-info-link"
                         >
                             <span>Conoce más sobre Lector Pobre</span>
-                            <ArrowRight class="w-4 h-4" aria-hidden="true" />
-                        </a>
+                            <template #icon-right>
+                                <ArrowRight class="w-4 h-4" aria-hidden="true" />
+                            </template>
+                        </ActionLinkButton>
 
-                        <a
+                        <ActionLinkButton
                             href="/"
-                            class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-primario text-white font-display text-xs sm:text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            variant="primary"
+                            :full-width-mobile="true"
                         >
                             <span>Volver al catálogo</span>
-                        </a>
+                        </ActionLinkButton>
                     </div>
                 </div>
             </div>
