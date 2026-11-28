@@ -51,9 +51,9 @@ export const globalConfig = defineType({
             name: 'mensajeWhatsApp',
             title: 'Plantilla del mensaje de WhatsApp',
             type: 'text',
-            rows: 3,
-            description: 'Usa {{nombre}} y {{precio}} como variables dinámicas que se sustituyen al contactar por un producto.',
-            initialValue: '¡Hola! Me interesa adquirir "{{nombre}}" que vi en el catálogo de LectorPobre (precio: ${{precio}} MXN). ¿Sigue disponible?'
+            rows: 5,
+            description: 'Usa {{cantidad}}, {{nombre}} y {{precio}} como variables dinámicas que se sustituyen al consultar un producto.',
+            initialValue: 'Hola Lector Pobre, me interesa consultar disponibilidad de esta pieza del catálogo web:\n\n- {{cantidad}}x {{nombre}} — {{precio}}\n\n¿Me podrían confirmar si la tienen disponible y las opciones de entrega en Mérida? ¡Gracias!'
         }),
 
         // ── Redes Sociales (RF-05) ────────────────────────────────────────────

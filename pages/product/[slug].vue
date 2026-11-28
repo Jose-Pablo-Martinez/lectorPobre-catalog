@@ -26,8 +26,10 @@ import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SimilarProducts from '~/components/SimilarProducts.vue';
 import StarRating from '~/components/StarRating.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
+import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { useAnalytics } from '~/composables/useAnalytics';
+import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import {
     CATALOG_PRODUCTS_QUERY,
@@ -162,6 +164,13 @@ const stockActual = computed<number>(
 
 const agotado = computed<boolean>(() => stockActual.value <= 0);
 
+const subcategoriasProducto = computed(() =>
+    producto.value ? getProductSubcategories(producto.value) : []
+);
+const subcategoriaPrincipal = computed(
+    () => subcategoriasProducto.value[0] ?? null
+);
+
 // Galería de imágenes (principal + galería secundaria)
 const galeriaImagenes = computed<SanityImage[]>(() => {
     if (!producto.value) return [];
@@ -215,7 +224,8 @@ const urlWhatsApp = computed<string>(() => {
         configGlobal.value?.numeroWhatsApp ?? '',
         producto.value.nombre,
         configGlobal.value?.mensajeWhatsApp,
-        producto.value.precio
+        producto.value.precio,
+        cantidadSeleccionada.value
     );
 });
 
@@ -431,14 +441,14 @@ try {
                         </a>
                     </li>
                 </template>
-                <template v-if="producto.subcategoria?.nombre">
+                <template v-if="subcategoriaPrincipal?.nombre">
                     <li aria-hidden="true">›</li>
                     <li>
                         <a
-                            :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(producto.subcategoria.slug?.current ?? producto.subcategoria.nombre)}`"
+                            :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(subcategoriaPrincipal.slug?.current ?? subcategoriaPrincipal.nombre)}`"
                             class="hover:text-brand-secundario hover:underline"
                         >
-                            {{ producto.subcategoria.nombre }}
+                            {{ subcategoriaPrincipal.nombre }}
                         </a>
                     </li>
                 </template>
@@ -530,13 +540,15 @@ try {
                                 <span>{{ producto.categoria.nombre }}</span>
                             </span>
 
-                            <span
-                                v-if="producto.subcategoria?.nombre"
-                                class="inline-flex items-center px-3 py-1 rounded-full bg-brand-acento/25 dark:bg-amber-950/40 border border-brand-acento/60 dark:border-amber-700/60 font-sans text-xs font-semibold text-zinc-900 dark:text-amber-200"
+                            <a
+                                v-for="sub in subcategoriasProducto"
+                                :key="sub.slug?.current ?? sub.nombre"
+                                :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(sub.slug?.current ?? sub.nombre)}`"
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-brand-acento/25 dark:bg-amber-950/40 hover:bg-brand-acento/45 border border-brand-acento/60 dark:border-amber-700/60 font-sans text-xs font-semibold text-zinc-900 dark:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                                 data-testid="detail-subcategory"
                             >
-                                {{ producto.subcategoria.nombre }}
-                            </span>
+                                {{ sub.nombre }}
+                            </a>
                         </div>
 
                         <StockIndicator
@@ -664,6 +676,8 @@ try {
                             :producto-id="producto?._id"
                             origen="product_detail"
                         />
+
+                        <TermsNoticeLink context="product" />
                     </div>
                 </div>
 

@@ -16,6 +16,7 @@ import {
     Trash2,
     X,
 } from 'lucide-vue-next';
+import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { useCart } from '~/composables/useCart';
 import { useSanityImage } from '~/composables/useSanityImage';
@@ -262,6 +263,8 @@ onBeforeUnmount(() => {
                         Sin cobros automáticos. Tu lista se enviará por WhatsApp para confirmar existencias y entrega con la artista.
                     </p>
                 </div>
+
+                <TermsNoticeLink context="cart" @navigate="closeCart" />
 
                 <div class="space-y-2">
                     <WhatsAppButton
