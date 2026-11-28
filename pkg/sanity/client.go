@@ -35,7 +35,7 @@ const (
 type Writer interface {
 	// CreateComment escribe un nuevo documento de comentario en estado "pendiente" en Sanity.
 	// Satisface: RF-07 (Comentarios con moderación previa).
-	CreateComment(ctx context.Context, productID string, text string) error
+	CreateComment(ctx context.Context, productID, text string) error
 
 	// CreateRating escribe un nuevo documento de calificación en Sanity.
 	// Satisface: RF-06 (Calificaciones, rango 1-5).
@@ -206,11 +206,11 @@ type existingRatingInfo struct {
 
 // postJSON ejecuta una solicitud HTTP POST con cuerpo JSON y encabezados de autenticación hacia Sanity.
 // Si out no es nil, decodifica el cuerpo de la respuesta en la estructura proporcionada.
-func (c *Client) postJSON(ctx context.Context, endpointURL string, payload interface{}, out interface{}) error {
+func (c *Client) postJSON(ctx context.Context, endpointURL string, payload, out interface{}) error {
 	return c.postJSONWithAuth(ctx, endpointURL, payload, out, true)
 }
 
-func (c *Client) postJSONWithAuth(ctx context.Context, endpointURL string, payload interface{}, out interface{}, includeAuth bool) error {
+func (c *Client) postJSONWithAuth(ctx context.Context, endpointURL string, payload, out interface{}, includeAuth bool) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("error al serializar payload para Sanity: %w", err)
@@ -352,14 +352,14 @@ func (c *Client) UpsertComment(ctx context.Context, p handlers.CommentPayload) e
 
 // CreateComment implementa Writer.CreateComment.
 // Crea un documento de tipo "comentario" con estado "pendiente" para moderación manual (§4, RF-07).
-func (c *Client) CreateComment(ctx context.Context, productID string, text string) error {
+func (c *Client) CreateComment(ctx context.Context, productID, text string) error {
 	return c.UpsertComment(ctx, handlers.CommentPayload{
 		ProductID: productID,
 		Text:      text,
 	})
 }
 
-func buildRatingCounterPatch(productID string, value int, previousValue int) map[string]interface{} {
+func buildRatingCounterPatch(productID string, value, previousValue int) map[string]interface{} {
 	setIfMissing := map[string]interface{}{
 		"ratingSum":    0,
 		"ratingCount":  0,
