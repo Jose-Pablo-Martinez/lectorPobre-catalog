@@ -75,6 +75,16 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
 
         const socialLinks = wrapper.find('[data-testid="social-links"]');
         expect(socialLinks.exists()).toBe(true);
+
+        // v1.5.0: enlaces a /info y /terminos en footer, sin saturar el header
+        const headerHtml = wrapper.find('header').html();
+        expect(headerHtml).not.toContain('/info');
+        expect(headerHtml).not.toContain('/terminos');
+
+        const infoLink = wrapper.find('[data-testid="footer-info-link"]');
+        const termsLink = wrapper.find('[data-testid="footer-terms-link"]');
+        expect(infoLink.attributes('href')).toBe('/info');
+        expect(termsLink.attributes('href')).toBe('/terminos');
     });
 
     it('V-06: sanitizarUrlRed valida esquema https y host oficial por red social y bloquea javascript:/phishing', () => {
