@@ -48,6 +48,10 @@ export const PRESET_MAX_PRICE: Readonly<Record<'lt50' | 'lt100' | 'lt200', numbe
     lt200: 200,
 };
 
+export const MAX_SUBCATEGORY_FILTERS = 10;
+const SAFE_SUBCATEGORY_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_SUBCATEGORY_TOKEN_LEN = 80;
+
 /**
  * Valida un criterio de orden contra la lista blanca cerrada; aplica fallback
  * seguro a `'aleatorio'` ante cualquier valor ausente o desconocido.
@@ -239,4 +243,120 @@ export function getProductSubcategories(
     }
 
     return result;
+}
+
+/**
+ * Normaliza una o varias subcategorías eliminando espacios, vacíos y duplicados
+ * (insensible a mayúsculas), acotando el resultado a `MAX_SUBCATEGORY_FILTERS`.
+ *
+ * @satisfies RF-04
+ */
+export function normalizeSubcategoryFilterList(
+    input: string | readonly string[] | null | undefined
+): string[] {
+    if (!input) return [];
+    const rawItems = typeof input === 'string' ? [input] : input;
+    const seen = new Set<string>();
+    const result: string[] = [];
+
+    for (const item of rawItems) {
+        if (typeof item !== 'string') continue;
+        const clean = item.trim().slice(0, MAX_SUBCATEGORY_TOKEN_LEN);
+        const key = clean.toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        result.push(clean);
+        if (result.length >= MAX_SUBCATEGORY_FILTERS) break;
+    }
+
+    return result;
+}
+
+/**
+ * Parsea y sanitiza el parámetro `?sub=` desde la URL (uno o varios slugs separados
+ * por coma), descartando valores malformados y limitando a `MAX_SUBCATEGORY_FILTERS`.
+ *
+ * @satisfies RF-04, M-2
+ */
+export function parseSubcategoryFilterParam(raw: unknown): string[] {
+    let rawList: string[] = [];
+    if (typeof raw === 'string') {
+        rawList = raw.split(',');
+    } else if (Array.isArray(raw)) {
+        rawList = raw
+            .filter((v): v is string => typeof v === 'string')
+            .flatMap((v) => v.split(','));
+    }
+
+    const candidates = rawList
+        .map((token) => token.trim().toLowerCase())
+        .filter(
+            (token) =>
+                token.length > 0 &&
+                token.length <= MAX_SUBCATEGORY_TOKEN_LEN &&
+                SAFE_SUBCATEGORY_SLUG_RE.test(token)
+        );
+
+    return normalizeSubcategoryFilterList(candidates);
+}
+
+/**
+ * Alterna una subcategoría dentro de la selección activa (`AND`); pasar `''`
+ * limpia todas las subcategorías seleccionadas ("Todas").
+ *
+ * @satisfies RF-04
+ */
+export function toggleSubcategorySelection(
+    current: readonly string[],
+    value: string
+): string[] {
+    const clean = value.trim().slice(0, MAX_SUBCATEGORY_TOKEN_LEN);
+    if (!clean) return [];
+
+    const target = clean.toLowerCase();
+    const exists = current.some((item) => item.trim().toLowerCase() === target);
+    if (exists) {
+        return current.filter((item) => item.trim().toLowerCase() !== target);
+    }
+
+    if (current.length >= MAX_SUBCATEGORY_FILTERS) {
+        return [...current];
+    }
+
+    return [...current, clean];
+}
+
+/**
+ * Indica si un chip de subcategoría (o `''` para "Todas") está activo.
+ */
+export function isSubcategorySelected(
+    selected: readonly string[],
+    candidate: string
+): boolean {
+    const target = candidate.trim().toLowerCase();
+    if (!target) return selected.length === 0;
+    return selected.some((item) => item.trim().toLowerCase() === target);
+}
+
+/**
+ * Evalúa si un producto pertenece simultáneamente a todas las subcategorías
+ * seleccionadas (lógica combinable `AND`) usando slug o nombre.
+ *
+ * @satisfies RF-04
+ */
+export function matchesSubcategoryFilters(
+    producto: Pick<Producto, 'categoria' | 'subcategorias'>,
+    filters: string | readonly string[]
+): boolean {
+    const tokens = normalizeSubcategoryFilterList(filters).map((t) => t.toLowerCase());
+    if (tokens.length === 0) return true;
+
+    const productSubs = getProductSubcategories(producto);
+    return tokens.every((token) =>
+        productSubs.some((sub) => {
+            const slugSub = sub.slug?.current?.toLowerCase() ?? '';
+            const nombreSub = sub.nombre?.toLowerCase() ?? '';
+            return slugSub === token || nombreSub === token;
+        })
+    );
 }

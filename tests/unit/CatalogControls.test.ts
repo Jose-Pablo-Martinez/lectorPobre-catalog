@@ -51,12 +51,29 @@ const mockCatalogState = {
     estrategiaDestacado: ref('aleatorio' as const),
     obtenerExplicacionRecomendacion: vi.fn(() => ''),
     categoriaSeleccionada: ref(''),
-    subcategoriaSeleccionada: ref(''),
+    subcategoriasSeleccionadas: ref<string[]>([]),
     criterioOrden: ref('aleatorio'),
     filtroPrecioPreset: ref('todos'),
     filtroPrecioActivo: ref(false),
     seleccionarCategoria: vi.fn(),
-    seleccionarSubcategoria: vi.fn(),
+    seleccionarSubcategoria: vi.fn((val: string | readonly string[]) => {
+        if (Array.isArray(val)) {
+            mockCatalogState.subcategoriasSeleccionadas.value = [...val];
+            return;
+        }
+        const clean = (val as string).trim();
+        if (!clean) {
+            mockCatalogState.subcategoriasSeleccionadas.value = [];
+            return;
+        }
+        const exists = mockCatalogState.subcategoriasSeleccionadas.value.includes(clean);
+        mockCatalogState.subcategoriasSeleccionadas.value = exists
+            ? mockCatalogState.subcategoriasSeleccionadas.value.filter((s) => s !== clean)
+            : [...mockCatalogState.subcategoriasSeleccionadas.value, clean];
+    }),
+    limpiarSubcategorias: vi.fn(() => {
+        mockCatalogState.subcategoriasSeleccionadas.value = [];
+    }),
     seleccionarOrden: vi.fn((val: string) => {
         mockCatalogState.criterioOrden.value = val;
     }),
@@ -107,7 +124,7 @@ describe('PC-ST-CAT-01 & PC-ST-SRCH-01: Controles de Ordenación, Presupuesto y 
         mockCatalogState.categorias.value = [];
         mockCatalogState.subcategoriasActivas.value = [];
         mockCatalogState.categoriaSeleccionada.value = '';
-        mockCatalogState.subcategoriaSeleccionada.value = '';
+        mockCatalogState.subcategoriasSeleccionadas.value = [];
         mockCatalogState.criterioOrden.value = 'aleatorio';
         mockCatalogState.filtroPrecioPreset.value = 'todos';
         mockCatalogState.filtroPrecioActivo.value = false;
@@ -256,5 +273,80 @@ describe('PC-ST-CAT-01 & PC-ST-SRCH-01: Controles de Ordenación, Presupuesto y 
 
         await wrapper.find('[data-testid="mobile-drilldown-back"]').trigger('click');
         expect(mockCatalogState.seleccionarCategoria).toHaveBeenCalledWith('');
+    });
+
+    it('PC-ST-MSUB-01: permite combinar múltiples chips de subcategoría (AND), alternarlos y limpiar desde estado vacío', async () => {
+        mockCatalogState.categorias.value = [
+            {
+                _id: 'cat-stickers',
+                _type: 'categoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Stickers',
+                slug: { _type: 'slug', current: 'stickers' },
+            },
+        ];
+        mockCatalogState.categoriaSeleccionada.value = 'stickers';
+        mockCatalogState.subcategoriasActivas.value = [
+            {
+                _id: 'sub-locales',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Locales',
+                slug: { _type: 'slug', current: 'locales' },
+                categoriaPadre: {
+                    _id: 'cat-stickers',
+                    nombre: 'Stickers',
+                    slug: { _type: 'slug', current: 'stickers' },
+                },
+            },
+            {
+                _id: 'sub-grandes',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Grandes',
+                slug: { _type: 'slug', current: 'tamano-grande' },
+                categoriaPadre: {
+                    _id: 'cat-stickers',
+                    nombre: 'Stickers',
+                    slug: { _type: 'slug', current: 'stickers' },
+                },
+            },
+        ];
+        mockCatalogState.productosFiltrados.value = [];
+        mockCatalogState.productosPaginados.value = [];
+
+        const wrapper = mount(CatalogPage);
+
+        await wrapper.find('[data-testid="subcategory-chip-locales"]').trigger('click');
+        await wrapper.find('[data-testid="subcategory-chip-tamano-grande"]').trigger('click');
+
+        expect(mockCatalogState.subcategoriasSeleccionadas.value).toEqual([
+            'locales',
+            'tamano-grande',
+        ]);
+        expect(
+            wrapper.find('[data-testid="subcategory-chip-locales"]').attributes('aria-pressed')
+        ).toBe('true');
+        expect(
+            wrapper
+                .find('[data-testid="subcategory-chip-tamano-grande"]')
+                .attributes('aria-pressed')
+        ).toBe('true');
+        expect(
+            wrapper.find('[data-testid="subcategory-chip-all"]').attributes('aria-pressed')
+        ).toBe('false');
+
+        // Botón de limpieza en estado vacío cuando hay > 1 subcategorías combinadas
+        const clearBtn = wrapper.find('[data-testid="empty-clear-subcategories"]');
+        expect(clearBtn.exists()).toBe(true);
+        await clearBtn.trigger('click');
+        expect(mockCatalogState.limpiarSubcategorias).toHaveBeenCalledTimes(1);
+        expect(mockCatalogState.subcategoriasSeleccionadas.value).toEqual([]);
     });
 });
