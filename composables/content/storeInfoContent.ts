@@ -104,6 +104,7 @@ export const BRAND_STORY_PARAGRAPHS: readonly string[] = [
     'Lector Pobre es un emprendimiento independiente de arte e ilustración nacido en Yucatán. Aquí encontrarás piezas originales diseñadas por la artista Cecilia Canul "Lector Pobre" en redes sociales: llaveros de acrílico con protección de resina, pines, stickers ilustrados, art prints, tote bags, accesorios de colección y ¡mucho más!',
     'Aunque el nombre pueda sonar literario, Lector Pobre no es una librería ni se dedica a la venta de libros: es un catálogo visual de arte y mercancía de autor creado en pequeños lotes y con acabado semiartesanal.',
     'Para mantener un trato cercano y confirmar existencias reales de cada pieza antes de cualquier pago, el sitio funciona como catálogo interactivo sin cobros automáticos: armas tu lista en el carrito o eliges una pieza y concretas tu pedido directamente por WhatsApp.',
+    'La artista Cecilia Canul (Lector Pobre) también maneja ilustraciones y dibujos bajo un esquema de comisiones, puede contactarla por medio de sus redes sociales como su instagram @lector_pobre.',
 ];
 
 export const BRAND_HIGHLIGHTS: readonly BrandHighlight[] = [

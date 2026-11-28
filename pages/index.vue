@@ -32,8 +32,10 @@ import {
 import BaseSelect from '~/components/BaseSelect.vue';
 import ProductCard from '~/components/ProductCard.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
+import SubcategoryChipsList from '~/components/SubcategoryChipsList.vue';
 import {
     OPCIONES_ORDEN_CATALOGO,
+    parseSubcategoryFilterParam,
     type FiltroPrecioPreset,
 } from '~/composables/catalog/catalogFilters';
 import type { Suggestion } from '~/composables/search/types';
@@ -54,12 +56,13 @@ const {
     obtenerExplicacionRecomendacion,
     categoriaSeleccionada,
     subcategoriasActivas,
-    subcategoriaSeleccionada,
+    subcategoriasSeleccionadas,
     criterioOrden,
     filtroPrecioPreset,
     filtroPrecioActivo,
     seleccionarCategoria,
     seleccionarSubcategoria,
+    limpiarSubcategorias,
     seleccionarOrden,
     seleccionarPresetPrecio,
     aplicarRangoPrecioPersonalizado,
@@ -270,11 +273,6 @@ const nombreCategoriaActiva = computed<string>(() => {
     return activa?.nombre ?? categoriaSeleccionada.value;
 });
 
-const clasesChipSubcategoria = (valor: string): string =>
-    subcategoriaSeleccionada.value === valor
-        ? 'bg-brand-acento text-zinc-950 border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm font-bold'
-        : 'bg-white dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700';
-
 const PRESETS_PRECIO_UI: ReadonlyArray<{
     id: FiltroPrecioPreset;
     label: string;
@@ -328,8 +326,9 @@ const aplicarFiltrosInicialesDesdeUrl = (query: Record<string, unknown>): void =
     const cat = leerQueryParam(query, 'cat');
     if (cat) seleccionarCategoria(cat);
 
-    const sub = leerQueryParam(query, 'sub');
-    if (sub) seleccionarSubcategoria(sub);
+    const sub = leerQueryParam(query, 'sub', 200);
+    const parsedSubs = parseSubcategoryFilterParam(sub);
+    if (parsedSubs.length > 0) seleccionarSubcategoria(parsedSubs);
 
     const sort = leerQueryParam(query, 'sort', 40);
     if (sort) seleccionarOrden(sort);
@@ -873,7 +872,7 @@ try {
 
                 <button
                     type="button"
-                    :aria-pressed="subcategoriaSeleccionada === ''"
+                    :aria-pressed="subcategoriasSeleccionadas.length === 0"
                     class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     data-testid="mobile-drilldown-parent"
                     @click="seleccionarSubcategoria('')"
@@ -884,31 +883,13 @@ try {
 
                 <span class="h-5 w-px bg-zinc-300 dark:bg-slate-700 shrink-0 mx-0.5" aria-hidden="true" />
 
-                <button
-                    type="button"
-                    :aria-pressed="subcategoriaSeleccionada === ''"
-                    class="min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
-                    :class="clasesChipSubcategoria('')"
-                    data-testid="mobile-subcategory-chip-all"
-                    @click="seleccionarSubcategoria('')"
-                >
-                    Todas
-                </button>
-
-                <button
-                    v-for="sub in subcategoriasActivas"
-                    :key="`mobile-${sub._id}`"
-                    type="button"
-                    :aria-pressed="
-                        subcategoriaSeleccionada === (sub.slug?.current ?? sub.nombre)
-                    "
-                    class="min-h-[44px] shrink-0 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
-                    :class="clasesChipSubcategoria(sub.slug?.current ?? sub.nombre)"
-                    :data-testid="`mobile-subcategory-chip-${sub.slug?.current ?? sub.nombre}`"
-                    @click="seleccionarSubcategoria(sub.slug?.current ?? sub.nombre)"
-                >
-                    <span>{{ sub.nombre }}</span>
-                </button>
+                <SubcategoryChipsList
+                    :subcategorias="subcategoriasActivas"
+                    :selected="subcategoriasSeleccionadas"
+                    test-id-prefix="mobile-subcategory-chip"
+                    size="md"
+                    @select="seleccionarSubcategoria"
+                />
             </fieldset>
 
             <!-- Escritorio (md+): Opción 1 — Bandeja contextual conectada (Nested Sub-Bar) -->
@@ -935,31 +916,13 @@ try {
                             <span>En {{ nombreCategoriaActiva }}:</span>
                         </span>
 
-                        <button
-                            type="button"
-                            :aria-pressed="subcategoriaSeleccionada === ''"
-                            class="min-h-[34px] shrink-0 rounded-full px-3.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
-                            :class="clasesChipSubcategoria('')"
-                            data-testid="subcategory-chip-all"
-                            @click="seleccionarSubcategoria('')"
-                        >
-                            Todas
-                        </button>
-
-                        <button
-                            v-for="sub in subcategoriasActivas"
-                            :key="sub._id"
-                            type="button"
-                            :aria-pressed="
-                                subcategoriaSeleccionada === (sub.slug?.current ?? sub.nombre)
-                            "
-                            class="min-h-[34px] shrink-0 inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
-                            :class="clasesChipSubcategoria(sub.slug?.current ?? sub.nombre)"
-                            :data-testid="`subcategory-chip-${sub.slug?.current ?? sub.nombre}`"
-                            @click="seleccionarSubcategoria(sub.slug?.current ?? sub.nombre)"
-                        >
-                            <span>{{ sub.nombre }}</span>
-                        </button>
+                        <SubcategoryChipsList
+                            :subcategorias="subcategoriasActivas"
+                            :selected="subcategoriasSeleccionadas"
+                            test-id-prefix="subcategory-chip"
+                            size="sm"
+                            @select="seleccionarSubcategoria"
+                        />
                     </fieldset>
                 </div>
             </Transition>
@@ -1133,7 +1096,7 @@ try {
                     Mostrando {{ productosPaginados.length }} de {{ productosFiltrados.length }} piezas disponibles
                 </span>
                 <button
-                    v-if="categoriaSeleccionada || subcategoriaSeleccionada || searchQuery || filtroPrecioActivo"
+                    v-if="categoriaSeleccionada || subcategoriasSeleccionadas.length > 0 || searchQuery || filtroPrecioActivo"
                     type="button"
                     class="min-h-[40px] sm:min-h-[32px] inline-flex items-center px-2 -mx-2 rounded-lg font-bold text-brand-secundario hover:text-brand-primario hover:underline transition-colors cursor-pointer touch-manipulation"
                     data-testid="reset-filters-button"
@@ -1227,6 +1190,15 @@ try {
                 <p class="font-sans text-sm text-zinc-600 dark:text-slate-300">
                     Intenta con otros términos o explora estas piezas destacadas del catálogo:
                 </p>
+                <button
+                    v-if="subcategoriasSeleccionadas.length > 1"
+                    type="button"
+                    class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-lg bg-brand-acento text-zinc-950 font-display text-xs font-bold border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm hover:opacity-90 transition-opacity cursor-pointer touch-manipulation"
+                    data-testid="empty-clear-subcategories"
+                    @click="limpiarSubcategorias"
+                >
+                    Limpiar combinación de subcategorías
+                </button>
             </div>
 
             <div

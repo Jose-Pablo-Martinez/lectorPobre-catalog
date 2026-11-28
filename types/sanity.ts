@@ -104,11 +104,6 @@ export interface Producto extends SanityDocument {
     };
     /** Subcategorías jerárquicas opcionales vinculadas a la misma categoría padre (`v1.5.0`). */
     subcategorias?: Array<ProductoSubcategoriaRef | null> | null;
-    /**
-     * Subcategoría jerárquica única heredada de `v1.3.0`, conservada para compatibilidad
-     * retroactiva con documentos aún no migrados a `subcategorias`.
-     */
-    subcategoria?: ProductoSubcategoriaRef | null;
     /** Unidades disponibles en stock. 0 = botón de contacto deshabilitado. RF-14. */
     stock: number;
     /** Precio opcional utilizado únicamente en la plantilla del mensaje de WhatsApp. RF-17. */

@@ -157,21 +157,6 @@ export const product = defineType({
                     ),
         }),
         defineField({
-            name: 'subcategoria',
-            title: 'Subcategoría anterior (obsoleto)',
-            type: 'reference',
-            to: [{ type: 'subcategoria' }],
-            deprecated: {
-                reason: 'Usa el campo "Subcategorías (opcional)" para asignar una o varias subcategorías de la misma categoría.',
-            },
-            readOnly: true,
-            hidden: ({ value }) => value === undefined,
-            initialValue: undefined,
-            options: {
-                filter: buildSubcategoryReferenceFilter,
-            },
-        }),
-        defineField({
             name: 'stock',
             title: 'Stock disponible',
             type: 'number',
