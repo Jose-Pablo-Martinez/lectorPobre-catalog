@@ -58,7 +58,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **`v1.3.0`** | *Minor (Pre-Panel)* | **P0.0-B** | Subcategorías jerárquicas en Sanity (`subcategoria`) y catálogo (chips contextuales de 2.º nivel y breadcrumbs Schema.org), conviviendo sin migración con `palabrasClave` | `feat/catalog-subcategories` → `develop` → `release/1.3.0` → `main` |
 | **`v1.4.0`** | *Minor (Pre-Panel)* | **P0.0-C** | Ordenación dinámica configurable (`criterioOrdenDefault` en Sanity con fallback `aleatorio` + selector de 6 opciones para el cliente) y filtros de presupuesto (`< $50`, `< $100`, `< $200` y rango `De $X a $Y`) | `feat/catalog-sorting-price-filters` → `develop` → `release/1.4.0` → `main` |
 | **`v1.5.0`** | *Minor (Pre-Panel)* | **P0.0-D** | Páginas públicas `/info` (emprendimiento + diagrama de flujo de compra SVG) y `/terminos` (Términos y Condiciones mínimos obligatorios LFPC/PROFECO), enlaces en footer y avisos en cotizaciones WhatsApp, SEO/JSON-LD, `sitemap.xml`, soporte multi-subcategorías (`subcategorias[]` de la misma categoría) y saneamiento SonarQube/Go | `featinfo-politics` → `develop` → `release/1.5.0` → `main` |
-| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, retiro definitivo del campo legado `subcategoria`, filtros combinables `AND` de subcategorías, sincronización automática de stock con Meta (`P6.5`) y hardening *(la limpieza de `subcategoria` solo iría antes a `main` si se requiriera un parcheo urgente)* | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
+| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, retiro definitivo del campo legado `subcategoria` *(listo en `2df17e9`)*, filtros combinables `AND` de subcategorías *(`P6.5-A` ✅ listo en `11aa028`)*, sincronización automática de stock con Meta (`P6.5-B`) y hardening *(las mejoras de subcategorías ya completadas en esta rama pueden adelantarse si se requiere parcheo urgente)* | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
 
 ### 2.2 Fases de Ejecución
 
@@ -75,7 +75,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **P4** | `v2.0.0` | Gestión de catálogo | Productos, categorías, imágenes, stock | CRUD completo, subida de imágenes, edición rápida de stock |
 | **P5** | `v2.0.0` | Configuración global y moderación | Paleta, variantes, redes, comentarios | Formularios de configuración, bandeja de moderación |
 | **P6** | `v2.0.0` | Métricas y gráficas | Dashboard | Gráficas y KPIs desde Sanity y analítica |
-| **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables y sincronización con Meta | Catálogo público (`useCatalog.ts`, `index.vue`) + `admin-api` (`pkg/meta`) + panel `admin/` | Multi-selección AND de subcategorías (`?sub=locales,grandes`), Data Feed CSV/TSV horario y push `items_batch` a Meta Commerce Manager |
+| **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables (`P6.5-A` ✅) y sincronización con Meta (`P6.5-B`) | Catálogo público (`catalogFilters.ts`, `useCatalog.ts`, `SubcategoryChipsList.vue`, `index.vue`) + `admin-api` (`pkg/meta`) + panel `admin/` | Multi-selección AND de subcategorías (`?sub=locales,grandes`, completado en `11aa028`), Data Feed CSV/TSV horario y push `items_batch` a Meta Commerce Manager |
 | **P7** | `v2.0.0` | Hardening, pruebas y liberación | Seguridad, V&V, despliegue | Checklist de seguridad, pruebas E2E, release, documentación para el cliente |
 
 ---
@@ -631,7 +631,9 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 
 ---
 
-### P6.5-A — Filtros Combinables de Subcategorías en Catálogo Público (Multi-selección AND)
+### P6.5-A — Filtros Combinables de Subcategorías en Catálogo Público (Multi-selección AND) *(✅ Completado — `11aa028`)*
+
+**Estado:** Implementado y verificado (`Vitest` 20/20 archivos, 128/128 pruebas, `nuxt typecheck`, `nuxt generate` y 0.00 % duplicación en código nuevo).
 
 **Alcance:** Permitir al visitante seleccionar múltiples chips de subcategorías dentro de una misma categoría principal (por ejemplo: `Stickers` → **`Locales` + `Grandes`**, o **`Locales` + `Pequeños`**) aplicando intersección lógica **AND** sobre `subcategorias[]`, sin tener que crear nuevas subcategorías compuestas en Sanity.
 
@@ -641,26 +643,23 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 - **Intersección lógica (`AND`):** cuando hay 2 o más subcategorías activas, solo se muestran productos cuyo arreglo `subcategorias[]` contenga **todas** las subcategorías seleccionadas.
 - **Chip `"Todas"`:** limpia `subcategoriasSeleccionadas[]` y muestra todos los productos de la categoría padre.
 - **Reinicio automático:** cambiar de categoría principal o ejecutar una búsqueda libre por palabras clave limpia `subcategoriasSeleccionadas[]` para evitar estados vacíos confusos.
-- **Estado vacío asistido:** si una combinación (`Locales` + otra subcategoría) no arroja resultados, mostrar un botón directo `"Limpiar filtros de subcategoría"` en el estado vacío del catálogo.
+- **Estado vacío asistido:** si una combinación (`Locales` + otra subcategoría) no arroja resultados, mostrar un botón directo `"Limpiar combinación de subcategorías"` en el estado vacío del catálogo.
 
-#### 2. Cambios técnicos previstos
+#### 2. Cambios técnicos implementados
 
-1. **Estado y filtrado (`composables/useCatalog.ts`):**
-   - Evolucionar `subcategoriaSeleccionada: Ref<string>` → `subcategoriasSeleccionadas: Ref<string[]>` (manteniendo compatibilidad interna si algún consumidor pasa un único slug).
-   - Exponer `toggleSubcategoria(slugONombre: string): void` y `limpiarSubcategorias(): void`.
-   - Evaluar coincidencias en `productosFiltrados` verificando que **todos** los slugs activos estén presentes en el resultado deduplicado de `getProductSubcategories(producto)` (`selectedSlugs.every(...)`).
-2. **Deep-linking y sanitización (`pages/index.vue`):**
-   - Soportar query string con múltiples valores separados por coma (`/?cat=stickers&sub=locales,grandes`), manteniendo compatibilidad con un solo valor (`/?cat=stickers&sub=locales`).
-   - Sanitizar cada token contra la regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` (`M-2`), deduplicar en orden y acotar a un máximo de **10** slugs por petición para evitar abuso de query strings.
-3. **Accesibilidad y cumplimiento SonarQube (`RNF-05`, `Web:S6819`):**
-   - Agrupar los chips de subcategoría dentro de un elemento semántico `<fieldset>` con `<legend class="sr-only">` (evitando `role="group"` en `<div>` para prevenir issues `Web:S6819`).
-   - Cada chip de subcategoría usa `<button type="button" :aria-pressed="isSelected">` con área táctil mínima `min-h-[44px]` y contraste accesible en modo claro y oscuro.
+1. **Lógica pura (`composables/catalog/catalogFilters.ts`):**
+   - `normalizeSubcategoryFilterList`, `parseSubcategoryFilterParam` (regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` y límite `MAX_SUBCATEGORY_FILTERS = 10`), `toggleSubcategorySelection`, `isSubcategorySelected` y `matchesSubcategoryFilters` (lógica `AND`).
+2. **Estado y filtrado (`composables/useCatalog.ts`):**
+   - Evolucionado `subcategoriaSeleccionada` (`computed` de compatibilidad) → `subcategoriasSeleccionadas: Ref<string[]>`, exponiendo `seleccionarSubcategoria` (toggle / arreglo) y `limpiarSubcategorias()`.
+3. **Componente DRY y vista (`components/SubcategoryChipsList.vue`, `pages/index.vue`):**
+   - Extraído `SubcategoryChipsList.vue` reutilizado en barra móvil (`md`) y escritorio (`sm`) con icono `Check` y `aria-pressed` dentro de `<fieldset>` (sin `Web:S6819`), además de deep-linking `?sub=locales,grandes` y botón de limpieza en estado vacío.
 
-#### 3. Tests (`v2.0.0` — Modelo en V)
+#### 3. Tests (`Modelo en V`)
 
-- `PC-UT-MSUB-01`: intersección `AND` con múltiples subcategorías (`Locales` + `Grandes`, `Locales` + `Pequeños`), toggle individual, limpieza con `"Todas"` y reinicio al cambiar de categoría padre.
-- `PC-UT-MSUB-02`: parseo y sanitización defensiva de `?sub=locales,grandes` (deduplicación, rechazo de slugs inválidos y límite de 10 ítems).
-- `PC-ST-MSUB-01`: flujo interactivo en `pages/index.vue` verificando `aria-pressed`, actualización de URL y estado vacío con botón de limpieza.
+- [x] `PC-UT-MSUB-01` (`catalogFilters.test.ts`): intersección `AND` con múltiples subcategorías (`Locales` + `Grandes`, `Locales` + `Pequeños`), toggle individual, limpieza con `"Todas"` y tope de 10.
+- [x] `PC-UT-MSUB-02` (`catalogFilters.test.ts`): parseo y sanitización defensiva de `?sub=locales,grandes` (deduplicación, rechazo de slugs inválidos y límite de 10 ítems).
+- [x] `PC-UT-MSUB-03` (`useCatalog.test.ts`): multi-selección `AND`, toggle y limpieza explícita en `useCatalog`.
+- [x] `PC-ST-MSUB-01` (`CatalogControls.test.ts`): flujo interactivo en `pages/index.vue` verificando `aria-pressed`, selección múltiple y botón de limpieza en estado vacío.
 
 ---
 
@@ -767,10 +766,11 @@ Para combinar simplicidad operativa y respuesta rápida, la integración se dise
 - `PC-SEC-META-01`: verificación de cero fuga de `META_SYSTEM_USER_TOKEN`, rechazo de `META_CATALOG_ID`/`META_GRAPH_API_VERSION` inválidos (anti-SSRF) y exclusión de borradores en el Data Feed.
 - `PC-IT-META-01`: prueba end-to-end contra catálogo de pruebas en Meta Commerce Manager verificando actualización de `inventory` y `availability`.
 
-- [ ] Multi-selección `AND` de subcategorías funcional en catálogo (`?cat=...&sub=locales,grandes`) con `aria-pressed` y `<fieldset>` sin issues `Web:S6819`
+- [x] Multi-selección `AND` de subcategorías funcional en catálogo (`?cat=...&sub=locales,grandes`) con `aria-pressed` y `<fieldset>` sin issues `Web:S6819` *(implementado en `11aa028`)*
 - [ ] Data Feed público `meta-catalog.csv` generado sin borradores ni riesgos de CSV Formula Injection
 - [ ] Sincronización `items_batch` en Go no bloqueante, con manejo de errores por `retailer_id` y vista operativa en `admin/`
-- [ ] Commit: `feat(catalog,meta): add combinable AND subcategory filters and Meta Commerce stock sync [RF-04, RF-14, RF-17]`
+- [x] Commit filtros multi-subcategoría (`P6.5-A`): `feat(catalog): support combinable AND multi-subcategory filters [RF-04, RNF-05]` (`11aa028`)
+- [ ] Commit sincronización Meta (`P6.5-B`): `feat(meta): add Meta Commerce stock sync and catalog feed [RF-14, RF-17]`
 
 ---
 
