@@ -240,11 +240,13 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
         const productosConSub: Producto[] = [
             {
                 ...PRODUCTOS_MOCK[0]!,
-                subcategoria: {
-                    nombre: 'Acrílico',
-                    slug: { _type: 'slug', current: 'acrilico' },
-                    categoriaPadreSlug: 'llaveros',
-                },
+                subcategorias: [
+                    {
+                        nombre: 'Acrílico',
+                        slug: { _type: 'slug', current: 'acrilico' },
+                        categoriaPadreSlug: 'llaveros',
+                    },
+                ],
             },
             {
                 _id: 'prod-4',
@@ -255,11 +257,13 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 nombre: 'Llavero Botánico Hoja Monstera',
                 slug: { _type: 'slug', current: 'llavero-monstera' },
                 categoria: { nombre: 'Llaveros', slug: { _type: 'slug', current: 'llaveros' } },
-                subcategoria: {
-                    nombre: 'Resina',
-                    slug: { _type: 'slug', current: 'resina' },
-                    categoriaPadreSlug: 'llaveros',
-                },
+                subcategorias: [
+                    {
+                        nombre: 'Resina',
+                        slug: { _type: 'slug', current: 'resina' },
+                        categoriaPadreSlug: 'llaveros',
+                    },
+                ],
                 stock: 6,
                 precio: 95,
                 activo: true,
@@ -332,21 +336,21 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 _id: 'l-xib',
                 nombre: 'Llavero Xibalba',
                 precio: 90,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             {
                 ...PRODUCTOS_MOCK[0]!,
                 _id: 'l-mis',
                 nombre: 'Llavero Místico',
                 precio: 75,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             {
                 ...PRODUCTOS_MOCK[0]!,
                 _id: 'l-esp',
                 nombre: 'Llavero Edición Oro',
                 precio: 150,
-                subcategoria: { nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } },
+                subcategorias: [{ nombre: 'Acrílico', slug: { _type: 'slug', current: 'acrilico' } }],
             },
             PRODUCTOS_MOCK[1]!,
         ];
@@ -485,11 +489,6 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
                 },
                 null,
             ],
-            subcategoria: {
-                nombre: 'Resina',
-                slug: { _type: 'slug', current: 'resina' },
-                categoriaPadreSlug: 'llaveros',
-            },
         };
 
         const resueltas = getProductSubcategories(productoMultiSub);

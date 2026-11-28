@@ -129,11 +129,13 @@ describe('Datos Estructurados Schema.org JSON-LD (RF-20)', () => {
     it('P0.0-B: buildProductJsonLd genera BreadcrumbList jerárquico de 4 niveles con subcategoría', () => {
         const productoConSubcategoria: Producto = {
             ...PRODUCTO_MOCK,
-            subcategoria: {
-                nombre: 'Resina',
-                slug: { _type: 'slug', current: 'resina' },
-                categoriaPadreSlug: 'llaveros',
-            },
+            subcategorias: [
+                {
+                    nombre: 'Resina',
+                    slug: { _type: 'slug', current: 'resina' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+            ],
         };
 
         const jsonLd = buildProductJsonLd({

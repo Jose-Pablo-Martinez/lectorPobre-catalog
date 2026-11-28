@@ -208,23 +208,21 @@ export function ordenarProductos(
 
 /**
  * Resuelve de forma uniforme y deduplicada las subcategorías válidas de un producto
- * (combinando el arreglo `subcategorias` con el campo heredado `subcategoria`)
- * y filtrando defensivamente las que no correspondan a su categoría padre.
+ * a partir del arreglo `subcategorias`, filtrando defensivamente las que no
+ * correspondan a su categoría padre.
  *
  * @param producto - Producto con categoría y referencias de subcategorías.
  * @returns Arreglo deduplicado de subcategorías válidas pertenecientes a la categoría del producto.
  * @satisfies RF-04
  */
 export function getProductSubcategories(
-    producto: Pick<Producto, 'categoria' | 'subcategoria' | 'subcategorias'>
+    producto: Pick<Producto, 'categoria' | 'subcategorias'>
 ): ProductoSubcategoriaRef[] {
-    const rawList: Array<ProductoSubcategoriaRef | null | undefined> = [];
-    if (Array.isArray(producto.subcategorias)) {
-        rawList.push(...producto.subcategorias);
-    }
-    if (producto.subcategoria) {
-        rawList.push(producto.subcategoria);
-    }
+    const rawList: Array<ProductoSubcategoriaRef | null | undefined> = Array.isArray(
+        producto.subcategorias
+    )
+        ? producto.subcategorias
+        : [];
 
     const parentSlug = producto.categoria?.slug?.current?.trim().toLowerCase() ?? '';
     const seenKeys = new Set<string>();

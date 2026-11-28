@@ -58,7 +58,7 @@ export function matchesCategoryFilter(
 
 /**
  * Verifica si un producto pertenece a la subcategoría filtrada (por slug o nombre),
- * considerando múltiples subcategorías y manteniendo compatibilidad con `subcategoria`.
+ * considerando múltiples subcategorías asignadas en `subcategorias`.
  */
 export function matchesSubcategoryFilter(
     producto: Producto,
@@ -199,7 +199,6 @@ export const PRODUCTO_GROQ_FIELDS = `
     imagenes,
     categoria->{nombre, slug},
     "subcategorias": subcategorias[]->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
-    subcategoria->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
     stock,
     precio,
     activo,
