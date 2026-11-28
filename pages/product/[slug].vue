@@ -12,7 +12,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import {
-    ArrowLeft,
     Check,
     CircleAlert,
     Image as ImageIcon,
@@ -21,13 +20,16 @@ import {
     ShoppingBag,
     Tag,
 } from 'lucide-vue-next';
+import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import CommentForm, { type RatingUpdatedPayload } from '~/components/CommentForm.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SimilarProducts from '~/components/SimilarProducts.vue';
 import StarRating from '~/components/StarRating.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
+import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { useAnalytics } from '~/composables/useAnalytics';
+import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import {
     CATALOG_PRODUCTS_QUERY,
@@ -162,6 +164,13 @@ const stockActual = computed<number>(
 
 const agotado = computed<boolean>(() => stockActual.value <= 0);
 
+const subcategoriasProducto = computed(() =>
+    producto.value ? getProductSubcategories(producto.value) : []
+);
+const subcategoriaPrincipal = computed(
+    () => subcategoriasProducto.value[0] ?? null
+);
+
 // Galería de imágenes (principal + galería secundaria)
 const galeriaImagenes = computed<SanityImage[]>(() => {
     if (!producto.value) return [];
@@ -215,7 +224,8 @@ const urlWhatsApp = computed<string>(() => {
         configGlobal.value?.numeroWhatsApp ?? '',
         producto.value.nombre,
         configGlobal.value?.mensajeWhatsApp,
-        producto.value.precio
+        producto.value.precio,
+        cantidadSeleccionada.value
     );
 });
 
@@ -400,54 +410,37 @@ try {
 <template>
     <div class="space-y-10" data-testid="product-detail-page">
         <!-- Navegación de regreso y migas de pan jerárquicas (P0.0-B) -->
-        <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center justify-between gap-3">
-            <a
-                href="/"
-                class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-100 hover:text-zinc-950 dark:hover:text-zinc-950 font-display text-xs font-bold border-2 border-brand-texto dark:border-slate-600 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                data-testid="back-to-catalog-link"
-            >
-                <ArrowLeft class="w-4 h-4" aria-hidden="true" />
-                <span>Volver al catálogo</span>
-            </a>
-
-            <ol
-                v-if="producto"
-                class="flex flex-wrap items-center gap-1.5 font-sans text-xs text-zinc-600 dark:text-slate-400"
-                data-testid="detail-breadcrumbs"
-            >
+        <CatalogBreadcrumbNav
+            :show-breadcrumbs="Boolean(producto)"
+            breadcrumbs-test-id="detail-breadcrumbs"
+        >
+            <template v-if="producto?.categoria?.nombre">
+                <li aria-hidden="true">›</li>
                 <li>
-                    <a href="/" class="hover:text-brand-secundario hover:underline">
-                        Catálogo
+                    <a
+                        :href="`/?cat=${encodeURIComponent(producto.categoria.slug?.current ?? producto.categoria.nombre)}`"
+                        class="hover:text-brand-secundario hover:underline"
+                    >
+                        {{ producto.categoria.nombre }}
                     </a>
                 </li>
-                <template v-if="producto.categoria?.nombre">
-                    <li aria-hidden="true">›</li>
-                    <li>
-                        <a
-                            :href="`/?cat=${encodeURIComponent(producto.categoria.slug?.current ?? producto.categoria.nombre)}`"
-                            class="hover:text-brand-secundario hover:underline"
-                        >
-                            {{ producto.categoria.nombre }}
-                        </a>
-                    </li>
-                </template>
-                <template v-if="producto.subcategoria?.nombre">
-                    <li aria-hidden="true">›</li>
-                    <li>
-                        <a
-                            :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(producto.subcategoria.slug?.current ?? producto.subcategoria.nombre)}`"
-                            class="hover:text-brand-secundario hover:underline"
-                        >
-                            {{ producto.subcategoria.nombre }}
-                        </a>
-                    </li>
-                </template>
+            </template>
+            <template v-if="subcategoriaPrincipal?.nombre">
                 <li aria-hidden="true">›</li>
-                <li class="font-semibold text-zinc-900 dark:text-slate-200 truncate max-w-[200px]" aria-current="page">
-                    {{ producto.nombre }}
+                <li>
+                    <a
+                        :href="`/?cat=${encodeURIComponent(producto?.categoria?.slug?.current ?? producto?.categoria?.nombre ?? '')}&sub=${encodeURIComponent(subcategoriaPrincipal.slug?.current ?? subcategoriaPrincipal.nombre)}`"
+                        class="hover:text-brand-secundario hover:underline"
+                    >
+                        {{ subcategoriaPrincipal.nombre }}
+                    </a>
                 </li>
-            </ol>
-        </nav>
+            </template>
+            <li aria-hidden="true">›</li>
+            <li class="font-semibold text-zinc-900 dark:text-slate-200 truncate max-w-[200px]" aria-current="page">
+                {{ producto?.nombre }}
+            </li>
+        </CatalogBreadcrumbNav>
 
         <!-- Vista principal del producto -->
         <div
@@ -530,13 +523,15 @@ try {
                                 <span>{{ producto.categoria.nombre }}</span>
                             </span>
 
-                            <span
-                                v-if="producto.subcategoria?.nombre"
-                                class="inline-flex items-center px-3 py-1 rounded-full bg-brand-acento/25 dark:bg-amber-950/40 border border-brand-acento/60 dark:border-amber-700/60 font-sans text-xs font-semibold text-zinc-900 dark:text-amber-200"
+                            <a
+                                v-for="sub in subcategoriasProducto"
+                                :key="sub.slug?.current ?? sub.nombre"
+                                :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(sub.slug?.current ?? sub.nombre)}`"
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-brand-acento/25 dark:bg-amber-950/40 hover:bg-brand-acento/45 border border-brand-acento/60 dark:border-amber-700/60 font-sans text-xs font-semibold text-zinc-900 dark:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                                 data-testid="detail-subcategory"
                             >
-                                {{ producto.subcategoria.nombre }}
-                            </span>
+                                {{ sub.nombre }}
+                            </a>
                         </div>
 
                         <StockIndicator
@@ -664,6 +659,8 @@ try {
                             :producto-id="producto?._id"
                             origen="product_detail"
                         />
+
+                        <TermsNoticeLink context="product" />
                     </div>
                 </div>
 

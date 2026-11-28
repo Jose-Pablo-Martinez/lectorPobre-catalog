@@ -21,6 +21,7 @@ export interface FetchProductsOptions {
 export const DEFAULT_SANITY_PROJECT_ID = 'rbrk7xv9';
 export const DEFAULT_SANITY_DATASET = 'staging';
 export const DEFAULT_SITE_URL = 'https://lectorpobre.vercel.app';
+export const STATIC_PUBLIC_ROUTES = ['/info', '/terminos'] as const;
 
 const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -121,6 +122,14 @@ export function buildSitemapXml(
         `    <url>\n        <loc>${safeRootLoc}</loc>\n        <lastmod>${safeRootLastmod}</lastmod>\n    </url>`,
     ];
 
+    for (const staticRoute of STATIC_PUBLIC_ROUTES) {
+        const safeStaticLoc = escapeXml(`${cleanBaseUrl}${staticRoute}`);
+        const safeStaticLastmod = escapeXml(fallbackDate);
+        xmlUrls.push(
+            `    <url>\n        <loc>${safeStaticLoc}</loc>\n        <lastmod>${safeStaticLastmod}</lastmod>\n    </url>`
+        );
+    }
+
     const seenSlugs = new Set<string>();
     for (const prod of productos) {
         const cleanSlug = prod.slug?.trim();
@@ -183,6 +192,9 @@ export async function registerProductPrerenderRoutes(
     routes: Set<string>,
     options: FetchProductsOptions = {}
 ): Promise<void> {
+    for (const staticRoute of STATIC_PUBLIC_ROUTES) {
+        routes.add(staticRoute);
+    }
     const productos = await fetchActiveProductSlugs(options);
     for (const route of buildProductPrerenderRoutes(productos)) {
         routes.add(route);

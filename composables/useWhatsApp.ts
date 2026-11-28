@@ -15,9 +15,16 @@ export interface WhatsAppOrderItem {
     precio?: number;
 }
 
-const DEFAULT_TEMPLATE = 'Hola, me interesa el producto {{nombre}}';
+const DEFAULT_TEMPLATE = [
+    'Hola Lector Pobre, me interesa consultar disponibilidad de esta pieza del catálogo web:',
+    '',
+    '- {{cantidad}}x {{nombre}} — {{precio}}',
+    '',
+    '¿Me podrían confirmar si la tienen disponible y las opciones de entrega en Mérida? ¡Gracias!',
+].join('\n');
 const NOMBRE_TOKEN_REGEX = /\{\{\s{0,5}nombre\s{0,5}\}\}/gi;
 const PRECIO_TOKEN_REGEX = /\{\{\s{0,5}precio\s{0,5}\}\}/gi;
+const CANTIDAD_TOKEN_REGEX = /\{\{\s{0,5}cantidad\s{0,5}\}\}/gi;
 const MIN_WHATSAPP_DIGITS = 10;
 const MAX_WHATSAPP_DIGITS = 15;
 
@@ -106,20 +113,26 @@ export function construirUrlWhatsApp(
     numero: string,
     nombreProducto: string,
     plantilla?: string,
-    precio?: number
+    precio?: number,
+    cantidad = 1
 ): string {
     const cleanPhone = sanitizarNumeroWhatsApp(numero);
     const trimmedTemplate = plantilla?.trim() ?? '';
     const baseTemplate =
         trimmedTemplate.length > 0 ? trimmedTemplate : DEFAULT_TEMPLATE;
 
-    const precioFormateado = formatearPrecioMXN(precio, 'por cotizar');
+    const safeCantidad =
+        typeof cantidad === 'number' && Number.isFinite(cantidad) && cantidad >= 1
+            ? Math.floor(cantidad)
+            : 1;
+    const precioFormateado = formatearPrecioMXN(precio, 'Precio por confirmar');
     const contieneTokenNombre = NOMBRE_TOKEN_REGEX.test(baseTemplate);
     NOMBRE_TOKEN_REGEX.lastIndex = 0;
 
     let mensaje = baseTemplate
         .replaceAll(NOMBRE_TOKEN_REGEX, () => nombreProducto)
-        .replaceAll(PRECIO_TOKEN_REGEX, () => precioFormateado);
+        .replaceAll(PRECIO_TOKEN_REGEX, () => precioFormateado)
+        .replaceAll(CANTIDAD_TOKEN_REGEX, () => String(safeCantidad));
 
     if (!contieneTokenNombre && nombreProducto) {
         mensaje = `${mensaje}: ${nombreProducto}`;
@@ -146,26 +159,26 @@ export function construirUrlWhatsAppCarrito(
 
     if (items.length === 0) {
         const saludoVacio =
-            'Hola Lector Pobre, me interesa solicitar informacion sobre su los productos que vende en su catálogo. Disponibilidad.';
+            'Hola Lector Pobre, vi su catálogo web y me gustaría preguntar por disponibilidad de piezas y próximas fechas de entrega en Mérida. ¡Gracias!';
         return `https://wa.me/${cleanPhone}?text=${codificarParaWhatsApp(saludoVacio)}`;
     }
 
     const lineasProductos = items.map((item) => {
         if (typeof item.precio === 'number' && item.precio > 0) {
             const subtotal = item.precio * item.cantidad;
-            return `- ${item.cantidad}x ${item.nombre}: ${formatearPrecioMXN(subtotal)}`;
+            return `- ${item.cantidad}x ${item.nombre} — ${formatearPrecioMXN(subtotal)}`;
         }
-        return `- ${item.cantidad}x ${item.nombre}: Precio por confirmar`;
+        return `- ${item.cantidad}x ${item.nombre} — Precio por confirmar`;
     });
 
     const bloques = [
-        'Hola Lector Pobre, me gustaria realizar el siguiente pedido:',
+        'Hola Lector Pobre, me gustaría consultar disponibilidad y cotizar las siguientes piezas del catálogo web:',
         '',
         ...lineasProductos,
         '',
-        `Total estimado: $${totalEstimado.toFixed(2)} MXN`,
+        `*Subtotal de piezas:* $${totalEstimado.toFixed(2)} MXN`,
         '',
-        'Quedo pendiente para confirmar disponibilidad y detalles de entrega. Gracias.',
+        'Quedo al pendiente para confirmar existencias y acordar entrega en Mérida (evento/punto de encuentro o Plaza Diamante). ¡Gracias!',
     ];
 
     const mensajeCompleto = bloques.join('\n');

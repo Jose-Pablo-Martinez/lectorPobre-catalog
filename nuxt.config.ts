@@ -75,7 +75,7 @@ export default defineNuxtConfig({
         preset: 'vercel-static', // Prepara el proyecto como Static Site Generation (SSG) en Vercel
         prerender: {
             crawlLinks: process.env.NODE_ENV === 'production',
-            routes: ['/', '/sitemap.xml'],
+            routes: ['/', '/info', '/terminos', '/sitemap.xml'],
         },
     },
 

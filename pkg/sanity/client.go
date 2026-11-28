@@ -35,7 +35,7 @@ const (
 type Writer interface {
 	// CreateComment escribe un nuevo documento de comentario en estado "pendiente" en Sanity.
 	// Satisface: RF-07 (Comentarios con moderación previa).
-	CreateComment(ctx context.Context, productID string, text string) error
+	CreateComment(ctx context.Context, productID, text string) error
 
 	// CreateRating escribe un nuevo documento de calificación en Sanity.
 	// Satisface: RF-06 (Calificaciones, rango 1-5).
@@ -141,20 +141,20 @@ func NewClientWithOptions(projectID, dataset, token string, httpClient *http.Cli
 	}
 }
 
-func (c *Client) getMutationURL() string {
+func (c *Client) getEndpointURL(operation string) string {
 	base := fmt.Sprintf("https://%s.api.sanity.io", c.projectID)
 	if c.baseURL != "" {
 		base = strings.TrimRight(c.baseURL, "/")
 	}
-	return fmt.Sprintf("%s/v2024-01-01/data/mutate/%s", base, c.dataset)
+	return fmt.Sprintf("%s/v2024-01-01/data/%s/%s", base, operation, c.dataset)
+}
+
+func (c *Client) getMutationURL() string {
+	return c.getEndpointURL("mutate")
 }
 
 func (c *Client) getQueryURL() string {
-	base := fmt.Sprintf("https://%s.api.sanity.io", c.projectID)
-	if c.baseURL != "" {
-		base = strings.TrimRight(c.baseURL, "/")
-	}
-	return fmt.Sprintf("%s/v2024-01-01/data/query/%s", base, c.dataset)
+	return c.getEndpointURL("query")
 }
 
 func sanitizeIDSegment(raw string) string {
@@ -206,11 +206,11 @@ type existingRatingInfo struct {
 
 // postJSON ejecuta una solicitud HTTP POST con cuerpo JSON y encabezados de autenticación hacia Sanity.
 // Si out no es nil, decodifica el cuerpo de la respuesta en la estructura proporcionada.
-func (c *Client) postJSON(ctx context.Context, endpointURL string, payload interface{}, out interface{}) error {
+func (c *Client) postJSON(ctx context.Context, endpointURL string, payload, out interface{}) error {
 	return c.postJSONWithAuth(ctx, endpointURL, payload, out, true)
 }
 
-func (c *Client) postJSONWithAuth(ctx context.Context, endpointURL string, payload interface{}, out interface{}, includeAuth bool) error {
+func (c *Client) postJSONWithAuth(ctx context.Context, endpointURL string, payload, out interface{}, includeAuth bool) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("error al serializar payload para Sanity: %w", err)
@@ -288,6 +288,21 @@ func (c *Client) getExistingRating(ctx context.Context, id string) (*existingRat
 	return response.Result, nil
 }
 
+func (c *Client) prepareReviewTarget(ctx context.Context, rawUserID, productID string) (string, error) {
+	userID := strings.TrimSpace(rawUserID)
+	if userID == "" {
+		return "", handlers.ErrUserIDRequired
+	}
+	opaqueKey, err := opaqueUserKey(userID)
+	if err != nil {
+		return "", err
+	}
+	if err := c.assertActiveProduct(ctx, productID); err != nil {
+		return "", err
+	}
+	return opaqueKey, nil
+}
+
 // UpsertComment crea o actualiza el comentario de un usuario para un producto.
 // Satisface: RF-07 (Comentarios con pre-moderación).
 // Regla de moderación:
@@ -295,15 +310,8 @@ func (c *Client) getExistingRating(ctx context.Context, id string) (*existingRat
 //   se conserva el estado de moderación previo (ej. "aprobado") y se actualiza únicamente "calificacion".
 // - Si el comentario es nuevo o el texto fue modificado, pasa al estado "pendiente" para moderación manual.
 func (c *Client) UpsertComment(ctx context.Context, p handlers.CommentPayload) error {
-	userID := strings.TrimSpace(p.UserID)
-	if userID == "" {
-		return handlers.ErrUserIDRequired
-	}
-	opaqueKey, err := opaqueUserKey(userID)
+	opaqueKey, err := c.prepareReviewTarget(ctx, p.UserID, p.ProductID)
 	if err != nil {
-		return err
-	}
-	if err := c.assertActiveProduct(ctx, p.ProductID); err != nil {
 		return err
 	}
 
@@ -352,14 +360,14 @@ func (c *Client) UpsertComment(ctx context.Context, p handlers.CommentPayload) e
 
 // CreateComment implementa Writer.CreateComment.
 // Crea un documento de tipo "comentario" con estado "pendiente" para moderación manual (§4, RF-07).
-func (c *Client) CreateComment(ctx context.Context, productID string, text string) error {
+func (c *Client) CreateComment(ctx context.Context, productID, text string) error {
 	return c.UpsertComment(ctx, handlers.CommentPayload{
 		ProductID: productID,
 		Text:      text,
 	})
 }
 
-func buildRatingCounterPatch(productID string, value int, previousValue int) map[string]interface{} {
+func buildRatingCounterPatch(productID string, value, previousValue int) map[string]interface{} {
 	setIfMissing := map[string]interface{}{
 		"ratingSum":    0,
 		"ratingCount":  0,
@@ -399,15 +407,8 @@ func buildRatingCounterPatch(productID string, value int, previousValue int) map
 // UpsertRating crea o reemplaza la calificación de un usuario y actualiza atómicamente los contadores del producto.
 // El valor previo se consulta en el servidor como única fuente de verdad (V-02).
 func (c *Client) UpsertRating(ctx context.Context, p handlers.RatingPayload) error {
-	userID := strings.TrimSpace(p.UserID)
-	if userID == "" {
-		return handlers.ErrUserIDRequired
-	}
-	opaqueKey, err := opaqueUserKey(userID)
+	opaqueKey, err := c.prepareReviewTarget(ctx, p.UserID, p.ProductID)
 	if err != nil {
-		return err
-	}
-	if err := c.assertActiveProduct(ctx, p.ProductID); err != nil {
 		return err
 	}
 

@@ -5,6 +5,7 @@
  * @satisfies RF-20 (SEO y metadatos)
  */
 
+import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import type { Comentario, Producto } from '~/types/sanity';
 
 export interface WebsiteSchemaOptions {
@@ -12,6 +13,16 @@ export interface WebsiteSchemaOptions {
     siteName?: string;
     description?: string;
     logoUrl?: string;
+}
+
+export interface StaticPageSchemaOptions {
+    siteUrl: string;
+    path: string;
+    title: string;
+    description: string;
+    breadcrumbLabel: string;
+    pageType?: 'AboutPage' | 'WebPage';
+    siteName?: string;
 }
 
 export interface ProductSchemaOptions {
@@ -70,6 +81,105 @@ export function buildWebsiteJsonLd(options: WebsiteSchemaOptions): Record<string
     };
 }
 
+function normalizeRoutePath(path: string): string {
+    return path.startsWith('/') ? path : `/${path}`;
+}
+
+/**
+ * Genera el JSON-LD para páginas institucionales o legales estáticas (`/info`, `/terminos`),
+ * vinculando la ruta con `WebSite`, `Store` y `BreadcrumbList`.
+ *
+ * @param options - Metadatos de la página estática a describir en Schema.org.
+ * @returns Objeto JSON-LD listo para serializar en etiqueta script `application/ld+json`.
+ * @satisfies RF-20 (SEO y metadatos)
+ */
+export function buildStaticPageJsonLd(
+    options: StaticPageSchemaOptions
+): Record<string, unknown> {
+    const siteUrl = removeTrailingSlash(options.siteUrl);
+    const pageUrl = `${siteUrl}${normalizeRoutePath(options.path)}`;
+    const pageType = options.pageType ?? 'WebPage';
+
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    {
+                        '@type': 'ListItem',
+                        position: 1,
+                        name: 'Catálogo',
+                        item: `${siteUrl}/`,
+                    },
+                    {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: options.breadcrumbLabel,
+                        item: pageUrl,
+                    },
+                ],
+            },
+            {
+                '@type': pageType,
+                '@id': `${pageUrl}#webpage`,
+                url: pageUrl,
+                name: options.title,
+                description: options.description,
+                inLanguage: 'es',
+                isPartOf: {
+                    '@id': `${siteUrl}/#website`,
+                },
+                about: {
+                    '@id': `${siteUrl}/#store`,
+                },
+            },
+        ],
+    };
+}
+
+/**
+ * Registra metadatos SEO (`useSeoMeta`), enlace canónico y JSON-LD para una página
+ * estática de Nuxt, aplicando fallback seguro fuera del runtime (pruebas unitarias).
+ *
+ * @param options - Metadatos de la página estática sin `siteUrl`.
+ * @satisfies RF-20 (SEO y metadatos)
+ */
+export function useStaticPageSeo(
+    options: Omit<StaticPageSchemaOptions, 'siteUrl'>
+): void {
+    try {
+        const runtimeConfig = useRuntimeConfig();
+        const siteUrl = removeTrailingSlash(
+            runtimeConfig.public.siteUrl || 'https://lectorpobre.vercel.app'
+        );
+        const canonicalUrl = `${siteUrl}${normalizeRoutePath(options.path)}`;
+        const jsonLd = buildStaticPageJsonLd({ ...options, siteUrl });
+
+        useSeoMeta({
+            title: options.title,
+            description: options.description,
+            ogTitle: options.title,
+            ogDescription: options.description,
+            ogUrl: canonicalUrl,
+            ogType: 'website',
+            twitterCard: 'summary_large_image',
+        });
+
+        useHead({
+            link: [{ rel: 'canonical', href: canonicalUrl }],
+            script: [
+                {
+                    type: 'application/ld+json',
+                    innerHTML: JSON.stringify(jsonLd),
+                },
+            ],
+        });
+    } catch {
+        // Fallback seguro fuera del runtime de Nuxt en pruebas unitarias
+    }
+}
+
 /**
  * Construye la ruta de migas de pan Schema.org (`Catálogo › Categoría › Subcategoría › Producto`).
  */
@@ -88,13 +198,14 @@ export function buildProductBreadcrumbs(
         items.push({ name: prod.categoria.nombre, item: catUrl });
     }
 
-    const subSlug = prod.subcategoria?.slug?.current ?? prod.subcategoria?.nombre ?? '';
-    if (prod.subcategoria?.nombre && subSlug) {
+    const primarySub = getProductSubcategories(prod)[0];
+    const subSlug = primarySub?.slug?.current ?? primarySub?.nombre ?? '';
+    if (primarySub?.nombre && subSlug) {
         const encodedSub = encodeURIComponent(subSlug);
         const subUrl = catSlug
             ? `${siteUrl}/?cat=${encodeURIComponent(catSlug)}&sub=${encodedSub}`
             : `${siteUrl}/?sub=${encodedSub}`;
-        items.push({ name: prod.subcategoria.nombre, item: subUrl });
+        items.push({ name: primarySub.nombre, item: subUrl });
     }
 
     items.push({ name: prod.nombre, item: currentUrl });

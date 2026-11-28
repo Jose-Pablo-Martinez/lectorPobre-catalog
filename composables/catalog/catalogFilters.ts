@@ -6,7 +6,11 @@
  * @satisfies RF-01, RF-04, RF-15, V-08
  */
 
-import type { CriterioOrdenCatalogo, Producto } from '~/types/sanity';
+import type {
+    CriterioOrdenCatalogo,
+    Producto,
+    ProductoSubcategoriaRef,
+} from '~/types/sanity';
 
 export type { CriterioOrdenCatalogo };
 
@@ -30,13 +34,13 @@ export const OPCIONES_ORDEN_CATALOGO: ReadonlyArray<{
     value: CriterioOrdenCatalogo;
     label: string;
 }> = [
-    { value: 'aleatorio', label: 'Aleatorio' },
-    { value: 'recientes', label: 'Más recientes' },
-    { value: 'alfabetico_asc', label: 'Nombre: A - Z' },
-    { value: 'alfabetico_desc', label: 'Nombre: Z - A' },
-    { value: 'precio_asc', label: 'Precio: menor a mayor' },
-    { value: 'precio_desc', label: 'Precio: mayor a menor' },
-];
+        { value: 'aleatorio', label: 'Aleatorio' },
+        { value: 'recientes', label: 'Más recientes' },
+        { value: 'alfabetico_asc', label: 'Nombre: A - Z' },
+        { value: 'alfabetico_desc', label: 'Nombre: Z - A' },
+        { value: 'precio_asc', label: 'Precio: menor a mayor' },
+        { value: 'precio_desc', label: 'Precio: mayor a menor' },
+    ];
 
 export const PRESET_MAX_PRICE: Readonly<Record<'lt50' | 'lt100' | 'lt200', number>> = {
     lt50: 50,
@@ -200,4 +204,41 @@ export function ordenarProductos(
     const copia = [...productos];
     copia.sort((a, b) => compararProductos(a, b, criterio, semilla));
     return copia;
+}
+
+/**
+ * Resuelve de forma uniforme y deduplicada las subcategorías válidas de un producto
+ * (combinando el arreglo `subcategorias` con el campo heredado `subcategoria`)
+ * y filtrando defensivamente las que no correspondan a su categoría padre.
+ *
+ * @param producto - Producto con categoría y referencias de subcategorías.
+ * @returns Arreglo deduplicado de subcategorías válidas pertenecientes a la categoría del producto.
+ * @satisfies RF-04
+ */
+export function getProductSubcategories(
+    producto: Pick<Producto, 'categoria' | 'subcategoria' | 'subcategorias'>
+): ProductoSubcategoriaRef[] {
+    const rawList: Array<ProductoSubcategoriaRef | null | undefined> = [];
+    if (Array.isArray(producto.subcategorias)) {
+        rawList.push(...producto.subcategorias);
+    }
+    if (producto.subcategoria) {
+        rawList.push(producto.subcategoria);
+    }
+
+    const parentSlug = producto.categoria?.slug?.current?.trim().toLowerCase() ?? '';
+    const seenKeys = new Set<string>();
+    const result: ProductoSubcategoriaRef[] = [];
+
+    for (const item of rawList) {
+        if (!item?.nombre) continue;
+        const itemParent = item.categoriaPadreSlug?.trim().toLowerCase() ?? '';
+        if (parentSlug && itemParent && itemParent !== parentSlug) continue;
+        const key = (item.slug?.current || item.nombre).trim().toLowerCase();
+        if (!key || seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        result.push(item);
+    }
+
+    return result;
 }
