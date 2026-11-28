@@ -17,7 +17,7 @@ El desarrollo se divide en entregas secuenciales e independientes:
 | Release | Versión | Contenido | Plan | Gestión de contenido |
 |---|---|---|---|---|
 | **Release 1** | `v1.1.2` *(actual en `main`)* | Tienda pública (Fases 0–5, 7 + SEO + Search Console) | [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/implementationPlan.md) | Solo **Sanity Studio** |
-| **Pre-Panel (Evolución Catálogo)** | `v1.2.0` → `v1.4.0` | Corrección de buscador (`P0.0-A`), subcategorías (`P0.0-B`), ordenación y filtros de precio (`P0.0-C`) | `panelControlImplementacion.md` (Sección Pre-Panel) | Solo **Sanity Studio** |
+| **Pre-Panel (Evolución Catálogo)** | `v1.2.0` → `v1.5.0` | Corrección de buscador (`P0.0-A`), subcategorías (`P0.0-B`), ordenación y filtros de precio (`P0.0-C`), páginas `/info` y `/terminos` (`P0.0-D`) | `panelControlImplementacion.md` (Sección Pre-Panel) | Solo **Sanity Studio** *(y textos iniciales `/info` y `/terminos` en código hasta `v2.0.0`)* |
 | **Release 2** | `v2.0.0` | Panel de Control propio (`P0`–`P7`) | `panelControlImplementacion.md` | Panel propio **+** Sanity Studio como respaldo |
 
 > [!IMPORTANT]
@@ -33,6 +33,7 @@ El desarrollo se divide en entregas secuenciales e independientes:
 | Stock | Vista y edición rápida de existencias, alertas de bajo stock | RF-14 |
 | Categorías y Subcategorías | CRUD de categorías y subcategorías jerárquicas, asignación y reordenamiento | RF-13 (ampliado), RF-04 (ampliado) |
 | Configuración global | Paleta (RF-15), variantes visuales (RF-16), WhatsApp (RF-17), redes sociales (RF-05), sinónimos de búsqueda, criterio de orden predeterminado del catálogo | RF-15, RF-16, RF-17, RF-05, RF-04 (ampliado) |
+| Páginas institucionales y legales (`/info` y `/terminos`) | Edición controlada de historia del emprendimiento, pasos/cuidados y cláusulas legales LFPC (respaldada por documento singleton en Sanity) sin tocar código fuente | RF-01, RF-17, RF-20 |
 | Moderación | Aprobar/rechazar/eliminar comentarios y calificaciones | RF-06, RF-07 |
 | Métricas y gráficas | Productos más vistos, comentarios, calificaciones, stock, resumen de tráfico | RF-14 (ampliado) / RNF-06 |
 
@@ -55,6 +56,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **`v1.2.0`** | *Minor (Pre-Panel)* | **P0.0-A** | Mejora de relevancia multi-término en Fuse.js (sin falsos positivos OR) y UX al presionar `Enter` (retención de sugerencias como chips, scroll directo a resultados y sincronización `?q=`) | `feat/search-relevance-ux` → `develop` → `release/1.2.0` → `main` |
 | **`v1.3.0`** | *Minor (Pre-Panel)* | **P0.0-B** | Subcategorías jerárquicas en Sanity (`subcategoria`) y catálogo (chips contextuales de 2.º nivel y breadcrumbs Schema.org), conviviendo sin migración con `palabrasClave` | `feat/catalog-subcategories` → `develop` → `release/1.3.0` → `main` |
 | **`v1.4.0`** | *Minor (Pre-Panel)* | **P0.0-C** | Ordenación dinámica configurable (`criterioOrdenDefault` en Sanity con fallback `aleatorio` + selector de 6 opciones para el cliente) y filtros de presupuesto (`< $50`, `< $100`, `< $200` y rango `De $X a $Y`) | `feat/catalog-sorting-price-filters` → `develop` → `release/1.4.0` → `main` |
+| **`v1.5.0`** | *Minor (Pre-Panel)* | **P0.0-D** | Páginas públicas `/info` (emprendimiento + diagrama de flujo de compra SVG) y `/terminos` (Términos y Condiciones mínimos obligatorios LFPC/PROFECO), enlaces en footer y avisos en cotizaciones WhatsApp, SEO/JSON-LD, `sitemap.xml`, soporte multi-subcategorías (`subcategorias[]` de la misma categoría) y saneamiento SonarQube/Go | `featinfo-politics` → `develop` → `release/1.5.0` → `main` |
 | **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas y hardening | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
 
 ### 2.2 Fases de Ejecución
@@ -64,6 +66,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **P0.0-A** | `v1.2.0` | Mejoras de buscador y UX al presionar Enter | Motor de búsqueda (`fuseEngine.ts`, `normalize.ts`) y barra (`index.vue`) | Búsqueda conjuntiva por entidad/niveles, umbral adaptativo, confirmación con `Enter`, chips de sugerencias guardadas y `?q=` |
 | **P0.0-B** | `v1.3.0` | Subcategorías jerárquicas | Taxonomía Sanity y navegación en tienda | Esquema `subcategoria`, relación padre-hija, chips contextuales, breadcrumbs, convivencia total con etiquetas |
 | **P0.0-C** | `v1.4.0` | Ordenación dinámica y filtros de precio | Configuración global Sanity + controles en catálogo | `criterioOrdenDefault` (fallback `aleatorio`), semilla SSR, selector cliente de 6 opciones, presets y rango de precio |
+| **P0.0-D** | `v1.5.0` | Páginas públicas `/info` y `/terminos` | Frontend estático SSG, footer, avisos WhatsApp y `sitemap.xml` | `pages/info.vue` (con `PurchaseFlowDiagram.vue`), `pages/terminos.vue` (LFPC/PROFECO), `TermsNoticeLink.vue`, `LegalTocNav.vue`, rutas en `sitemap.xml` y prerender SSG |
 | **P0** | `v2.0.0` | Prerrequisitos y aislamiento | Dominio, proyecto Vercel, tokens | Subdominio `admin.`, proyecto Vercel separado, token Sanity exclusivo del panel |
 | **P1** | `v2.0.0` | Scaffolding del panel | App `admin/`, layout, CI | Nuxt (SPA/SSR sin SSG público), `pnpm-workspace`, CI, `noindex` |
 | **P2** | `v2.0.0` | Autenticación y seguridad de acceso | RF-08, RF-09, RF-10 | Login bcrypt+JWT, cookie httpOnly, logout con JTI en KV, middleware, bloqueo por intentos |
@@ -522,7 +525,7 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 
 1. **Productos:** tabla con búsqueda, filtros (categoría, estado, stock) y paginación; formulario de creación/edición con validación y vista previa de cómo se verá en la tienda. Validar en servidor `slug` con regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` (evitando caracteres que rompan rutas o el sitemap XML — `M-2`) y `precio` numérico finito `>= 0` (`V-08`).
 2. **Imágenes:** subida con previsualización, recorte/hotspot básico, texto alternativo obligatorio (accesibilidad), reordenar galería. **Seguridad de archivos (`POST /api/admin/imagenes`):** validar *magic bytes* en servidor con `http.DetectContentType` permitiendo únicamente `image/jpeg`, `image/png`, `image/webp` e `image/avif` (rechazar explícitamente `image/svg+xml` y HTML para prevenir Stored XSS), limitar tamaño a 5 MB y generar nombres de asset sanitizados sin usar rutas del cliente.
-3. **Categorías y Subcategorías:** CRUD de categorías y subcategorías jerárquicas (establecidas en P0.0) con reordenamiento determinista; selector dependiente de subcategoría en formulario de producto; impedir eliminar categorías o subcategorías que aún tengan productos referenciados sin reasignación previa.
+3. **Categorías y Subcategorías:** CRUD de categorías y subcategorías jerárquicas (establecidas en P0.0) con reordenamiento determinista; selector dependiente multi-selección de subcategorías en formulario de producto (`subcategorias[]`, validando en servidor que todas pertenezcan a la misma `categoriaPadre` seleccionada); impedir eliminar categorías o subcategorías que aún tengan productos referenciados sin reasignación previa.
 4. **Stock:** edición rápida en línea, indicador de bajo stock configurable, historial opcional de ajustes; validar en servidor que `stock` sea entero en rango `[0, 99999]`.
 5. Confirmación explícita al eliminar y estado "borrador/publicado".
 
@@ -560,6 +563,9 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
    - Renderizar el texto de comentarios exclusivamente como texto plano (`{{ comentario.texto }}`, prohibido `v-html`) para evitar *Blind Stored XSS* contra el administrador.
    - Al eliminar una calificación o comentario calificado, el backend Go debe leer primero el valor almacenado en Sanity y descontar atómicamente (`inc` negativo) `ratingSum`, `ratingCount` y `ratingXCount` en una sola transacción de mutación (`V-02`).
    - No exponer ni requerir identificadores crudos de dispositivo; operar sobre el `_id` opaco HMAC del documento (`V-01`).
+6. **Páginas Institucionales y Legales (`/info` y `/terminos`):**
+   - En `v1.5.0` (`P0.0-D`) el contenido vive en código (`composables/content/storeInfoContent.ts` y `composables/content/legalTermsContent.ts`) para despliegue inmediato antes del lanzamiento público.
+   - En `v2.0.0` se habilita su edición controlada desde el Panel de Control (respaldada por un documento singleton en Sanity) para modificar historia del taller, pasos/cuidados y cláusulas legales LFPC sin editar código fuente, validando longitudes máximas y caracteres en el backend Go y renderizando estrictamente como texto estructurado sin `v-html` (prevención XSS) con fallback seguro a los textos base.
 
 ### P5.2 Tests
 
@@ -572,6 +578,7 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 - [ ] Comentario pendiente aprobado aparece en la tienda; rechazado no; el panel nunca usa `v-html` para contenido de usuarios
 - [ ] Eliminar una calificación actualiza atómicamente los contadores del producto en servidor (`V-02`)
 - [ ] Redes (`https://`) y WhatsApp (10–15 dígitos + alineación con `EXPECTED_WHATSAPP_NUMBER`) validados en servidor antes de guardar (`V-06`, `V-07`)
+- [ ] Edición de textos de `/info` y `/terminos` validada en servidor, renderizada sin `v-html` y reflejada en la tienda tras el rebuild
 - [ ] Commit: `feat(admin): global settings and moderation modules [RF-05, RF-06, RF-07, RF-15, RF-16, RF-17]`
 
 ---
@@ -652,7 +659,8 @@ graph LR
     R1["v1.1.2: Tienda desplegada"] --> V12["v1.2.0 P0.0-A: Buscador y UX Enter"]
     V12 --> V13["v1.3.0 P0.0-B: Subcategorías"]
     V13 --> V14["v1.4.0 P0.0-C: Orden y Precios"]
-    V14 --> P0["v2.0.0 P0: Prerrequisitos"]
+    V14 --> V15["v1.5.0 P0.0-D: Info y Términos LFPC"]
+    V15 --> P0["v2.0.0 P0: Prerrequisitos"]
     P0 --> P1["P1: Scaffolding"]
     V13 -. "taxonomía lista para admin" .-> P4["P4: Catálogo"]
     V14 -. "orden default y filtros" .-> P5["P5: Configuración y moderación"]
@@ -689,6 +697,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 |---|---|---|
 | RF-18 / RF-23 (ampliado) | Búsqueda multi-término por relevancia sin falsos positivos y confirmación con sugerencias persistentes al presionar `Enter` | **P0.0-A (`v1.2.0`)** |
 | RF-04 (ampliado) | Filtrado por subcategorías, ordenación dinámica (Sanity/cliente) y filtro de precios | **P0.0-B (`v1.3.0`)**, **P0.0-C (`v1.4.0`)**, **P4**, **P5** |
+| RF-01 / RF-17 / RF-20 | Páginas públicas `/info` (diagrama de compra SVG) y `/terminos` (LFPC/PROFECO), avisos en WhatsApp y sitemap (edición desde panel en `v2.0.0`) | **P0.0-D (`v1.5.0`)**, **P5 (`v2.0.0`)** |
 | RF-08 | Login de administrador | **P2 (`v2.0.0`)** |
 | RF-09 | Logout con invalidación | **P2 (`v2.0.0`)** |
 | RF-10 | Panel protegido | **P2**, **P3 (`v2.0.0`)** |
