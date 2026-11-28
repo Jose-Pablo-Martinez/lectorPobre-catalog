@@ -76,6 +76,7 @@ export interface SanityImage {
  * @satisfies RF-14 - Gestión de stock; usar umbralStockBajo de ConfiguracionGlobal para evaluar.
  */
 export interface ProductoSubcategoriaRef {
+    _id?: string;
     nombre: string;
     slug: { _type: 'slug'; current: string };
     categoriaPadreSlug?: string;
@@ -101,7 +102,12 @@ export interface Producto extends SanityDocument {
         nombre: string;
         slug: { _type: 'slug'; current: string };
     };
-    /** Subcategoría jerárquica opcional vinculada a la categoría padre (P0.0-B). */
+    /** Subcategorías jerárquicas opcionales vinculadas a la misma categoría padre (`v1.5.0`). */
+    subcategorias?: Array<ProductoSubcategoriaRef | null> | null;
+    /**
+     * Subcategoría jerárquica única heredada de `v1.3.0`, conservada para compatibilidad
+     * retroactiva con documentos aún no migrados a `subcategorias`.
+     */
     subcategoria?: ProductoSubcategoriaRef | null;
     /** Unidades disponibles en stock. 0 = botón de contacto deshabilitado. RF-14. */
     stock: number;

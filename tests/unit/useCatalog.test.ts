@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     filterSubcategoriesByParent,
+    getProductSubcategories,
     isValidSlug,
     matchesCategoryFilter,
     matchesSubcategoryFilter,
@@ -14,6 +15,10 @@ import {
     seleccionarProductoDestacado,
     useCatalog,
 } from '~/composables/useCatalog';
+import {
+    buildSubcategoryReferenceFilter,
+    validateProductSubcategories,
+} from '~/sanity/schemaTypes/product';
 import { subcategory as subcategorySchema } from '~/sanity/schemaTypes/subcategory';
 import type { Categoria, Producto, Subcategoria } from '~/types/sanity';
 
@@ -404,5 +409,183 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
         sinConfig.searchQuery.value = 'michi';
         expect(sinConfig.productosFiltrados.value).toHaveLength(1);
         expect(sinConfig.productosFiltrados.value[0]?._id).toBe('prod-1');
+    });
+
+    it('v1.5.0: soporta múltiples subcategorías de la misma categoría por producto y valida integridad en Sanity', async () => {
+        const subcategoriasMock: Subcategoria[] = [
+            {
+                _id: 'sub-acrilico',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Acrílico',
+                slug: { _type: 'slug', current: 'acrilico' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+            {
+                _id: 'sub-resina',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Resina',
+                slug: { _type: 'slug', current: 'resina' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+            {
+                _id: 'sub-holografico',
+                _type: 'subcategoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Holográfico',
+                slug: { _type: 'slug', current: 'holografico' },
+                categoriaPadre: {
+                    _id: 'cat-1',
+                    nombre: 'Llaveros',
+                    slug: { _type: 'slug', current: 'llaveros' },
+                },
+            },
+        ];
+
+        const productoMultiSub: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'prod-multi-sub',
+            nombre: 'Llavero Doble Acrílico y Resina',
+            subcategorias: [
+                {
+                    nombre: 'Acrílico',
+                    slug: { _type: 'slug', current: 'acrilico' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+                {
+                    nombre: 'Resina',
+                    slug: { _type: 'slug', current: 'resina' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+                // Duplicado y entrada de otra categoría padre (se filtran defensivamente)
+                {
+                    nombre: 'Acrílico',
+                    slug: { _type: 'slug', current: 'acrilico' },
+                    categoriaPadreSlug: 'llaveros',
+                },
+                {
+                    nombre: 'Esmaltados',
+                    slug: { _type: 'slug', current: 'esmaltados' },
+                    categoriaPadreSlug: 'pins',
+                },
+                null,
+            ],
+            subcategoria: {
+                nombre: 'Resina',
+                slug: { _type: 'slug', current: 'resina' },
+                categoriaPadreSlug: 'llaveros',
+            },
+        };
+
+        const resueltas = getProductSubcategories(productoMultiSub);
+        expect(resueltas.map((s) => s.nombre)).toEqual(['Acrílico', 'Resina']);
+
+        expect(matchesSubcategoryFilter(productoMultiSub, 'acrilico')).toBe(true);
+        expect(matchesSubcategoryFilter(productoMultiSub, 'resina')).toBe(true);
+        expect(matchesSubcategoryFilter(productoMultiSub, 'holografico')).toBe(false);
+
+        const catalog = useCatalog({
+            initialProductos: [productoMultiSub, PRODUCTOS_MOCK[1]!],
+            initialCategorias: CATEGORIAS_MOCK,
+            initialSubcategorias: subcategoriasMock,
+        });
+
+        catalog.seleccionarCategoria('llaveros');
+        catalog.seleccionarSubcategoria('acrilico');
+        expect(catalog.productosFiltrados.value).toHaveLength(1);
+        expect(catalog.productosFiltrados.value[0]?._id).toBe('prod-multi-sub');
+
+        catalog.seleccionarSubcategoria('resina');
+        expect(catalog.productosFiltrados.value).toHaveLength(1);
+        expect(catalog.productosFiltrados.value[0]?._id).toBe('prod-multi-sub');
+
+        catalog.seleccionarSubcategoria('holografico');
+        expect(catalog.productosFiltrados.value).toHaveLength(0);
+
+        // Validaciones y filtro de esquema Sanity (sanity/schemaTypes/product.ts)
+        expect(buildSubcategoryReferenceFilter({ document: {} })).toEqual({
+            filter: '_id == ""',
+        });
+        expect(
+            buildSubcategoryReferenceFilter({
+                document: { categoria: { _ref: 'cat-1' } },
+            })
+        ).toEqual({
+            filter: 'categoriaPadre._ref == $categoriaId',
+            params: { categoriaId: 'cat-1' },
+        });
+
+        const mockClientFactory = (mismatchedCount: number) => () => ({
+            fetch: async () => mismatchedCount,
+        });
+
+        expect(
+            await validateProductSubcategories([], {
+                document: {},
+                getClient: mockClientFactory(0),
+            })
+        ).toBe(true);
+
+        expect(
+            await validateProductSubcategories([{ _ref: 'sub-1' }], {
+                document: {},
+                getClient: mockClientFactory(0),
+            })
+        ).toContain('seleccionar una categoría');
+
+        expect(
+            await validateProductSubcategories(
+                [{ _ref: 'sub-1' }, { _ref: 'sub-1' }],
+                {
+                    document: { categoria: { _ref: 'cat-1' } },
+                    getClient: mockClientFactory(0),
+                }
+            )
+        ).toContain('No puedes repetir');
+
+        expect(
+            await validateProductSubcategories(
+                [{ _ref: 'sub-1' }, { _ref: 'sub-otra-cat' }],
+                {
+                    document: { categoria: { _ref: 'cat-1' } },
+                    getClient: mockClientFactory(1),
+                }
+            )
+        ).toContain('misma categoría');
+
+        expect(
+            await validateProductSubcategories(
+                [{ _ref: 'sub-1' }, { _ref: 'sub-2' }],
+                {
+                    document: { categoria: { _ref: 'cat-1' } },
+                    getClient: mockClientFactory(0),
+                }
+            )
+        ).toBe(true);
+
+        expect(
+            await validateProductSubcategories(
+                [{}],
+                {
+                    document: { categoria: { _ref: 'cat-1' } },
+                    getClient: mockClientFactory(0),
+                }
+            )
+        ).toBe(true);
     });
 });
