@@ -74,6 +74,12 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
         expect(decodeURIComponent(waButton.attributes('href') ?? '')).toContain(
             'Pin Goku Ultra Instinto'
         );
+
+        const termsNotice = wrapper.find('[data-testid="terms-notice-product"]');
+        expect(termsNotice.exists()).toBe(true);
+        expect(termsNotice.find('[data-testid="terms-notice-link"]').attributes('href')).toBe(
+            '/terminos'
+        );
     });
 
     it('UT-VUE-07: genera URLs de WhatsApp válidas tanto para producto individual como para la Lista de Pedido', () => {
@@ -88,6 +94,20 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
         const decodedInd = decodeURIComponent(urlIndividual.split('?text=')[1] ?? '');
         expect(decodedInd).toBe('Hola, quiero cotizar Llavero Gato Kawaii de $85.00 MXN');
 
+        const urlDefault = construirUrlWhatsApp(
+            '5219991234567',
+            'Llavero Gato Kawaii',
+            undefined,
+            85,
+            2
+        );
+        const decodedDefault = decodeURIComponent(urlDefault.split('?text=')[1] ?? '');
+        expect(decodedDefault).toContain(
+            'Hola Lector Pobre, me interesa consultar disponibilidad de esta pieza del catálogo web:'
+        );
+        expect(decodedDefault).toContain('- 2x Llavero Gato Kawaii — $85.00 MXN');
+        expect(decodedDefault).toContain('entrega en Mérida? ¡Gracias!');
+
         const urlCarrito = construirUrlWhatsAppCarrito(
             '5219991234567',
             [
@@ -98,9 +118,13 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
         );
 
         const decodedCart = decodeURIComponent(urlCarrito.split('?text=')[1] ?? '');
-        expect(decodedCart).toContain('- 2x Llavero Gato Kawaii: $170.00 MXN');
-        expect(decodedCart).toContain('- 1x Sticker Pack Anime: $40.00 MXN');
-        expect(decodedCart).toContain('Total estimado: $210.00 MXN');
+        expect(decodedCart).toContain(
+            'Hola Lector Pobre, me gustaría consultar disponibilidad y cotizar las siguientes piezas del catálogo web:'
+        );
+        expect(decodedCart).toContain('- 2x Llavero Gato Kawaii — $170.00 MXN');
+        expect(decodedCart).toContain('- 1x Sticker Pack Anime — $40.00 MXN');
+        expect(decodedCart).toContain('*Subtotal de piezas:* $210.00 MXN');
+        expect(decodedCart).toContain('Plaza Diamante');
     });
 
     it('UT-VUE-08: maneja actualización de reseña en [slug].vue sin incrementar ratingCount ni generar negativos', async () => {
@@ -230,5 +254,35 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             },
         });
         expect(wrapperSinSub.find('[data-testid="detail-subcategory"]').exists()).toBe(false);
+
+        // v1.5.0: múltiples subcategorías de la misma categoría
+        const wrapperMultiSub = mount(ProductDetailPage, {
+            props: {
+                initialProducto: {
+                    ...DETALLE_PRODUCTO,
+                    subcategorias: [
+                        {
+                            nombre: 'Esmaltados',
+                            slug: { _type: 'slug', current: 'esmaltados' },
+                            categoriaPadreSlug: 'pins',
+                        },
+                        {
+                            nombre: 'Edición Limitada',
+                            slug: { _type: 'slug', current: 'edicion-limitada' },
+                            categoriaPadreSlug: 'pins',
+                        },
+                    ],
+                },
+                initialConfig: null,
+                initialComentarios: [],
+                initialCatalogo: [],
+            },
+        });
+        const subBadges = wrapperMultiSub.findAll('[data-testid="detail-subcategory"]');
+        expect(subBadges).toHaveLength(2);
+        expect(subBadges[0]?.text()).toBe('Esmaltados');
+        expect(subBadges[0]?.attributes('href')).toBe('/?cat=pins&sub=esmaltados');
+        expect(subBadges[1]?.text()).toBe('Edición Limitada');
+        expect(subBadges[1]?.attributes('href')).toBe('/?cat=pins&sub=edicion-limitada');
     });
 });

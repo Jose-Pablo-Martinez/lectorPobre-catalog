@@ -96,6 +96,11 @@ try {
     // Fallback seguro fuera de Nuxt runtime
 }
 
+const FOOTER_INFO_LINKS = [
+    { href: '/info', label: 'Sobre Lector Pobre', testId: 'footer-info-link' },
+    { href: '/terminos', label: 'Términos y Condiciones', testId: 'footer-terms-link' },
+] as const;
+
 const FALLBACK_INSTAGRAM_URL = 'https://www.instagram.com/lector_pobre';
 const FALLBACK_FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61594042757515';
 const FALLBACK_YOUTUBE_URL = 'https://www.youtube.com/@lectorpobre';
@@ -213,16 +218,31 @@ const urlYouTube = computed(() =>
             <slot />
         </main>
 
-        <!-- Pie de página con redes sociales (RF-05) -->
+        <!-- Pie de página con información, políticas y redes sociales (RF-05) -->
         <footer class="bg-white dark:bg-slate-900 border-t border-zinc-200 dark:border-slate-800 py-10 sm:py-12 mt-12 transition-colors duration-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div class="space-y-2 max-w-md">
+                <div class="space-y-3 max-w-md">
                     <p class="font-display font-extrabold text-lg text-brand-texto">
                         {{ nombreSitio }} · Arte de Yucatán
                     </p>
                     <p class="font-sans text-sm text-zinc-600 dark:text-slate-400 leading-relaxed">
                         Llaveros acrílicos con protección de resina, pines, art prints, tote bags y stickers ilustrados. Diseños originales. Cotizaciones por WhatsApp.
                     </p>
+                    <nav
+                        aria-label="Información y políticas del sitio"
+                        class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1"
+                        data-testid="footer-info-links"
+                    >
+                        <a
+                            v-for="footerLink in FOOTER_INFO_LINKS"
+                            :key="footerLink.href"
+                            :href="footerLink.href"
+                            class="min-h-[44px] inline-flex items-center font-display text-xs sm:text-sm font-bold text-brand-secundario dark:text-sky-300 hover:text-brand-primario dark:hover:text-pink-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded"
+                            :data-testid="footerLink.testId"
+                        >
+                            {{ footerLink.label }}
+                        </a>
+                    </nav>
                 </div>
 
                 <!-- Iconos vectoriales de redes sociales con estilo táctil (RF-05) -->

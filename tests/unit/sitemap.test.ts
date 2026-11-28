@@ -19,6 +19,7 @@ import {
     formatIsoDate,
     normalizeBaseUrl,
     registerProductPrerenderRoutes,
+    STATIC_PUBLIC_ROUTES,
 } from '~/server/utils/sitemap';
 
 afterEach(() => {
@@ -90,6 +91,9 @@ describe('Utilidades de Sitemap y Prerender SSG (RF-20, RNF-02)', () => {
         expect(xml).toContain(
             '<url>\n        <loc>https://lectorpobre.com/</loc>\n        <lastmod>2026-11-20</lastmod>\n    </url>'
         );
+        for (const staticRoute of STATIC_PUBLIC_ROUTES) {
+            expect(xml).toContain(`<loc>https://lectorpobre.com${staticRoute}</loc>`);
+        }
         expect(xml).toContain('<loc>https://lectorpobre.com/product/llavero-ajolote</loc>');
         expect(xml).toContain('<loc>https://lectorpobre.com/product/sticker-neon</loc>');
         expect(xml).not.toContain('<changefreq>');
@@ -171,13 +175,15 @@ describe('Utilidades de Sitemap y Prerender SSG (RF-20, RNF-02)', () => {
         await registerProductPrerenderRoutes(routes, { fetcher: mockFetcher as any });
         expect(Array.from(routes)).toEqual([
             '/',
+            '/info',
+            '/terminos',
             '/product/llavero-mistico',
             '/product/sticker-g-de-penta',
         ]);
 
         const failingFetcher = vi.fn().mockRejectedValue(new Error('Timeout'));
         await registerProductPrerenderRoutes(routes, { fetcher: failingFetcher as any });
-        expect(routes.size).toBe(3);
+        expect(routes.size).toBe(5);
     });
 
     it('sitemapHandler maneja fallos de fetch y configura cabeceras cuando setHeader existe', async () => {

@@ -12,12 +12,15 @@ import {
     type FiltroPrecioPreset,
     type RangoPrecio,
     esRangoPrecioInvalido,
+    getProductSubcategories,
     matchesPriceFilter,
     ordenarProductos,
     resolverCriterioOrden,
     resolverRangoPrecio,
     sanitizarPrecioLimite,
 } from '~/composables/catalog/catalogFilters';
+
+export { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import { useSearch } from '~/composables/search/useSearch';
 import type {
     Categoria,
@@ -54,7 +57,8 @@ export function matchesCategoryFilter(
 }
 
 /**
- * Verifica si un producto pertenece a la subcategoría filtrada (por slug o nombre).
+ * Verifica si un producto pertenece a la subcategoría filtrada (por slug o nombre),
+ * considerando múltiples subcategorías y manteniendo compatibilidad con `subcategoria`.
  */
 export function matchesSubcategoryFilter(
     producto: Producto,
@@ -62,9 +66,11 @@ export function matchesSubcategoryFilter(
 ): boolean {
     const clean = subcategoryFilter.trim().toLowerCase();
     if (!clean) return true;
-    const slugSub = producto.subcategoria?.slug?.current?.toLowerCase() ?? '';
-    const nombreSub = producto.subcategoria?.nombre?.toLowerCase() ?? '';
-    return slugSub === clean || nombreSub === clean;
+    return getProductSubcategories(producto).some((sub) => {
+        const slugSub = sub.slug?.current?.toLowerCase() ?? '';
+        const nombreSub = sub.nombre?.toLowerCase() ?? '';
+        return slugSub === clean || nombreSub === clean;
+    });
 }
 
 /**
@@ -192,7 +198,8 @@ export const PRODUCTO_GROQ_FIELDS = `
     imagenPrincipal,
     imagenes,
     categoria->{nombre, slug},
-    subcategoria->{nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
+    "subcategorias": subcategorias[]->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
+    subcategoria->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
     stock,
     precio,
     activo,

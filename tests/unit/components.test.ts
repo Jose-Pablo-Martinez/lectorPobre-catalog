@@ -101,14 +101,19 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         expect(decodeURIComponent(urlSinVariable)).toContain('Hola taller: Pin Retro');
 
         const urlCarritoVacio = construirUrlWhatsAppCarrito('5219991234567', [], 0);
-        expect(decodeURIComponent(urlCarritoVacio)).toContain('solicitar informacion');
+        expect(decodeURIComponent(urlCarritoVacio)).toContain(
+            'vi su catálogo web y me gustaría preguntar por disponibilidad de piezas'
+        );
+        expect(decodeURIComponent(urlCarritoVacio)).toContain('entrega en Mérida');
 
         const urlSinPrecio = construirUrlWhatsAppCarrito(
             '5219991234567',
             [{ id: '1', nombre: 'Pieza Especial', cantidad: 1 }],
             0
         );
-        expect(decodeURIComponent(urlSinPrecio)).toContain('Precio por confirmar');
+        expect(decodeURIComponent(urlSinPrecio)).toContain(
+            '- 1x Pieza Especial — Precio por confirmar'
+        );
     });
 
     it('UT-VUE-10: PrimaryButton soporta todas las variantes (primario, secundario, acento, neutro) y estados', () => {
@@ -671,5 +676,37 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         expect(items.value[0]?.cantidad).toBe(3);
         expect(items.value[0]?.stockMax).toBe(3);
         expect(totalAmount.value).toBe(360);
+    });
+
+    it('v1.5.0: CartDrawer muestra aviso de Términos y Condiciones y cierra el cajón al navegar', async () => {
+        const { addItem, toggleCart, isOpen } = useCart();
+        addItem(
+            {
+                _id: 'p-terms-1',
+                _type: 'producto',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Llavero Términos',
+                slug: { _type: 'slug', current: 'llavero-terminos' },
+                categoria: { nombre: 'Llaveros', slug: { _type: 'slug', current: 'llaveros' } },
+                precio: 75,
+                stock: 3,
+                activo: true,
+            },
+            1
+        );
+        toggleCart();
+        expect(isOpen.value).toBe(true);
+
+        const wrapper = mount(CartDrawer, {
+            props: { numeroWhatsApp: '5219991234567' },
+        });
+        const termsLink = wrapper.find('[data-testid="terms-notice-link"]');
+        expect(termsLink.exists()).toBe(true);
+        expect(termsLink.attributes('href')).toBe('/terminos');
+
+        await termsLink.trigger('click');
+        expect(isOpen.value).toBe(false);
     });
 });

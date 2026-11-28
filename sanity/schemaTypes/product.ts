@@ -10,7 +10,83 @@
  * @satisfies RF-23 - Palabras clave para búsqueda y metadatos de recomendación.
  */
 
-import { defineType, defineField } from 'sanity';
+import { defineArrayMember, defineField, defineType } from 'sanity';
+
+interface ReferenceLike {
+    _ref?: string;
+}
+
+export interface SubcategoryFilterContext {
+    document?: Record<string, unknown>;
+}
+
+export interface SubcategoryValidationContext {
+    document?: Record<string, unknown>;
+    getClient: (options: { apiVersion: string }) => {
+        fetch: (
+            query: string,
+            params?: Record<string, unknown>
+        ) => Promise<number>;
+    };
+}
+
+function extractCategoryRef(document?: Record<string, unknown>): string {
+    const categoria = document?.categoria as ReferenceLike | undefined;
+    return typeof categoria?._ref === 'string' ? categoria._ref.trim() : '';
+}
+
+/**
+ * Filtra el selector de referencias de subcategoría para mostrar únicamente
+ * aquellas cuya `categoriaPadre` coincide con la categoría elegida en el producto.
+ */
+export function buildSubcategoryReferenceFilter(
+    context: SubcategoryFilterContext
+): { filter: string; params?: Record<string, string> } {
+    const categoriaId = extractCategoryRef(context.document);
+    return categoriaId
+        ? { filter: 'categoriaPadre._ref == $categoriaId', params: { categoriaId } }
+        : { filter: '_id == ""' };
+}
+
+/**
+ * Valida que todas las subcategorías asignadas a un producto sean únicas y
+ * pertenezcan obligatoriamente a la misma categoría padre seleccionada.
+ */
+export async function validateProductSubcategories(
+    value: unknown,
+    context: SubcategoryValidationContext
+): Promise<true | string> {
+    if (!Array.isArray(value) || value.length === 0) {
+        return true;
+    }
+
+    const categoriaId = extractCategoryRef(context.document);
+    if (!categoriaId) {
+        return 'Debes seleccionar una categoría antes de asignar subcategorías.';
+    }
+
+    const ids = value
+        .map((item) => (item as ReferenceLike | null | undefined)?._ref?.trim() ?? '')
+        .filter((id) => id.length > 0);
+
+    if (new Set(ids).size !== ids.length) {
+        return 'No puedes repetir la misma subcategoría en un producto.';
+    }
+
+    if (ids.length === 0) {
+        return true;
+    }
+
+    const client = context.getClient({ apiVersion: '2024-01-01' });
+    const mismatchedCount = await client.fetch(
+        'count(*[_type == "subcategoria" && _id in $ids && categoriaPadre._ref != $categoriaId])',
+        { ids, categoriaId }
+    );
+
+    return mismatchedCount > 0
+        ? 'Todas las subcategorías deben pertenecer a la misma categoría del producto.'
+        : true;
+}
 
 export const product = defineType({
     name: 'producto',
@@ -57,19 +133,43 @@ export const product = defineType({
             validation: Rule => Rule.required()
         }),
         defineField({
+            name: 'subcategorias',
+            title: 'Subcategorías (opcional)',
+            type: 'array',
+            description: 'Puedes asignar una o varias subcategorías, siempre que todas pertenezcan a la misma categoría seleccionada. Independiente de las palabras clave.',
+            of: [
+                defineArrayMember({
+                    type: 'reference',
+                    to: [{ type: 'subcategoria' }],
+                    options: {
+                        filter: buildSubcategoryReferenceFilter,
+                    },
+                }),
+            ],
+            validation: (Rule) =>
+                Rule.unique()
+                    .error('No puedes repetir la misma subcategoría en un producto.')
+                    .custom((value, context) =>
+                        validateProductSubcategories(
+                            value,
+                            context as SubcategoryValidationContext
+                        )
+                    ),
+        }),
+        defineField({
             name: 'subcategoria',
-            title: 'Subcategoría (opcional)',
+            title: 'Subcategoría anterior (obsoleto)',
             type: 'reference',
-            to: [{type: 'subcategoria'}],
-            description: 'Taxonomía jerárquica vinculada a la categoría padre. Independiente de las palabras clave.',
+            to: [{ type: 'subcategoria' }],
+            deprecated: {
+                reason: 'Usa el campo "Subcategorías (opcional)" para asignar una o varias subcategorías de la misma categoría.',
+            },
+            readOnly: true,
+            hidden: ({ value }) => value === undefined,
+            initialValue: undefined,
             options: {
-                filter: ({ document }) => {
-                    const categoriaId = (document?.categoria as { _ref?: string } | undefined)?._ref;
-                    return categoriaId
-                        ? { filter: 'categoriaPadre._ref == $categoriaId', params: { categoriaId } }
-                        : { filter: '_id == ""' };
-                }
-            }
+                filter: buildSubcategoryReferenceFilter,
+            },
         }),
         defineField({
             name: 'stock',
