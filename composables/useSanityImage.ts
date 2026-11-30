@@ -10,14 +10,94 @@
 import { createImageUrlBuilder } from '@sanity/image-url';
 import type { ConfiguracionGlobal, SanityImage } from '~/types/sanity';
 
+export type ImagePreset = 'thumb' | 'card' | 'detail' | 'og';
+
 export interface SanityImageOptions {
     width?: number;
     height?: number;
     quality?: number;
+    preset?: ImagePreset;
+    absolute?: boolean;
+}
+
+export interface UseSanityImageConfig {
+    useProxy?: boolean;
+    siteUrl?: string;
 }
 
 const DEFAULT_PROJECT_ID = 'rbrk7xv9';
 const DEFAULT_DATASET = 'staging';
+const SANITY_ASSET_REF_RE =
+    /^image-([A-Za-z0-9]{10,80})-(\d{1,5}x\d{1,5})-(jpg|jpeg|png|webp|avif|gif)$/;
+
+/**
+ * Codifica una referencia `image-...` de Sanity en token Base64URL sin exponer
+ * el projectId, dataset ni dominio de Sanity CDN.
+ */
+export function encodeSanityAssetToken(ref: string): string | null {
+    const match = SANITY_ASSET_REF_RE.exec(ref.trim());
+    if (!match) {
+        return null;
+    }
+
+    const filename = `${match[1]}-${match[2]}.${match[3]}`;
+    let base64: string;
+    if (typeof Buffer !== 'undefined') {
+        base64 = Buffer.from(filename, 'utf8').toString('base64');
+    } else if (typeof btoa === 'function') {
+        base64 = btoa(filename);
+    } else {
+        return null;
+    }
+
+    return base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
+}
+
+/**
+ * Resuelve el preset cerrado del proxy según las opciones solicitadas.
+ */
+export function resolveImagePreset(options: SanityImageOptions = {}): ImagePreset {
+    if (options.preset) {
+        return options.preset;
+    }
+    const dimension = options.width ?? options.height ?? 600;
+    if (dimension <= 200) return 'thumb';
+    if (dimension <= 650) return 'card';
+    if (dimension <= 1000) return 'detail';
+    return 'og';
+}
+
+function stripTrailingSlashes(rawUrl: string): string {
+    let clean = rawUrl.trim();
+    while (clean.endsWith('/')) {
+        clean = clean.slice(0, -1);
+    }
+    return clean;
+}
+
+/**
+ * Construye una URL opaca apuntando al proxy `/media` del propio dominio.
+ */
+export function buildProtectedImageUrl(
+    source: SanityImage | null | undefined,
+    options: SanityImageOptions = {},
+    siteUrl = ''
+): string | null {
+    const ref = source?.asset?._ref;
+    if (!ref) {
+        return null;
+    }
+
+    const token = encodeSanityAssetToken(ref);
+    if (!token) {
+        return null;
+    }
+
+    const preset = resolveImagePreset(options);
+    const cleanSiteUrl = stripTrailingSlashes(siteUrl);
+    const prefix = options.absolute && cleanSiteUrl ? cleanSiteUrl : '';
+    return `${prefix}/media?t=${token}&p=${preset}`;
+}
 
 /**
  * Construye una URL de Sanity CDN a partir de un objeto `SanityImage`.
@@ -90,11 +170,14 @@ export async function fetchGlobalConfigSafe(
 }
 
 /**
- * Composable para transformar referencias `SanityImage` en URLs optimizadas del CDN.
+ * Composable para transformar referencias `SanityImage` en URLs optimizadas del proxy `/media`
+ * (producción/SSG) o directamente del CDN de Sanity en entorno local sin proxy.
  */
-export function useSanityImage() {
+export function useSanityImage(overrideConfig?: UseSanityImageConfig) {
     let projectId = DEFAULT_PROJECT_ID;
     let dataset = DEFAULT_DATASET;
+    let useProxy = false;
+    let siteUrl = '';
 
     try {
         const sanity = useSanity();
@@ -105,10 +188,35 @@ export function useSanityImage() {
         // Fallback seguro fuera de contexto Nuxt (ej. pruebas unitarias aisladas)
     }
 
+    try {
+        const runtime = useRuntimeConfig();
+        const pub = runtime?.public as
+            | { useImageProxy?: boolean; siteUrl?: string }
+            | undefined;
+        if (typeof pub?.useImageProxy === 'boolean') {
+            useProxy = pub.useImageProxy;
+        }
+        if (typeof pub?.siteUrl === 'string') {
+            siteUrl = pub.siteUrl;
+        }
+    } catch {
+        // Fallback seguro cuando useRuntimeConfig no está disponible
+    }
+
+    if (typeof overrideConfig?.useProxy === 'boolean') {
+        useProxy = overrideConfig.useProxy;
+    }
+    if (typeof overrideConfig?.siteUrl === 'string') {
+        siteUrl = overrideConfig.siteUrl;
+    }
+
     const urlFor = (
         source: SanityImage | null | undefined,
         options: SanityImageOptions = {}
     ): string | null => {
+        if (useProxy) {
+            return buildProtectedImageUrl(source, options, siteUrl);
+        }
         return buildSanityImageUrl(source, projectId, dataset, options);
     };
 

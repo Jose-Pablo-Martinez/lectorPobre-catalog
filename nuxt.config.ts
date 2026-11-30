@@ -88,6 +88,10 @@ export default defineNuxtConfig({
     runtimeConfig: {
         public: {
             siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://lectorpobre.vercel.app',
+            useImageProxy:
+                process.env.NUXT_PUBLIC_USE_IMAGE_PROXY !== undefined
+                    ? process.env.NUXT_PUBLIC_USE_IMAGE_PROXY !== 'false'
+                    : process.env.NODE_ENV === 'production',
             googleSiteVerification: process.env.NUXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '',
             plausibleDomain: process.env.NUXT_PUBLIC_PLAUSIBLE_DOMAIN || '',
         },

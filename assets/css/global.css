@@ -43,6 +43,14 @@ body {
   scrollbar-width: none;
 }
 
+/* Superficie protegida contra menú táctil nativo y arrastre en imágenes del catálogo */
+.protected-image-surface {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 /* ==============================================================================
    RF-16: Variantes visuales del catálogo aplicadas sobre <html>
    ============================================================================== */
