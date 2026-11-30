@@ -16,6 +16,7 @@ import {
     Trash2,
     X,
 } from 'lucide-vue-next';
+import ProtectedImage from '~/components/ProtectedImage.vue';
 import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { useCart } from '~/composables/useCart';
@@ -68,7 +69,7 @@ const manejarKeydown = (ev: KeyboardEvent): void => {
 
 const obtenerMiniatura = (imagen?: SanityImage): string | null => {
     if (!imagen) return null;
-    return urlFor(imagen, { width: 160, height: 160 });
+    return urlFor(imagen, { width: 160, height: 160, preset: 'thumb' });
 };
 
 onMounted(() => {
@@ -160,14 +161,12 @@ onBeforeUnmount(() => {
                     >
                         <!-- Miniatura 1:1 -->
                         <div class="w-16 h-16 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
-                            <img
+                            <ProtectedImage
                                 v-if="obtenerMiniatura(item.imagenPrincipal)"
                                 :src="obtenerMiniatura(item.imagenPrincipal) ?? ''"
                                 :alt="item.nombre"
-                                loading="lazy"
-                                width="64"
-                                height="64"
-                                class="w-full h-full object-cover"
+                                :width="64"
+                                :height="64"
                             />
                             <ImageIcon
                                 v-else

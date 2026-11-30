@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Check, CircleAlert, Image as ImageIcon, ShoppingBag, Star } from 'lucide-vue-next';
+import ProtectedImage from '~/components/ProtectedImage.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import { useSanityImage } from '~/composables/useSanityImage';
@@ -40,7 +41,11 @@ const imagenUrl = computed<string | null>(() => {
     if (errorImagen.value || !props.producto.imagenPrincipal) {
         return null;
     }
-    return urlFor(props.producto.imagenPrincipal, { width: 600, height: 600 });
+    return urlFor(props.producto.imagenPrincipal, {
+        width: 600,
+        height: 600,
+        preset: 'card',
+    });
 });
 
 const detalleHref = computed<string>(() => {
@@ -95,14 +100,13 @@ const manejarAgregar = (): void => {
                 class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 :aria-label="`Ver detalles de ${producto.nombre}`"
             >
-                <img
+                <ProtectedImage
                     v-if="imagenUrl"
                     :src="imagenUrl"
                     :alt="producto.nombre"
-                    loading="lazy"
-                    width="600"
-                    height="600"
-                    class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    :width="600"
+                    :height="600"
+                    img-class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     @error="errorImagen = true"
                 />
                 <div

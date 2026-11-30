@@ -65,7 +65,8 @@ type Client struct {
 	baseURL    string // Opcional, usado en pruebas con httptest.Server
 }
 
-func resolveProjectAndDataset() (string, string, error) {
+// ResolveProjectAndDataset resuelve projectID y dataset de Sanity desde variables de entorno.
+func ResolveProjectAndDataset() (string, string, error) {
 	projectID := strings.Trim(strings.TrimSpace(os.Getenv("NUXT_PUBLIC_SANITY_PROJECT_ID")), `"'`)
 	if projectID == "" {
 		projectID = strings.Trim(strings.TrimSpace(os.Getenv("SANITY_PROJECT_ID")), `"'`)
@@ -96,7 +97,7 @@ func NewClient() (*Client, error) {
 		return nil, errors.New("SANITY_REVIEWS_TOKEN o SANITY_WRITE_TOKEN es requerido en las variables de entorno")
 	}
 
-	projectID, dataset, err := resolveProjectAndDataset()
+	projectID, dataset, err := ResolveProjectAndDataset()
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +113,7 @@ func NewClient() (*Client, error) {
 // NewPublicClient crea una instancia de Client sin token de autorización para consultas de solo lectura
 // sobre el dataset público (como /api/search — V-10).
 func NewPublicClient() (*Client, error) {
-	projectID, dataset, err := resolveProjectAndDataset()
+	projectID, dataset, err := ResolveProjectAndDataset()
 	if err != nil {
 		return nil, err
 	}
