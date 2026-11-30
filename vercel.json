@@ -13,9 +13,13 @@
     },
     "api/webhook/rebuild.go": {
       "maxDuration": 15
+    },
+    "api/media/image.go": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
+    { "source": "/media", "destination": "/api/media/image" },
     { "source": "/api/comment", "destination": "/api/comment/comment" },
     { "source": "/api/comentar", "destination": "/api/comment/comment" },
     { "source": "/api/rating", "destination": "/api/rating/rating" },

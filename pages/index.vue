@@ -31,6 +31,7 @@ import {
 } from 'lucide-vue-next';
 import BaseSelect from '~/components/BaseSelect.vue';
 import ProductCard from '~/components/ProductCard.vue';
+import ProtectedImage from '~/components/ProtectedImage.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SubcategoryChipsList from '~/components/SubcategoryChipsList.vue';
 import {
@@ -159,6 +160,7 @@ const imagenRecomendadoUrl = computed<string | null>(() => {
     return urlFor(productoRecomendado.value.imagenPrincipal, {
         width: 600,
         height: 600,
+        preset: 'card',
     });
 });
 
@@ -533,14 +535,13 @@ try {
                     class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     :aria-label="`Ver detalles de ${productoRecomendado.nombre}`"
                 >
-                    <img
+                    <ProtectedImage
                         v-if="imagenRecomendadoUrl"
                         :src="imagenRecomendadoUrl"
                         :alt="productoRecomendado.nombre"
-                        loading="lazy"
-                        width="600"
-                        height="600"
-                        class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        :width="600"
+                        :height="600"
+                        img-class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                         @error="errorImagenDestacado = true"
                     />
                     <div

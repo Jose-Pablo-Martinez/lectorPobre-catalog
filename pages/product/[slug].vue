@@ -22,6 +22,7 @@ import {
 } from 'lucide-vue-next';
 import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import CommentForm, { type RatingUpdatedPayload } from '~/components/CommentForm.vue';
+import ProtectedImage from '~/components/ProtectedImage.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SimilarProducts from '~/components/SimilarProducts.vue';
 import StarRating from '~/components/StarRating.vue';
@@ -195,11 +196,11 @@ const imagenActivaUrl = computed<string | null>(() => {
     if (errorImagenActiva.value) return null;
     const imagen = galeriaImagenes.value[indiceImagenActiva.value];
     if (!imagen) return null;
-    return urlFor(imagen, { width: 900, height: 900 });
+    return urlFor(imagen, { width: 800, height: 800, preset: 'detail' });
 });
 
 const obtenerMiniaturaGaleria = (img: SanityImage): string | null => {
-    return urlFor(img, { width: 140, height: 140 });
+    return urlFor(img, { width: 140, height: 140, preset: 'thumb' });
 };
 
 const precioFormateado = computed<string>(() =>
@@ -350,14 +351,22 @@ try {
         return slug ? `${siteUrl}/product/${encodeURIComponent(slug)}` : siteUrl;
     });
 
+    const ogImageUrl = computed<string | null>(() =>
+        producto.value?.imagenPrincipal
+            ? urlFor(producto.value.imagenPrincipal, {
+                  width: 1200,
+                  preset: 'og',
+                  absolute: true,
+              })
+            : null
+    );
+
     const schemaJsonLd = computed(() => {
         if (!producto.value) return null;
         return buildProductJsonLd({
             producto: producto.value,
             siteUrl,
-            imageUrl: producto.value.imagenPrincipal
-                ? urlFor(producto.value.imagenPrincipal, { width: 1200 })
-                : null,
+            imageUrl: ogImageUrl.value,
             stockActual: stockActual.value,
             comentarios: comentarios.value,
         });
@@ -374,14 +383,8 @@ try {
         ogTitle: () => producto.value?.nombre ?? 'Lector Pobre',
         ogDescription: () => producto.value?.descripcion?.slice(0, 160) ?? '',
         ogUrl: () => canonicalUrl.value,
-        ogImage: () =>
-            producto.value?.imagenPrincipal
-                ? urlFor(producto.value.imagenPrincipal, { width: 1200 }) ?? `${siteUrl}/logo.png`
-                : `${siteUrl}/logo.png`,
-        twitterImage: () =>
-            producto.value?.imagenPrincipal
-                ? urlFor(producto.value.imagenPrincipal, { width: 1200 }) ?? `${siteUrl}/logo.png`
-                : `${siteUrl}/logo.png`,
+        ogImage: () => ogImageUrl.value ?? `${siteUrl}/logo.png`,
+        twitterImage: () => ogImageUrl.value ?? `${siteUrl}/logo.png`,
         twitterCard: 'summary_large_image',
     });
 
@@ -450,14 +453,14 @@ try {
             <!-- Columna izquierda: Galería 1:1 y miniaturas -->
             <div class="lg:col-span-6 space-y-4">
                 <div class="aspect-square w-full bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm overflow-hidden flex items-center justify-center transition-colors">
-                    <img
+                    <ProtectedImage
                         v-if="imagenActivaUrl"
                         :src="imagenActivaUrl"
                         :alt="producto.nombre"
-                        width="900"
-                        height="900"
-                        class="w-full h-full object-cover"
-                        data-testid="detail-main-image"
+                        :width="800"
+                        :height="800"
+                        loading="eager"
+                        img-test-id="detail-main-image"
                         @error="errorImagenActiva = true"
                     />
                     <div
@@ -495,14 +498,12 @@ try {
                             errorImagenActiva = false;
                         "
                     >
-                        <img
+                        <ProtectedImage
                             v-if="obtenerMiniaturaGaleria(img)"
                             :src="obtenerMiniaturaGaleria(img) ?? ''"
                             :alt="`${producto.nombre} miniatura ${idx + 1}`"
-                            loading="lazy"
-                            width="140"
-                            height="140"
-                            class="w-full h-full object-cover"
+                            :width="140"
+                            :height="140"
                         />
                     </button>
                 </fieldset>

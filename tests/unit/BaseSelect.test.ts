@@ -138,4 +138,58 @@ describe('BaseSelect.vue', () => {
         });
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
     });
+
+    it('mantiene sm:z-20 debajo del header y cierra al hacer scroll de página en PC pero no en móvil ni dentro del menú', async () => {
+        const originalInnerWidth = window.innerWidth;
+        try {
+            Object.defineProperty(window, 'innerWidth', {
+                value: 1024,
+                writable: true,
+                configurable: true,
+            });
+
+            wrapper = mount(BaseSelect, {
+                attachTo: document.body,
+                props: {
+                    modelValue: 'aleatorio',
+                    options: OPCIONES_DEMO,
+                    label: 'Ordenar por',
+                    testIdPrefix: 'demo-select',
+                },
+            });
+
+            await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
+            const panel = wrapper.find('[data-testid="demo-select-panel"]');
+            expect(panel.classes()).toContain('sm:z-20');
+            expect(panel.classes()).not.toContain('sm:z-30');
+
+            // Scroll interno dentro de la lista de opciones NO cierra el menú
+            const listEl = panel.find('ul').element;
+            listEl.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+
+            // Scroll de la página en escritorio SÍ cierra el popover
+            window.dispatchEvent(new Event('scroll'));
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
+
+            // Scroll en viewport móvil (< 640px) NO cierra el bottom sheet
+            Object.defineProperty(window, 'innerWidth', {
+                value: 375,
+                writable: true,
+                configurable: true,
+            });
+            await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
+            window.dispatchEvent(new Event('scroll'));
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+        } finally {
+            Object.defineProperty(window, 'innerWidth', {
+                value: originalInnerWidth,
+                writable: true,
+                configurable: true,
+            });
+        }
+    });
 });
