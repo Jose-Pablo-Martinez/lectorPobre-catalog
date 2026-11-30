@@ -39,6 +39,7 @@ const emit = defineEmits<{
 
 const abierto = ref(false);
 const containerRef = ref<HTMLElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
 const triggerRef = ref<HTMLButtonElement | null>(null);
 
 const panelId = computed(() => `${props.id}-panel`);
@@ -73,6 +74,15 @@ const manejarClickFuera = (ev: Event): void => {
     if (target && !containerRef.value.contains(target)) {
         cerrar();
     }
+};
+
+const manejarScroll = (ev: Event): void => {
+    if (!abierto.value || typeof window === 'undefined') return;
+    if (window.innerWidth < 640) return;
+    if (ev.target instanceof Node && panelRef.value?.contains(ev.target)) {
+        return;
+    }
+    cerrar();
 };
 
 const enfocarOpcionPorDelta = (delta: number): void => {
@@ -121,11 +131,17 @@ onMounted(() => {
     if (typeof document !== 'undefined') {
         document.addEventListener('pointerdown', manejarClickFuera);
     }
+    if (typeof window !== 'undefined') {
+        window.addEventListener('scroll', manejarScroll, { passive: true, capture: true });
+    }
 });
 
 onBeforeUnmount(() => {
     if (typeof document !== 'undefined') {
         document.removeEventListener('pointerdown', manejarClickFuera);
+    }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('scroll', manejarScroll, { capture: true });
     }
 });
 </script>
@@ -190,7 +206,8 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="abierto"
-                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-6 pt-2.5 px-3 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:z-30 sm:w-64 sm:rounded-xl sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 sm:bg-white sm:dark:bg-slate-800 sm:shadow-hard sm:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] sm:p-1.5"
+                ref="panelRef"
+                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-6 pt-2.5 px-3 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:z-20 sm:w-64 sm:rounded-xl sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 sm:bg-white sm:dark:bg-slate-800 sm:shadow-hard sm:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] sm:p-1.5"
                 :data-testid="`${testIdPrefix}-panel`"
             >
                 <div class="sm:hidden pb-2.5 mb-2 border-b border-zinc-200 dark:border-slate-800">
