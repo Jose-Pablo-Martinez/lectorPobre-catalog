@@ -50,7 +50,7 @@ export function encodeSanityAssetToken(ref: string): string | null {
         return null;
     }
 
-    return base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
+    return stripTrailingChar(base64.replaceAll('+', '-').replaceAll('/', '_'), '=');
 }
 
 /**
@@ -67,9 +67,9 @@ export function resolveImagePreset(options: SanityImageOptions = {}): ImagePrese
     return 'og';
 }
 
-function stripTrailingSlashes(rawUrl: string): string {
-    let clean = rawUrl.trim();
-    while (clean.endsWith('/')) {
+function stripTrailingChar(raw: string, char: string): string {
+    let clean = raw.trim();
+    while (clean.endsWith(char)) {
         clean = clean.slice(0, -1);
     }
     return clean;
@@ -94,7 +94,7 @@ export function buildProtectedImageUrl(
     }
 
     const preset = resolveImagePreset(options);
-    const cleanSiteUrl = stripTrailingSlashes(siteUrl);
+    const cleanSiteUrl = stripTrailingChar(siteUrl, '/');
     const prefix = options.absolute && cleanSiteUrl ? cleanSiteUrl : '';
     return `${prefix}/media?t=${token}&p=${preset}`;
 }

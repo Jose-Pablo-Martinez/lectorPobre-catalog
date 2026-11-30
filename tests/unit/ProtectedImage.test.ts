@@ -127,5 +127,21 @@ describe('ProtectedImage.vue y proxy /media', () => {
             absolute: true,
         });
         expect(runtimeImage).toMatch(/^https:\/\/tienda\.lectorpobre\.mx\/media\?t=[A-Za-z0-9_-]+&p=og$/);
+
+        // Verifica ruta de navegador con btoa sin Buffer y remoción lineal de '='
+        vi.stubGlobal('Buffer', undefined);
+        const browserToken = encodeSanityAssetToken('image-abcdefghij12-100x100-jpg');
+        expect(browserToken).toBeTruthy();
+        expect(browserToken).not.toContain('=');
+
+        // Verifica lectura de projectId/dataset desde useSanity cuando el proxy está desactivado
+        vi.stubGlobal('useSanity', () => ({
+            config: { projectId: 'proj1234', dataset: 'production' },
+        }));
+        vi.stubGlobal('useRuntimeConfig', () => ({
+            public: { useImageProxy: false, siteUrl: 'https://lectorpobre.vercel.app' },
+        }));
+        const directUrl = useSanityImage().urlFor(SAMPLE_IMAGE, { width: 320 });
+        expect(directUrl).toContain('cdn.sanity.io/images/proj1234/production/');
     });
 });
