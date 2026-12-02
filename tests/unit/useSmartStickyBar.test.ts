@@ -9,6 +9,7 @@ import { defineComponent, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    DESKTOP_STICKY_BUFFER_PX,
     isEditableElement,
     isFooterInViewport,
     useSmartStickyBar,
@@ -105,6 +106,14 @@ describe('useSmartStickyBar composable', () => {
         window.dispatchEvent(new Event('scroll'));
         expect(api.isScrollingUp.value).toBe(true);
         expect(api.showDesktopStickyBar.value).toBe(true);
+
+        // Upward scroll inside hysteresis zone (threshold < scrollY <= threshold + DESKTOP_STICKY_BUFFER_PX)
+        // keeps mobile pill active while preventing desktop quick-bar flicker near toolbar
+        setWindowScrollY(240 + DESKTOP_STICKY_BUFFER_PX - 10);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isPastToolbar.value).toBe(true);
+        expect(api.isScrollingUp.value).toBe(true);
+        expect(api.showDesktopStickyBar.value).toBe(false);
 
         // Scroll back above threshold resets flags
         setWindowScrollY(100);

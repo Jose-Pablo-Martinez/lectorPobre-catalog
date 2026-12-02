@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, onMounted, readonly, ref, type Ref } from 'v
 
 export const SCROLL_DELTA_THRESHOLD = 12;
 export const DEFAULT_TOOLBAR_FALLBACK_TOP = 320;
+export const DESKTOP_STICKY_BUFFER_PX = 48;
 
 export interface SmartStickyBarOptions {
     /** Reference to the main toolbar wrapper used to compute when the user scrolled past it. */
@@ -58,6 +59,7 @@ export function isEditableElement(target: EventTarget | null): boolean {
  */
 export function useSmartStickyBar(options: SmartStickyBarOptions) {
     const isPastToolbar = ref(false);
+    const isPastDesktopBuffer = ref(false);
     const isScrollingUp = ref(false);
     const isFooterVisible = ref(false);
     let lastScrollY = 0;
@@ -67,7 +69,7 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         () => isPastToolbar.value && !isFooterVisible.value
     );
     const showDesktopStickyBar = computed<boolean>(
-        () => isPastToolbar.value && isScrollingUp.value
+        () => isPastDesktopBuffer.value && isScrollingUp.value
     );
 
     const resolveAnchorThreshold = (currentScrollY: number): number => {
@@ -87,6 +89,7 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         const currentY = Math.max(0, window.scrollY || 0);
         const threshold = resolveAnchorThreshold(currentY);
         isPastToolbar.value = currentY > threshold;
+        isPastDesktopBuffer.value = currentY > threshold + DESKTOP_STICKY_BUFFER_PX;
 
         const footerEl =
             typeof document !== 'undefined' ? document.querySelector(footerSelector) : null;
