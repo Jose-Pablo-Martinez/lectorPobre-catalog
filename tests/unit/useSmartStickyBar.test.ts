@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     isEditableElement,
     isFooterInViewport,
+    resolveHeaderOffset,
+    resolveViewportHeight,
     useSmartStickyBar,
 } from '~/composables/catalog/useSmartStickyBar';
 
@@ -87,20 +89,20 @@ describe('useSmartStickyBar composable', () => {
         expect(api.showFloatingPill.value).toBe(false);
         expect(api.showDesktopStickyBar.value).toBe(false);
 
-        // Scroll down past threshold (240 + 0 = 240)
+        // Scroll down past threshold (240 + 0 = 240) activates both mobile pill and desktop quick-bar
         setWindowScrollY(500);
         window.dispatchEvent(new Event('scroll'));
         expect(api.isPastToolbar.value).toBe(true);
         expect(api.showFloatingPill.value).toBe(true);
         expect(api.isScrollingUp.value).toBe(false);
-        expect(api.showDesktopStickyBar.value).toBe(false);
+        expect(api.showDesktopStickyBar.value).toBe(true);
 
         // Tiny jitter within deadzone (< 12px) does not flip direction
         setWindowScrollY(494);
         window.dispatchEvent(new Event('scroll'));
         expect(api.isScrollingUp.value).toBe(false);
 
-        // Clear upward scroll (> 12px) activates desktop smart sticky bar
+        // Clear upward scroll (> 12px) keeps desktop smart sticky bar visible
         setWindowScrollY(420);
         window.dispatchEvent(new Event('scroll'));
         expect(api.isScrollingUp.value).toBe(true);
@@ -112,6 +114,7 @@ describe('useSmartStickyBar composable', () => {
         expect(api.isPastToolbar.value).toBe(false);
         expect(api.isScrollingUp.value).toBe(false);
         expect(api.showFloatingPill.value).toBe(false);
+        expect(api.showDesktopStickyBar.value).toBe(false);
 
         wrapper.unmount();
     });
@@ -274,6 +277,7 @@ describe('useSmartStickyBar composable', () => {
             window.dispatchEvent(new Event('scroll'));
             expect(api.isFooterVisible.value).toBe(true);
             expect(api.showFloatingPill.value).toBe(false);
+            expect(api.showDesktopStickyBar.value).toBe(true);
 
             // Scroll back up away from footer -> floating pill returns
             setWindowScrollY(500);
@@ -281,15 +285,135 @@ describe('useSmartStickyBar composable', () => {
             expect(api.isFooterVisible.value).toBe(false);
             expect(api.showFloatingPill.value).toBe(true);
 
-            // Viewport resize brings footer into view (900 < 950) -> floating pill hides
+            // Viewport resize brings footer into view (900 < 950) -> floating pill hides, desktop stays visible
             setWindowInnerHeight(950);
             window.dispatchEvent(new Event('resize'));
             expect(api.isFooterVisible.value).toBe(true);
             expect(api.showFloatingPill.value).toBe(false);
+            expect(api.showDesktopStickyBar.value).toBe(true);
         } finally {
             wrapper.unmount();
             footer.remove();
             setWindowInnerHeight(originalInnerHeight);
+        }
+    });
+
+    it('resolveHeaderOffset and resolveViewportHeight align quick-bar threshold behind sticky header and visualViewport', () => {
+        expect(resolveHeaderOffset(null)).toBe(0);
+
+        const header = document.createElement('header');
+        header.getBoundingClientRect = () =>
+            ({
+                bottom: 0,
+                height: 0,
+                top: 0,
+                left: 0,
+                right: 0,
+                width: 0,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        expect(resolveHeaderOffset(header)).toBe(0);
+
+        header.getBoundingClientRect = () =>
+            ({
+                bottom: 140,
+                height: 140,
+                top: 0,
+                left: 0,
+                right: 1280,
+                width: 1280,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        expect(resolveHeaderOffset(header)).toBe(140);
+
+        const originalInnerHeight = window.innerHeight;
+        const originalVisualViewport = window.visualViewport;
+        setWindowInnerHeight(800);
+        Object.defineProperty(window, 'visualViewport', {
+            value: {
+                height: 640,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            },
+            writable: true,
+            configurable: true,
+        });
+        expect(resolveViewportHeight()).toBe(640);
+
+        const anchorEl = document.createElement('div');
+        anchorEl.getBoundingClientRect = () =>
+            ({
+                bottom: 240 - window.scrollY,
+                height: 180,
+                top: 60 - window.scrollY,
+                left: 0,
+                right: 320,
+                width: 320,
+                x: 0,
+                y: 60 - window.scrollY,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        document.body.appendChild(header);
+
+        const footer = document.createElement('footer');
+        footer.getBoundingClientRect = () =>
+            ({
+                top: 1400 - window.scrollY,
+                height: 240,
+                bottom: 1640 - window.scrollY,
+                left: 0,
+                right: 1280,
+                width: 1280,
+                x: 0,
+                y: 1400 - window.scrollY,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        document.body.appendChild(footer);
+
+        let api!: ReturnType<typeof useSmartStickyBar>;
+
+        const Harness = defineComponent({
+            setup() {
+                const anchorRef = ref<HTMLElement | null>(anchorEl);
+                api = useSmartStickyBar({ anchorRef, onFocusSearch: vi.fn() });
+                return () => null;
+            },
+        });
+
+        const wrapper = mount(Harness);
+
+        try {
+            // Threshold (240) - headerOffset (140) = 100 -> activates as soon as toolbar slides behind header
+            setWindowScrollY(90);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isPastToolbar.value).toBe(false);
+            expect(api.showDesktopStickyBar.value).toBe(false);
+
+            setWindowScrollY(120);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isPastToolbar.value).toBe(true);
+            expect(api.showDesktopStickyBar.value).toBe(true);
+
+            // At footer, mobile pill hides while desktop bar remains available
+            setWindowScrollY(900);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isFooterVisible.value).toBe(true);
+            expect(api.showFloatingPill.value).toBe(false);
+            expect(api.showDesktopStickyBar.value).toBe(true);
+        } finally {
+            wrapper.unmount();
+            header.remove();
+            footer.remove();
+            setWindowInnerHeight(originalInnerHeight);
+            Object.defineProperty(window, 'visualViewport', {
+                value: originalVisualViewport,
+                writable: true,
+                configurable: true,
+            });
         }
     });
 });
