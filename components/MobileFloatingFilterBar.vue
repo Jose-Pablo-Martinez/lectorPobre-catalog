@@ -24,15 +24,15 @@ const emit = defineEmits<{
 <template>
     <Transition
         enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 translate-y-4"
-        enter-to-class="opacity-100 translate-y-0"
+        enter-from-class="opacity-0 scale-95"
+        enter-to-class="opacity-100 scale-100"
         leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 translate-y-4"
+        leave-from-class="opacity-100 scale-100"
+        leave-to-class="opacity-0 scale-95"
     >
         <div
             v-if="visible"
-            class="md:hidden fixed bottom-4 inset-x-0 z-30 flex justify-center px-4 pointer-events-none"
+            class="md:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 flex justify-center px-4 pointer-events-none !mt-0"
             data-testid="mobile-floating-bar"
         >
             <div class="pointer-events-auto inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.7)]">

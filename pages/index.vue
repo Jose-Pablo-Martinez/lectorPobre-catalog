@@ -496,12 +496,12 @@ try {
         <!-- Sección de Producto Recomendado / Destacado: primero para enganchar (PC y móvil), oculto al filtrar -->
         <section
             v-if="mostrarProductoDestacado && productoRecomendado"
-            class="bg-white dark:bg-slate-900/90 border-2 border-brand-texto dark:border-slate-600 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] rounded-xl p-3 sm:p-6 md:p-7 flex flex-row items-start sm:items-center gap-3 sm:gap-6 md:gap-7 transition-colors"
+            class="bg-white dark:bg-slate-900/90 border-2 border-brand-texto dark:border-slate-600 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] rounded-xl p-3.5 sm:p-6 md:p-7 grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3 sm:gap-x-6 sm:gap-y-3.5 md:gap-x-7 transition-colors"
             aria-labelledby="featured-product-heading"
             data-testid="featured-product-section"
         >
-            <!-- Lado visual compacto en móvil y completo en escritorio -->
-            <div class="rounded-lg aspect-square w-20 sm:w-36 md:w-56 shrink-0 overflow-hidden bg-zinc-50 dark:bg-slate-950 border-2 border-brand-texto dark:border-slate-600 relative flex items-center justify-center">
+            <!-- Lado visual intermedio en móvil (112x112px) y completo en escritorio -->
+            <div class="sm:row-span-2 sm:self-center rounded-lg aspect-square w-28 sm:w-36 md:w-56 shrink-0 overflow-hidden bg-zinc-50 dark:bg-slate-950 border-2 border-brand-texto dark:border-slate-600 relative flex items-center justify-center">
                 <a
                     :href="detalleRecomendadoHref"
                     class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
@@ -521,7 +521,7 @@ try {
                         class="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 sm:p-6 text-zinc-500 dark:text-slate-400 bg-zinc-50 dark:bg-slate-950"
                         data-testid="featured-product-placeholder"
                     >
-                        <ImageIcon class="w-7 h-7 sm:w-12 sm:h-12 stroke-[1.5]" aria-hidden="true" />
+                        <ImageIcon class="w-9 h-9 sm:w-12 sm:h-12 stroke-[1.5]" aria-hidden="true" />
                         <span class="hidden sm:inline font-mono text-xs font-bold uppercase tracking-wider text-center">
                             Pieza recomendada del catálogo
                         </span>
@@ -530,7 +530,7 @@ try {
             </div>
 
             <!-- Lado informativo -->
-            <div class="flex-1 min-w-0 space-y-1.5 sm:space-y-3.5 w-full">
+            <div class="min-w-0 space-y-1.5 sm:space-y-3 w-full">
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
                         class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-3 sm:py-1 bg-brand-acento text-zinc-950 font-mono text-[10px] sm:text-xs font-extrabold uppercase border border-zinc-950 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]"
@@ -542,13 +542,13 @@ try {
 
                     <span
                         v-if="productoRecomendado.categoria?.nombre"
-                        class="hidden sm:inline font-mono text-xs font-bold uppercase tracking-wider text-brand-secundario"
+                        class="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider text-brand-secundario truncate"
                     >
                         {{ productoRecomendado.categoria.nombre }}
                     </span>
                 </div>
 
-                <!-- Disparador interactivo y tooltip de explicabilidad de caja blanca (visible en sm+ para mantener compacto en móvil) -->
+                <!-- Disparador interactivo y tooltip de explicabilidad de caja blanca (visible en sm+ para mantener limpio móvil) -->
                 <div class="relative hidden sm:inline-block">
                     <button
                         type="button"
@@ -600,7 +600,7 @@ try {
                 <div class="space-y-0.5 sm:space-y-2">
                     <h2
                         id="featured-product-heading"
-                        class="font-display font-extrabold text-sm sm:text-2xl text-brand-texto leading-snug line-clamp-2 sm:line-clamp-none"
+                        class="font-display font-extrabold text-base sm:text-2xl text-brand-texto leading-snug line-clamp-2 sm:line-clamp-none"
                     >
                         <a
                             :href="detalleRecomendadoHref"
@@ -612,61 +612,62 @@ try {
 
                     <p
                         v-if="productoRecomendado.descripcion"
-                        class="hidden sm:block font-sans text-sm text-zinc-600 dark:text-slate-300 leading-relaxed line-clamp-2 max-w-2xl"
+                        class="font-sans text-xs sm:text-sm text-zinc-600 dark:text-slate-300 leading-relaxed line-clamp-1 sm:line-clamp-2 max-w-2xl"
                     >
                         {{ productoRecomendado.descripcion }}
                     </p>
                 </div>
 
                 <p
-                    class="font-mono font-extrabold text-sm sm:text-xl text-brand-primario"
+                    class="font-mono font-extrabold text-lg sm:text-xl text-brand-primario"
                     data-testid="featured-product-price"
                 >
                     {{ precioRecomendadoFormateado }}
                 </p>
+            </div>
 
-                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-3 pt-0.5">
-                    <a
-                        :href="detalleRecomendadoHref"
-                        class="min-h-[40px] sm:min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-brand-secundario text-white px-2.5 sm:px-4 py-1.5 sm:py-2 font-display font-bold text-xs sm:text-sm border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:opacity-95 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario touch-manipulation"
-                        data-testid="featured-detail-link"
-                    >
-                        <span class="sm:hidden">Ver más</span>
-                        <span class="hidden sm:inline">Más información del artículo</span>
-                        <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                    </a>
+            <!-- Botones de acción: ancho completo debajo en móvil, alineados en columna 2 en escritorio -->
+            <div class="col-span-2 sm:col-span-1 sm:col-start-2 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
+                <a
+                    :href="detalleRecomendadoHref"
+                    class="min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-brand-secundario text-white px-3 sm:px-4 py-2 font-display font-bold text-xs sm:text-sm border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:opacity-95 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario touch-manipulation"
+                    data-testid="featured-detail-link"
+                >
+                    <span class="sm:hidden">Ver más</span>
+                    <span class="hidden sm:inline">Más información del artículo</span>
+                    <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                </a>
 
-                    <button
-                        type="button"
-                        :disabled="agotadoRecomendado"
-                        :aria-disabled="agotadoRecomendado"
-                        :class="[
-                            'min-h-[40px] sm:min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-1.5 sm:py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario',
-                            clasesBotonRecomendado,
-                        ]"
-                        data-testid="featured-add-to-order"
-                        @click="manejarAgregarRecomendado"
-                    >
-                        <template v-if="agotadoRecomendado">
-                            <span>Agotado</span>
-                        </template>
-                        <template v-else-if="limiteStockDestacado">
-                            <CircleAlert class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                            <span class="sm:hidden">Máx.</span>
-                            <span class="hidden sm:inline">Stock máximo en carrito</span>
-                        </template>
-                        <template v-else-if="recienAgregadoDestacado">
-                            <Check class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                            <span class="sm:hidden">Agregado</span>
-                            <span class="hidden sm:inline">Agregado a mi carrito</span>
-                        </template>
-                        <template v-else>
-                            <ShoppingBag class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                            <span class="sm:hidden">Agregar</span>
-                            <span class="hidden sm:inline">Agregar al carrito</span>
-                        </template>
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    :disabled="agotadoRecomendado"
+                    :aria-disabled="agotadoRecomendado"
+                    :class="[
+                        'min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario',
+                        clasesBotonRecomendado,
+                    ]"
+                    data-testid="featured-add-to-order"
+                    @click="manejarAgregarRecomendado"
+                >
+                    <template v-if="agotadoRecomendado">
+                        <span>Agotado</span>
+                    </template>
+                    <template v-else-if="limiteStockDestacado">
+                        <CircleAlert class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                        <span class="sm:hidden">Máx.</span>
+                        <span class="hidden sm:inline">Stock máximo en carrito</span>
+                    </template>
+                    <template v-else-if="recienAgregadoDestacado">
+                        <Check class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                        <span class="sm:hidden">Agregado</span>
+                        <span class="hidden sm:inline">Agregado a mi carrito</span>
+                    </template>
+                    <template v-else>
+                        <ShoppingBag class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                        <span class="sm:hidden">Agregar</span>
+                        <span class="hidden sm:inline">Agregar al carrito</span>
+                    </template>
+                </button>
             </div>
         </section>
 
@@ -712,62 +713,6 @@ try {
                 @reset-all="manejarRestablecerTodo"
             />
         </div>
-
-        <!-- Barra rápida sticky inteligente en escritorio (aparece al hacer scroll hacia arriba) -->
-        <Transition
-            enter-active-class="transition duration-150 ease-out"
-            enter-from-class="opacity-0 -translate-y-2"
-            enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition duration-100 ease-in"
-            leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 -translate-y-2"
-        >
-            <div
-                v-if="showDesktopStickyBar"
-                class="hidden md:flex sticky top-[6.25rem] z-20 items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm"
-                aria-label="Acceso rápido al buscador y filtros"
-                data-testid="desktop-smart-sticky-bar"
-            >
-                <button
-                    type="button"
-                    class="flex-1 min-h-[38px] inline-flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-left text-xs text-zinc-600 dark:text-slate-300 border border-zinc-300 dark:border-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                    data-testid="desktop-sticky-search-trigger"
-                    @click="enfocarBuscadorPrincipal"
-                >
-                    <span class="inline-flex items-center gap-2 truncate">
-                        <Search class="w-3.5 h-3.5 text-brand-primario shrink-0" aria-hidden="true" />
-                        <span class="truncate font-medium">
-                            {{ searchQuery ? `Buscando: "${searchQuery}"` : 'Buscar llaveros, pines, stickers...' }}
-                        </span>
-                    </span>
-                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 font-mono text-[10px] font-bold">
-                        Ctrl + K
-                    </kbd>
-                </button>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <button
-                        type="button"
-                        class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-acento text-zinc-950 font-display text-xs font-bold border border-zinc-950 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                        data-testid="desktop-sticky-filters-trigger"
-                        @click="abrirFiltrosDesdeSticky"
-                    >
-                        <SlidersHorizontal class="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Filtros{{ activeFilterCount > 0 ? ` (${activeFilterCount})` : '' }}</span>
-                    </button>
-
-                    <button
-                        v-if="activeFilterChips.length > 0"
-                        type="button"
-                        class="min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-secundario hover:text-brand-primario hover:underline cursor-pointer"
-                        data-testid="desktop-sticky-reset"
-                        @click="manejarRestablecerTodo"
-                    >
-                        Restablecer
-                    </button>
-                </div>
-            </div>
-        </Transition>
 
         <!-- Ancla para scroll suave hacia resultados -->
         <div id="catalog-results-grid" ref="resultsSectionRef" class="scroll-mt-24">
@@ -885,6 +830,64 @@ try {
             :catalogo-productos="productos"
             :umbral-stock-bajo="umbralStockBajo"
         />
+
+        <!-- Barra rápida fija inteligente en escritorio (fuera del flujo para evitar layout shift al hacer scroll) -->
+        <Transition
+            enter-active-class="transition duration-150 ease-out"
+            enter-from-class="opacity-0 -translate-y-2"
+            enter-to-class="opacity-100 translate-y-0"
+            leave-active-class="transition duration-100 ease-in"
+            leave-from-class="opacity-100 translate-y-0"
+            leave-to-class="opacity-0 -translate-y-2"
+        >
+            <div
+                v-if="showDesktopStickyBar"
+                class="hidden md:block fixed top-[9.25rem] inset-x-0 z-20 px-4 sm:px-6 lg:px-8 pointer-events-none !mt-0"
+                aria-label="Acceso rápido al buscador y filtros"
+                data-testid="desktop-smart-sticky-bar"
+            >
+                <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm pointer-events-auto">
+                    <button
+                        type="button"
+                        class="flex-1 min-h-[38px] inline-flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-left text-xs text-zinc-600 dark:text-slate-300 border border-zinc-300 dark:border-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        data-testid="desktop-sticky-search-trigger"
+                        @click="enfocarBuscadorPrincipal"
+                    >
+                        <span class="inline-flex items-center gap-2 truncate">
+                            <Search class="w-3.5 h-3.5 text-brand-primario shrink-0" aria-hidden="true" />
+                            <span class="truncate font-medium">
+                                {{ searchQuery ? `Buscando: "${searchQuery}"` : 'Buscar llaveros, pines, stickers...' }}
+                            </span>
+                        </span>
+                        <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 font-mono text-[10px] font-bold">
+                            Ctrl + K
+                        </kbd>
+                    </button>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-acento text-zinc-950 font-display text-xs font-bold border border-zinc-950 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            data-testid="desktop-sticky-filters-trigger"
+                            @click="abrirFiltrosDesdeSticky"
+                        >
+                            <SlidersHorizontal class="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Filtros{{ activeFilterCount > 0 ? ` (${activeFilterCount})` : '' }}</span>
+                        </button>
+
+                        <button
+                            v-if="activeFilterChips.length > 0"
+                            type="button"
+                            class="min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-secundario hover:text-brand-primario hover:underline cursor-pointer"
+                            data-testid="desktop-sticky-reset"
+                            @click="manejarRestablecerTodo"
+                        >
+                            Restablecer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Transition>
 
         <!-- Píldora flotante inferior en móvil para zona del pulgar (Opción 2) -->
         <MobileFloatingFilterBar
