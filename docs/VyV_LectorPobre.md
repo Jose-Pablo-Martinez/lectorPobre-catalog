@@ -1,6 +1,6 @@
 # Plan de Verificación y Validación (V&V) — LectorPobre
 
-> **Versión:** 1.2 (sincronizado con el código desplegado `v1.6.3` en `main`: suite Go `api/*` y `pkg/*` incl. proxy `/media`, 22 archivos Vitest, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
+> **Versión:** 1.2 (sincronizado con el código actual `v1.7.2`: suite Go `api/*` y `pkg/*` incl. proxy `/media`, 24 archivos Vitest / 153 pruebas, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
 > **Basado en:** `ERS_LectorPobre.md` (v1.3) · `panelControlImplementacion.md` (v2.1) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.0) · `Stack_Tecnologico_LectorPobre.md` (v1.0)
 > **Estándar de referencia:** IEEE 829 (Documentación de testing) · ISO/IEC 25010 (Calidad de software)
 > **Stack bajo prueba:** Nuxt.js 3.13+ · Vue 3.5+ · Tailwind CSS 3.4 · Go 1.22+ · Sanity.io v3 · Vercel · pnpm 9+ · Vitest 5 (`happy-dom`, `@vitest/coverage-v8`) · Playwright 1.63+ · SonarQube Cloud · Gitleaks
@@ -694,5 +694,5 @@ jobs:
 
 ---
 
-*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.3 (código `v1.6.3`) · Reutilizable para Release 2 (Panel de Control)*
+*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.3 (código `v1.7.2`) · Reutilizable para Release 2 (Panel de Control)*
 *Este plan debe revisarse cuando se agreguen requisitos al ERS o cambien las decisiones de arquitectura.*
