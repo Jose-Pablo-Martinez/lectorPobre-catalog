@@ -143,29 +143,29 @@ const urlYouTube = computed(() =>
             </div>
         </div>
 
-        <!-- Encabezado principal Mobile-First con altura adaptada para presencia destacada de marca -->
+        <!-- Encabezado principal Mobile-First optimizado para liberar espacio above-the-fold en móvil -->
         <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-zinc-200 dark:border-slate-800 transition-colors duration-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[5.5rem] sm:min-h-[6.5rem] py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.25rem] sm:min-h-[6rem] py-2 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
                 <!-- Identidad de marca con logotipo del periquito artesano y tipografía -->
                 <a
                     href="/"
-                    class="inline-flex items-center gap-3.5 sm:gap-4 min-h-[44px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
+                    class="inline-flex items-center gap-2.5 sm:gap-4 min-h-[44px] py-0.5 sm:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
                     aria-label="Ir al inicio del catálogo de Lector Pobre"
                 >
                     <img
                         src="/logo.png"
                         alt="Logotipo de Lector Pobre"
-                        class="h-20 sm:h-24 md:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105 shrink-0"
+                        class="h-14 sm:h-24 md:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105 shrink-0"
                         width="104"
                         height="96"
                         loading="eager"
                         decoding="async"
                     />
                     <div class="flex flex-col justify-center">
-                        <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-zinc-900 dark:text-slate-100 leading-none group-hover:text-brand-primario transition-colors">
+                        <span class="font-display font-extrabold text-lg sm:text-2xl tracking-tight text-zinc-900 dark:text-slate-100 leading-none group-hover:text-brand-primario transition-colors">
                             {{ nombreSitio }}
                         </span>
-                        <span class="font-sans text-xs sm:text-sm font-semibold text-brand-secundario tracking-wide mt-1">
+                        <span class="font-sans text-[11px] sm:text-sm font-semibold text-brand-secundario tracking-wide mt-0.5 sm:mt-1">
                             Arte &amp; Artesanías
                         </span>
                     </div>

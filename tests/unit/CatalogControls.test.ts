@@ -349,4 +349,61 @@ describe('PC-ST-CAT-01 & PC-ST-SRCH-01: Controles de Ordenación, Presupuesto y 
         expect(mockCatalogState.limpiarSubcategorias).toHaveBeenCalledTimes(1);
         expect(mockCatalogState.subcategoriasSeleccionadas.value).toEqual([]);
     });
+
+    it('UI/UX Opción 1 + 2: soporta botón explícito Buscar, chips removibles, Bottom Sheet móvil y oculta destacado al filtrar', async () => {
+        mockCatalogState.productoRecomendado.value = mockCatalogState.productos.value[0] as never;
+        mockCatalogState.categorias.value = [
+            {
+                _id: 'cat-stickers',
+                _type: 'categoria',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Stickers',
+                slug: { _type: 'slug', current: 'stickers' },
+            },
+        ];
+
+        const wrapper = mount(CatalogPage);
+
+        // Sin filtros activos, Opción A: el destacado aparece ANTES del buscador en el DOM
+        const pageHtml = wrapper.html();
+        const featuredIdx = pageHtml.indexOf('data-testid="featured-product-section"');
+        const toolbarIdx = pageHtml.indexOf('data-testid="catalog-search-toolbar"');
+        expect(featuredIdx).toBeGreaterThan(-1);
+        expect(toolbarIdx).toBeGreaterThan(featuredIdx);
+
+        // Botón explícito "Buscar" dispara confirmación y muestra chip removible
+        await wrapper.find('[data-testid="search-input"]').setValue('bandido');
+        await wrapper.find('[data-testid="search-submit-button"]').trigger('click');
+        expect(mockCatalogState.confirmarBusqueda).toHaveBeenCalledWith('bandido');
+
+        // Al haber filtro/búsqueda activa se oculta el destacado y aparece chip removible
+        expect(wrapper.find('[data-testid="featured-product-section"]').exists()).toBe(false);
+        const searchChip = wrapper.find('[data-testid="active-filter-chip-search"]');
+        expect(searchChip.exists()).toBe(true);
+
+        // Quitar chip de búsqueda limpia el término y vuelve a mostrar el destacado
+        await searchChip.trigger('click');
+        expect(mockCatalogState.limpiarBusqueda).toHaveBeenCalled();
+        expect(wrapper.find('[data-testid="featured-product-section"]').exists()).toBe(true);
+
+        // Cambiar orden a precio_asc oculta el destacado, muestra chip removible y permite restablecer
+        await wrapper.find('[data-testid="catalog-sort-trigger"]').trigger('click');
+        await wrapper.find('[data-testid="catalog-sort-option-precio_asc"]').trigger('click');
+        expect(wrapper.find('[data-testid="featured-product-section"]').exists()).toBe(false);
+        const sortChip = wrapper.find('[data-testid="active-filter-chip-sort"]');
+        expect(sortChip.exists()).toBe(true);
+        expect(sortChip.text()).toContain('Menor a mayor precio');
+        await sortChip.trigger('click');
+        expect(mockCatalogState.seleccionarOrden).toHaveBeenLastCalledWith('aleatorio');
+
+        // Botón móvil de filtros abre MobileFilterSheet ("Filtros") y permite cerrarlo
+        expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(false);
+        await wrapper.find('[data-testid="mobile-open-filters-button"]').trigger('click');
+        expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(true);
+        expect(wrapper.find('#mobile-filter-sheet-title').text()).toBe('Filtros');
+        await wrapper.find('[data-testid="mobile-filter-sheet-apply"]').trigger('click');
+        expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(false);
+    });
 });
