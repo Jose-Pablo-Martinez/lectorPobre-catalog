@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="containerRef" class="relative">
+    <div ref="containerRef" class="relative min-w-0 max-w-full">
         <button
             :id="id"
             ref="triggerRef"
@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
             :aria-expanded="abierto"
             :aria-controls="panelId"
             :aria-label="ariaLabel || label || undefined"
-            class="min-h-[44px] sm:min-h-[38px] w-full sm:w-auto sm:min-w-[12.5rem] inline-flex items-center justify-between gap-2.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-sm sm:text-xs font-sans font-semibold transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+            class="min-h-[44px] sm:min-h-[38px] w-full min-w-0 max-w-full sm:w-auto sm:min-w-[12.5rem] inline-flex items-center justify-between gap-2.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-sm sm:text-xs font-sans font-semibold transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
             :class="
                 abierto
                     ? 'bg-white dark:bg-slate-800 border-2 border-brand-secundario text-brand-texto dark:text-slate-100 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]'
@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
             @click="conmutar"
             @keydown="manejarTecladoContenedor"
         >
-            <span class="truncate">{{ etiquetaSeleccionada }}</span>
+            <span class="truncate min-w-0 flex-1 text-left">{{ etiquetaSeleccionada }}</span>
             <ChevronDown
                 class="w-4 h-4 shrink-0 transition-transform duration-200"
                 :class="
