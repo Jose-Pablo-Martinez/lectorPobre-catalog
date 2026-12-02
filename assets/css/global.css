@@ -247,6 +247,17 @@ input[type="search"]::-webkit-search-results-decoration {
   display: none;
 }
 
+/* Oculta las flechas nativas de inputs numéricos para reemplazarlas por NumericStepperInput acorde al tema */
+.no-number-spinner::-webkit-inner-spin-button,
+.no-number-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-number-spinner {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 
 /* ==============================================================================
    Modo Oscuro (Dark Mode): Jerarquía de elevación sin negros puros y contraste accesible
