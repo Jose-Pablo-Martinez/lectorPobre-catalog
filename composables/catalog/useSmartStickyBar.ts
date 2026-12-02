@@ -10,15 +10,47 @@ import { computed, onBeforeUnmount, onMounted, readonly, ref, type Ref } from 'v
 
 export const SCROLL_DELTA_THRESHOLD = 12;
 export const DEFAULT_TOOLBAR_FALLBACK_TOP = 320;
-export const DESKTOP_STICKY_BUFFER_PX = 48;
 
 export interface SmartStickyBarOptions {
     /** Reference to the main toolbar wrapper used to compute when the user scrolled past it. */
     anchorRef: Ref<HTMLElement | null>;
     /** Callback executed when a keyboard shortcut or floating trigger requests search focus. */
     onFocusSearch: () => void;
+    /** CSS selector for the page sticky header used to align toolbar exit threshold. */
+    headerSelector?: string;
     /** CSS selector for the page footer used to hide the bottom floating pill on overlap. */
     footerSelector?: string;
+}
+
+/**
+ * Resolves the sticky header bottom offset so quick-access bars appear right as the main
+ * search toolbar slides behind the fixed header rather than after it leaves the screen.
+ */
+export function resolveHeaderOffset(headerEl: Element | null): number {
+    if (!headerEl || typeof headerEl.getBoundingClientRect !== 'function') {
+        return 0;
+    }
+    const rect = headerEl.getBoundingClientRect();
+    if (rect.height <= 0 || rect.bottom <= 0) {
+        return 0;
+    }
+    return Math.max(0, rect.bottom);
+}
+
+/**
+ * Resolves the effective visible viewport height accounting for mobile browser toolbars
+ * via visualViewport when available.
+ */
+export function resolveViewportHeight(): number {
+    if (typeof window === 'undefined') {
+        return 0;
+    }
+    const layoutHeight = window.innerHeight || 0;
+    const visualHeight = window.visualViewport?.height || 0;
+    if (visualHeight > 0 && layoutHeight > 0) {
+        return Math.min(layoutHeight, visualHeight);
+    }
+    return visualHeight || layoutHeight;
 }
 
 /**
@@ -59,18 +91,16 @@ export function isEditableElement(target: EventTarget | null): boolean {
  */
 export function useSmartStickyBar(options: SmartStickyBarOptions) {
     const isPastToolbar = ref(false);
-    const isPastDesktopBuffer = ref(false);
     const isScrollingUp = ref(false);
     const isFooterVisible = ref(false);
     let lastScrollY = 0;
+    const headerSelector = options.headerSelector ?? 'header';
     const footerSelector = options.footerSelector ?? 'footer';
 
     const showFloatingPill = computed<boolean>(
         () => isPastToolbar.value && !isFooterVisible.value
     );
-    const showDesktopStickyBar = computed<boolean>(
-        () => isPastDesktopBuffer.value && isScrollingUp.value
-    );
+    const showDesktopStickyBar = computed<boolean>(() => isPastToolbar.value);
 
     const resolveAnchorThreshold = (currentScrollY: number): number => {
         const anchorEl = options.anchorRef.value;
@@ -88,12 +118,14 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         if (typeof window === 'undefined') return;
         const currentY = Math.max(0, window.scrollY || 0);
         const threshold = resolveAnchorThreshold(currentY);
-        isPastToolbar.value = currentY > threshold;
-        isPastDesktopBuffer.value = currentY > threshold + DESKTOP_STICKY_BUFFER_PX;
+        const headerEl =
+            typeof document !== 'undefined' ? document.querySelector(headerSelector) : null;
+        const headerOffset = resolveHeaderOffset(headerEl);
+        isPastToolbar.value = currentY > Math.max(0, threshold - headerOffset);
 
         const footerEl =
             typeof document !== 'undefined' ? document.querySelector(footerSelector) : null;
-        isFooterVisible.value = isFooterInViewport(footerEl, window.innerHeight || 0);
+        isFooterVisible.value = isFooterInViewport(footerEl, resolveViewportHeight());
 
         const delta = currentY - lastScrollY;
         if (Math.abs(delta) >= SCROLL_DELTA_THRESHOLD) {
@@ -128,6 +160,8 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         evaluateScroll();
         window.addEventListener('scroll', evaluateScroll, { passive: true });
         window.addEventListener('resize', evaluateScroll, { passive: true });
+        window.visualViewport?.addEventListener('resize', evaluateScroll, { passive: true });
+        window.visualViewport?.addEventListener('scroll', evaluateScroll, { passive: true });
         window.addEventListener('keydown', handleGlobalKeydown);
     });
 
@@ -135,6 +169,8 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         if (typeof window === 'undefined') return;
         window.removeEventListener('scroll', evaluateScroll);
         window.removeEventListener('resize', evaluateScroll);
+        window.visualViewport?.removeEventListener('resize', evaluateScroll);
+        window.visualViewport?.removeEventListener('scroll', evaluateScroll);
         window.removeEventListener('keydown', handleGlobalKeydown);
     });
 
