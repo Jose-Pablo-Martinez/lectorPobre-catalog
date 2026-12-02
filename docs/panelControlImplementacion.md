@@ -1,7 +1,7 @@
 # Plan de Implementación — Panel de Control de LectorPobre (Release 2)
 
-> **Versión del documento:** 2.1 (Hoja de ruta versionada desde `v1.6.3` actual en `main` → `v2.0.0`, incorporando soporte CSV para actualización automática de stock `P6.5-C`)
-> **Versión actual del catálogo en producción:** `v1.6.3` *(incluye `P0.0-A`..`P0.0-D`, `P6.5-A` multi-subcategorías `AND` y proxy de imágenes `/media`)*
+> **Versión del documento:** 2.2 (Hoja de ruta versionada desde `v1.7.2` actual → `v2.0.0`, incorporando soporte CSV para actualización automática de stock `P6.5-C` y escaneo automatizado de seguridad OWASP DAST/SCA `P7.1.5`)
+> **Versión actual del catálogo en producción:** `v1.7.2` *(incluye `P0.0-A`..`P0.0-D`, `P6.5-A` multi-subcategorías `AND`, proxy de imágenes `/media`, renovación UI/UX de búsqueda/filtros y corrección SSR de Dark Mode)*
 > **Documentos base:** [ERS_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/ERS_LectorPobre.md) · [Arquitectura_Tecnica_Detallada_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) · [Stack_Tecnologico_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Stack_Tecnologico_LectorPobre.md) · [DEVELOPMENT_GUIDELINES.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/DEVELOPMENT_GUIDELINES.md) · [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) · [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/implementationPlan.md)
 > **Repositorio destino:** `c:\Users\j_pab\Documents\dev\lectorPobre` (monorepo; el panel vive como aplicación separada dentro de la carpeta `admin/`)
 > **Objetivo:** Planificar la entrega del Panel de Control propio (`v2.0.0`), alojado en un dominio distinto al de la tienda, que ofrezca **todas las funcionalidades de gestión que hoy ofrece Sanity Studio** (y más: métricas, stock, importación/sincronización CSV de inventario para puente con app externa de ventas en SQL, moderación y sincronización con Meta) sin que los clientes de la tienda puedan acceder ni descubrir su existencia.
@@ -38,6 +38,7 @@ El desarrollo se divide en entregas secuenciales e independientes:
 | Moderación | Aprobar/rechazar/eliminar comentarios y calificaciones | RF-06, RF-07 |
 | Métricas y gráficas | Productos más vistos, comentarios, calificaciones, stock, resumen de tráfico | RF-14 (ampliado) / RNF-06 |
 | Sincronización con Meta | Sincronización automática de stock y disponibilidad hacia Meta Commerce Manager (WhatsApp Business / catálogo Meta) vía Data Feed programado y Catalog Batch API (`items_batch`) | RF-14 (ampliado), RF-17 |
+| Escaneo de seguridad OWASP (DAST + SCA) | Pruebas dinámicas automatizadas con **OWASP ZAP** (Baseline pasivo en PR + API/Active Scan en `staging`) y **OWASP Dependency-Check** sobre `admin/` y `admin-api/` contra inyecciones, fallos de verificación/autenticación, cabeceras inseguras y CVEs | RNF-04 |
 
 ### 1.3 Fuera de alcance
 
@@ -59,7 +60,8 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **`v1.3.0`** | *Minor (Pre-Panel)* | **P0.0-B** | Subcategorías jerárquicas en Sanity (`subcategoria`) y catálogo (chips contextuales de 2.º nivel y breadcrumbs Schema.org), conviviendo sin migración con `palabrasClave` | `feat/catalog-subcategories` → `develop` → `release/1.3.0` → `main` |
 | **`v1.4.0`** | *Minor (Pre-Panel)* | **P0.0-C** | Ordenación dinámica configurable (`criterioOrdenDefault` en Sanity con fallback `aleatorio` + selector de 6 opciones para el cliente) y filtros de presupuesto (`< $50`, `< $100`, `< $200` y rango `De $X a $Y`) | `feat/catalog-sorting-price-filters` → `develop` → `release/1.4.0` → `main` |
 | **`v1.5.0`** | *Minor (Pre-Panel)* | **P0.0-D** | Páginas públicas `/info` (emprendimiento + diagrama de flujo de compra SVG) y `/terminos` (Términos y Condiciones mínimos obligatorios LFPC/PROFECO), enlaces en footer y avisos en cotizaciones WhatsApp, SEO/JSON-LD, `sitemap.xml`, soporte multi-subcategorías (`subcategorias[]` de la misma categoría) y saneamiento SonarQube/Go | `featinfo-politics` → `develop` → `release/1.5.0` → `main` |
-| **`v1.6.3`** *(actual en `main`)* | `v1.6.x` | Consolidación de `P0.0-A`–`P0.0-D`, retiro de `subcategoria` heredado, filtros combinables `AND` (`P6.5-A`), corrección de dropdown desktop y protección Nivel 2 de imágenes vía `/media` | `main` *(desplegada)* |
+| **`v1.6.3`** | *Consolidación / Parche* | `v1.6.x` | Consolidación de `P0.0-A`–`P0.0-D`, retiro de `subcategoria` heredado, filtros combinables `AND` (`P6.5-A`), corrección de dropdown desktop y protección Nivel 2 de imágenes vía `/media` | `main` *(histórica)* |
+| **`v1.7.2`** *(actual)* | *Minor / Patch UI/UX* | `v1.7.x` | Renovación UI/UX de buscador (`Ctrl+K`) y filtros, selector numérico propio, bottom sheet y píldora flotante inteligente en móvil, barra fija sin *layout shift* en PC, tarjeta destacada intermedia en móvil y fix de hidratación SSR en Dark Mode | `improve-uiux` / `fixbugs-ui` → `develop` → `main` |
 | **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5-B y P6.5-C)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, sincronización automática de stock con Meta (`P6.5-B`), importación/sincronización automática de stock por CSV para puente con app externa SQL (`P6.5-C`) y hardening | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
 
 ### 2.2 Fases de Ejecución
@@ -78,7 +80,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **P5** | `v2.0.0` | Configuración global y moderación | Paleta, variantes, redes, comentarios | Formularios de configuración, bandeja de moderación |
 | **P6** | `v2.0.0` | Métricas y gráficas | Dashboard | Gráficas y KPIs desde Sanity y analítica |
 | **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables (`P6.5-A` ✅), sincronización con Meta (`P6.5-B`) e importación CSV de stock (`P6.5-C`) | Catálogo público (`P6.5-A` ✅ en `11aa028`) + `admin-api` (`pkg/meta`, `pkg/stockcsv`) + panel `admin/` + esquema `sku` | Multi-selección AND (`?sub=locales,grandes`), Data Feed + `items_batch` Meta, exportación/importación CSV con vista previa *dry-run*, lotes Sanity y puente con app SQL |
-| **P7** | `v2.0.0` | Hardening, pruebas y liberación | Seguridad, V&V, despliegue | Checklist de seguridad, pruebas E2E, release, documentación para el cliente |
+| **P7** | `v2.0.0` | Hardening, pruebas y liberación | Seguridad, OWASP DAST/SCA, V&V, despliegue | Checklist de seguridad, **OWASP ZAP (DAST) + OWASP Dependency-Check (SCA)**, pruebas E2E, release, documentación para el cliente |
 
 ---
 
@@ -99,6 +101,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | Filtros de subcategorías en tienda | Multi-selección combinable con lógica **AND** (`?cat=stickers&sub=locales,grandes`) sobre `subcategorias[]` | Permite cruzar atributos (p. ej. `Locales` + `Grandes`) sin crear subcategorías compuestas |
 | Sincronización de stock con Meta | Integración desacoplada vía **Meta Commerce Manager** en 2 etapas progresivas: (1) Data Feed público programado cada 1 h y (2) Catalog Batch API (`items_batch`) desde `admin-api` | Reconciliación garantizada sin tokens en etapa 1 y actualización casi en tiempo real desde el panel en etapa 2 |
 | Importación CSV de stock (puente app SQL) | Flujo en **2 pasos (`preview` → `commit`)** con clave estable (`sanity_id` o `sku` único), modo absoluto `set` recomendado e idempotente (más `delta` con `idempotencyKey`), mutaciones por lotes en Sanity y reutilización del parser para futura API REST directa | Evita errores destructivos al importar desde Excel/app móvil SQL, evita exceder límites de Sanity (25 req/s) y no transporta imágenes binarias por CSV |
+| Escaneo de seguridad OWASP | **OWASP ZAP** (Baseline pasivo en PR sobre Preview + API/Active Scan autenticado únicamente contra `staging`, nunca contra `production`) + **OWASP Dependency-Check** (SCA) con reporte SARIF en GitHub Security y Quality Gate de 0 alertas `High`/`Critical` | Detecta inyecciones, fallos de verificación/acceso, cabeceras/cookies débiles y dependencias vulnerables antes de liberar a producción sin riesgo de dañar datos reales |
 | V&V | Se **reutiliza** [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) y se extiende con IDs `PC-*` | Una sola fuente de reglas de verificación |
 
 > [!NOTE]
@@ -412,7 +415,7 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 3. Decidir el destino de los stubs de la Fase 1 de la tienda y retirarlos del `ignore` de `nuxt.config.ts` solo si permanecen en el proyecto de la tienda (ver [Solucion_Error_Vite_EPIPE_Optimizacion_Watcher.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Solucion_Error_Vite_EPIPE_Optimizacion_Watcher.md)).
 4. Cabeceras globales en `admin/vercel.json`: `X-Robots-Tag: noindex, nofollow`, CSP estricta (`default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` y `Cache-Control: no-store` en `/api/(.*)` (`V-13`).
 5. `robots.txt` del panel con `Disallow: /` y **sin** mencionar rutas; mantener en el `.vercelignore` de la tienda pública la exclusión de `admin/`, `admin-api/` y `api/auth` para evitar exponer rutas administrativas en el dominio de clientes (`V-12`).
-6. GitHub Actions: lint, typecheck, pruebas unitarias del panel; fijar versiones exactas de dependencias críticas, declarar `permissions: contents: read` y verificar `SHA-256` de cualquier binario descargado en CI (`V-14`).
+6. GitHub Actions: lint, typecheck, pruebas unitarias del panel y flujo base `.github/workflows/admin-security-owasp.yml` para escaneos **OWASP ZAP** y **OWASP Dependency-Check**; fijar versiones exactas de dependencias críticas y Actions por SHA completo, declarar `permissions: contents: read` y verificar `SHA-256` de cualquier binario descargado en CI (`V-14`).
 7. Saneamiento de constantes globales: depurar `pkg/constants/errorcodes.go` agregando los códigos de error requeridos por el panel administrativo (`TokenExpired`, `TokenRevoked`, `Forbidden`, `RevConflict`) y retirar el comentario preventivo `TODO` de la Fase 5 ([SonarCloud `AaFemq518vtWdHVNHwwj`](https://sonarcloud.io/project/issues?open=AaFemq518vtWdHVNHwwj&id=Jose-Pablo-Martinez_lectorPobre-catalog)).
 
 ### P1.2 Verificación y Controles de Seguridad
@@ -915,9 +918,54 @@ Una vez que la app de ventas SQL esté operando en producción y cuente con cone
 - [ ] CORS restringido exclusivamente a `ALLOWED_ORIGIN` (sin `*`) y Deployment Protection activo en Preview (`V-09`, `M-9`)
 - [ ] Rutas protegidas devuelven 404 a anónimos; `noindex` activo; `.vercelignore` de la tienda excluye rutas de admin (`V-12`)
 - [ ] Rotación documentada de `ADMIN_JWT_SECRET` y de `SANITY_ADMIN_WRITE_TOKEN` (`V-10`)
-- [ ] `pnpm audit` / `govulncheck` sin vulnerabilidades altas
+- [ ] `pnpm audit` / `govulncheck` / **OWASP Dependency-Check** sin vulnerabilidades `High`/`Critical` (CVSS ≥ 7.0 — ver `P7.1.5`)
+- [ ] **OWASP ZAP** (Baseline Scan en Preview + API/Active Scan en `staging`) ejecutado con **0 alertas `High`/`Critical`** y sin excepciones `Medium` no documentadas en `.zap/rules.tsv` (`P7.1.5`)
 - [ ] Opcional: restricción por IP o Cloudflare Access/Zero Trust delante del subdominio
 - [ ] Opcional: 2FA (TOTP) como mejora futura
+
+### P7.1.5 Escaneo Automatizado de Seguridad con OWASP (DAST + SCA)
+
+Debido a que el Panel de Control (`admin/` + `admin-api/`) constituye el principal punto de entrada privilegiado hacia escrituras en Sanity, gestión masiva de stock, moderación e integraciones externas, no basta con análisis estático (`SonarQube`) ni con pruebas unitarias aisladas: se incorpora una suite automatizada basada en estándares y herramientas **OWASP** en CI/CD.
+
+#### 1. Herramientas seleccionadas y alcance de análisis
+
+| Herramienta OWASP | Tipo | Momento de ejecución | Qué analiza y protege |
+|---|---|---|---|
+| **OWASP ZAP (`Baseline Scan`)** | DAST pasivo | En cada PR sobre entorno Preview / `staging` | Audita respuestas reales HTTP buscando cabeceras faltantes/débiles (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Cache-Control: no-store`), atributos de cookies (`__Host-admin_session`: `HttpOnly`, `Secure`, `SameSite=Strict`), fugas de stack traces/versiones, CORS permisivo, exposición involuntaria de rutas o *source maps* |
+| **OWASP ZAP (`API Scan` + `Full Active Scan`)** | DAST activo | En cada merge a `develop` y previo a release `v2.0.0` **(solo contra `staging`, nunca contra `production`)** | Importa el contrato OpenAPI de `admin-api` (`/api/auth/*`, `/api/admin/*`) y ejecuta ataques controlados de **inyección** (XSS reflejado/almacenado, inyección GROQ, *Path Traversal*, *CSV Formula Injection*, SSRF), **fallos de verificación/sesión** (acceso sin cookie, JWT alterado/`alg: none`, token revocado tras logout, omisión de cabecera `Origin`/CSRF, fuerza bruta) y métodos HTTP indebidos |
+| **OWASP Dependency-Check** | SCA | Semanal (cron) + cada PR que modifique `go.mod` o `pnpm-lock.yaml` | Complementa `pnpm audit` y `govulncheck` cruzando las dependencias de `admin/` y `admin-api/` contra la base NVD de CVEs |
+
+> [!NOTE]
+> **Escaneo de puertos vs. superficie HTTP expuesta en Vercel Serverless:**
+> Al desplegar `admin/` y `admin-api/` en **Vercel Serverless/Edge**, no existen puertos TCP de sistema operativo administrados por el proyecto (el borde solo expone HTTPS en el puerto `443`). Por ello, el análisis de superficie externa mediante **OWASP ZAP** en `staging` se enfoca en **enumeración y *forced browsing* de rutas HTTP**, comprobación de respuestas `404` ante anónimos y verificación de ausencia de `/api/admin/*` y `/api/auth/*` en el dominio público (`.vercelignore`). **Únicamente** si en una iteración futura el panel o un servicio complementario migrara a un VPS o servidor propio, se añadirá escaneo de puertos TCP (`nmap` + revisión de firewall UFW/Security Groups) antes de salir a producción.
+
+#### 2. Matriz de cobertura OWASP Top 10 (2021) y API Security Top 10 (2023)
+
+| Categoría OWASP | Vector de ataque en el Panel | Control y validación automatizada con ZAP / SCA |
+|---|---|---|
+| **A01 / API1 / API5 — Broken Access Control** | Acceso directo a endpoints `/api/admin/*` sin cookie, manipulación de métodos (`GET`→`DELETE`), enumeración de rutas administrativas en tienda pública | `zaproxy/action-api-scan` sin credenciales verifica respuesta `404`/`401` sistemática en todas las rutas protegidas (`PC-SEC-ZAP-02`) |
+| **A02 — Cryptographic Failures** | Cookie `__Host-admin_session` sin `HttpOnly`/`Secure`/`SameSite=Strict`, fuga de tokens en respuestas o caché intermedia | Reglas pasivas ZAP sobre atributos de cookies, TLS y obligatoriedad de `Cache-Control: no-store` (`PC-SEC-ZAP-01`) |
+| **A03 / API8 — Injection (XSS, GROQ, CSV, SSRF)** | Inyección GROQ en filtros de productos/sinónimos, *Stored XSS* en moderación de comentarios, inyección CSS en paletas, *CSV Formula Injection* en `export.csv`, SSRF en métricas/Meta | `Full Active Scan` autenticado contra `staging` enviando payloads de inyección sobre esquema OpenAPI (`PC-SEC-ZAP-03`) |
+| **A05 — Security Misconfiguration** | `Access-Control-Allow-Origin: *`, ausencia de CSP (`frame-ancestors 'none'`), errores internos HTTP 500 con trazas Go | `Baseline Scan` valida cabeceras globales de `admin/vercel.json` y respuestas de error genéricas (`PC-SEC-ZAP-01`) |
+| **A06 — Vulnerable & Outdated Components** | Librerías Go o npm en `admin/` / `admin-api/` con CVEs conocidos explotables | **OWASP Dependency-Check** + `govulncheck` + `pnpm audit` con bloqueo por CVSS ≥ 7.0 (`PC-SEC-SCA-01`) |
+| **A07 / API2 — Identification & Authentication Failures** | Aceptación de JWT con `alg: none`, token revocado tras `/api/auth/logout`, fuerza bruta sin HTTP `429`, bypass CSRF sin `Origin` | Pruebas activas autenticadas/negativas verificando denylist Fail-Closed en KV, `HS256` estricto y `429` tras 5 intentos (`PC-SEC-ZAP-02`) |
+| **A10 / API7 — Server-Side Request Forgery (SSRF)** | Parámetros manipulados en `/api/admin/metricas` o sincronización Meta apuntando a hosts internos | Fuzzing de parámetros URL/host en API Scan confirmando rechazo por lista blanca fija (`PC-SEC-ZAP-03`) |
+
+#### 3. Integración segura en CI/CD (`.github/workflows/admin-security-owasp.yml`)
+
+1. **Regla estricta de aislamiento de entorno:** `OWASP ZAP Active/API Scan` tiene **terminantemente prohibido** apuntar a la URL de producción. El workflow exige que la URL destino pertenezca al dominio de Preview/`staging` y que `admin-api` esté enlazado al dataset `staging` de Sanity (con webhook de rebuild de producción deshabilitado durante el escaneo para evitar bucles de compilación o consumo de cuota).
+2. **Cadena de suministro del workflow (`V-14`):** las GitHub Actions (`zaproxy/action-baseline`, `zaproxy/action-api-scan` y `dependency-check`) se fijan mediante **commit SHA completo** (nunca por tag flotante `@v1` o `@main`) bajo permisos mínimos (`permissions: contents: read, security-events: write`).
+3. **Control de falsos positivos (`.zap/rules.tsv`):** cualquier excepción justificada se documenta en `.zap/rules.tsv` con motivo y fecha de revisión (prohibido silenciar reglas `High`/`Critical` de inyección o autenticación).
+4. **Visibilidad y Quality Gate de liberación (`v2.0.0`):**
+   - Los reportes se exportan en formato **SARIF** hacia la pestaña *Security → Code scanning alerts* de GitHub y como artefacto HTML en cada ejecución.
+   - **Criterio bloqueante de merge/release:** **`0` alertas `Critical`/`High`** y **`0` alertas `Medium` sin mitigación o excepción documentada**; `0` CVEs con **CVSS ≥ 7.0**.
+
+#### 4. Casos de prueba OWASP (`Modelo en V`)
+
+- `PC-SEC-ZAP-01`: OWASP ZAP `Baseline Scan` sobre el Preview/`staging` del panel verificando cabeceras de seguridad, CSP, `Cache-Control: no-store` y atributos `__Host-admin_session` (`0` alertas `High`/`Medium` sin excepción).
+- `PC-SEC-ZAP-02`: OWASP ZAP `API Scan` no autenticado sobre `admin-api` verificando respuestas `404`/`401`, rechazo de JWT `alg: none` o revocado tras logout, bloqueo por rate-limit (`429`) y rechazo de métodos HTTP no permitidos.
+- `PC-SEC-ZAP-03`: OWASP ZAP `Active/API Scan` autenticado contra `staging` (con cookie de sesión de prueba y `Origin` válido/inválido) probando inyecciones GROQ, XSS, inyección CSS, *CSV Formula Injection*, SSRF y defensa CSRF.
+- `PC-SEC-SCA-01`: Ejecución conjunta de `OWASP Dependency-Check` + `pnpm audit` + `govulncheck` verificando `0` vulnerabilidades `High`/`Critical` (CVSS ≥ 7.0).
 
 ### P7.2 Pruebas de aceptación
 
@@ -975,7 +1023,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | VyV §6.1.4 | UAT-11 | Acceso del administrador al panel (P2, P7) |
 | VyV §6.1.4 | UAT-12..UAT-15 | Edición de contenido; se validan primero en Studio (Release 1) y se re-validan aquí (P4, P5) |
 | VyV NF | NF-10 | Protección de acceso (P2, P7) |
-| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-CSV-*`, `PC-IT-CSV-*`, `PC-SEC-CSV-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel y extras (`v2.0.0`); se agregan al VyV al implementarse |
+| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-CSV-*`, `PC-IT-CSV-*`, `PC-SEC-CSV-*`, `PC-SEC-ZAP-*`, `PC-SEC-SCA-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel, escaneos OWASP y extras (`v2.0.0`); se agregan al VyV al implementarse |
 
 **Nota:** en el VyV, UT-GO-25 y UT-GO-26 corresponden a pruebas HMAC (webhook), no a login; las pruebas unitarias de login del panel usan los IDs `PC-UT-*`.
 
@@ -1022,8 +1070,9 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | Desfase de propagación (hasta 24 h) en WhatsApp Business App gratuita | Documentar la latencia del catálogo conectado en la app móvil gratuita y mantener la arquitectura preparada para migrar a Cloud API si la demanda lo requiere |
 | Desfase / *split-brain* entre inventario SQL (app móvil/PC) y Sanity | Definir la app SQL como fuente única de verdad operativa de stock en ventas presenciales, usar clave estable `sanity_id`/`sku`, modo `set` idempotente, control `_rev` y marca `updated_at` |
 | Doble aplicación de ajustes `delta` o archivos CSV corruptos/BOM de Excel | Flujo obligatorio `preview → commit` con vista previa, `idempotencyKey` en Vercel KV, parser RFC 4180 con soporte de BOM UTF-8 y rechazo de binarios |
+| Ataques externos al panel (inyecciones GROQ/XSS/CSV/SSRF, fallos de verificación JWT/CSRF, cabeceras débiles, CVEs o superficie expuesta) | Escaneo automatizado **OWASP ZAP** (Baseline + API/Active Scan en `staging` con OpenAPI y reporte SARIF) + **OWASP Dependency-Check** (SCA), reglas en `.zap/rules.tsv` y Quality Gate bloqueante (`0` alertas `High`/`Critical`) en Fase `P7.1.5` |
 
 ---
 
-*Última actualización: Diciembre 2026 · Base actual en producción (`main`): `v1.6.3` · Aplica a LectorPobre ERS v1.3*
-*El Release 2 (`v2.0.0`) integra el Panel de Control propio (`admin/` + `admin-api/`) sobre la tienda pública ya consolidada en `v1.6.3`.*
+*Última actualización: Diciembre 2026 · Base actual del catálogo: `v1.7.2` · Aplica a LectorPobre ERS v1.3*
+*El Release 2 (`v2.0.0`) integra el Panel de Control propio (`admin/` + `admin-api/`) sobre la tienda pública ya consolidada en `v1.7.2`.*

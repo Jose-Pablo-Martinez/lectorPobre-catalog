@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software (ERS)
 ## Proyecto: Plataforma Web "LectorPobre"
 
-**Versión:** 1.3 (sincronizada con el código desplegado `v1.6.3` en `main`: subcategorías multi-selección AND, ordenación dinámica, filtro de precios, lista de pedido / carrito de cotización local, Dark Mode, páginas `/info` y `/terminos`, sitemap dinámico y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública y Release 2 Panel de Control propio — ver `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
+**Versión:** 1.3 (sincronizada con la web `v1.7.2`: subcategorías multi-selección AND, renovación UI/UX de búsqueda/filtros y hoja móvil de filtros, ordenación dinámica, filtro de precios con stepper propio, lista de pedido / carrito de cotización local, Dark Mode con hidratación SSR segura, páginas `/info` y `/terminos`, sitemap dinámico y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública y Release 2 Panel de Control propio — ver `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
 **Basado en:** `Requisitos_LectorPobre_Final.pdf`, `Arquitectura_Detallada_LectorPobre.pdf`, `Stack_Tecnologico_LectorPobre.pdf`
 **Plantilla de redacción de requisitos:** "El [Sistema / Actor] debe [Acción] [Condición o Complemento]"
 **Principio de atomicidad:** cada requisito describe una única acción, sin detalles de implementación técnica.
