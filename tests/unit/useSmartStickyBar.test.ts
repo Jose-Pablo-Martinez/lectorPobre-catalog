@@ -1,0 +1,161 @@
+/**
+ * @file useSmartStickyBar.test.ts
+ * @description Unit tests for useSmartStickyBar composable (scroll threshold, direction deadzone,
+ * global keyboard shortcuts Ctrl+K / Cmd+K / `/`, editable target guard, and listener cleanup).
+ * @satisfies RF-04, RF-18, RNF-02, RNF-05
+ */
+
+import { defineComponent, ref } from 'vue';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    isEditableElement,
+    useSmartStickyBar,
+} from '~/composables/catalog/useSmartStickyBar';
+
+function setWindowScrollY(value: number): void {
+    Object.defineProperty(window, 'scrollY', {
+        value,
+        writable: true,
+        configurable: true,
+    });
+}
+
+describe('useSmartStickyBar composable', () => {
+    beforeEach(() => {
+        setWindowScrollY(0);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('detects editable elements accurately to avoid hijacking `/` typing', () => {
+        const input = document.createElement('input');
+        const textarea = document.createElement('textarea');
+        const select = document.createElement('select');
+        const div = document.createElement('div');
+        const editableDiv = document.createElement('div');
+        editableDiv.setAttribute('contenteditable', 'true');
+        Object.defineProperty(editableDiv, 'isContentEditable', { value: true });
+
+        expect(isEditableElement(null)).toBe(false);
+        expect(isEditableElement(div)).toBe(false);
+        expect(isEditableElement(input)).toBe(true);
+        expect(isEditableElement(textarea)).toBe(true);
+        expect(isEditableElement(select)).toBe(true);
+        expect(isEditableElement(editableDiv)).toBe(true);
+    });
+
+    it('tracks scroll past anchor and upward scroll direction with deadzone', () => {
+        const onFocusSearch = vi.fn();
+        const anchorEl = document.createElement('div');
+        anchorEl.getBoundingClientRect = () =>
+            ({
+                bottom: 240 - window.scrollY,
+                height: 180,
+                top: 60 - window.scrollY,
+                left: 0,
+                right: 320,
+                width: 320,
+                x: 0,
+                y: 60 - window.scrollY,
+                toJSON: () => ({}),
+            }) as DOMRect;
+
+        let api!: ReturnType<typeof useSmartStickyBar>;
+
+        const Harness = defineComponent({
+            setup() {
+                const anchorRef = ref<HTMLElement | null>(anchorEl);
+                api = useSmartStickyBar({ anchorRef, onFocusSearch });
+                return () => null;
+            },
+        });
+
+        const wrapper = mount(Harness);
+        expect(api.isPastToolbar.value).toBe(false);
+        expect(api.showFloatingPill.value).toBe(false);
+        expect(api.showDesktopStickyBar.value).toBe(false);
+
+        // Scroll down past threshold (240 + 0 = 240)
+        setWindowScrollY(500);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isPastToolbar.value).toBe(true);
+        expect(api.showFloatingPill.value).toBe(true);
+        expect(api.isScrollingUp.value).toBe(false);
+        expect(api.showDesktopStickyBar.value).toBe(false);
+
+        // Tiny jitter within deadzone (< 12px) does not flip direction
+        setWindowScrollY(494);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isScrollingUp.value).toBe(false);
+
+        // Clear upward scroll (> 12px) activates desktop smart sticky bar
+        setWindowScrollY(420);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isScrollingUp.value).toBe(true);
+        expect(api.showDesktopStickyBar.value).toBe(true);
+
+        // Scroll back above threshold resets flags
+        setWindowScrollY(100);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isPastToolbar.value).toBe(false);
+        expect(api.isScrollingUp.value).toBe(false);
+        expect(api.showFloatingPill.value).toBe(false);
+
+        wrapper.unmount();
+    });
+
+    it('uses fallback threshold when anchor is absent and handles Ctrl+K, Cmd+K, `/` and unmount cleanup', () => {
+        const onFocusSearch = vi.fn();
+        let api!: ReturnType<typeof useSmartStickyBar>;
+
+        const Harness = defineComponent({
+            setup() {
+                const anchorRef = ref<HTMLElement | null>(null);
+                api = useSmartStickyBar({ anchorRef, onFocusSearch });
+                return () => null;
+            },
+        });
+
+        const wrapper = mount(Harness);
+
+        setWindowScrollY(400);
+        window.dispatchEvent(new Event('scroll'));
+        expect(api.isPastToolbar.value).toBe(true);
+
+        // Ctrl+K triggers focus
+        const ctrlK = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
+        window.dispatchEvent(ctrlK);
+        expect(ctrlK.defaultPrevented).toBe(true);
+        expect(onFocusSearch).toHaveBeenCalledTimes(1);
+
+        // Meta+K triggers focus
+        const metaK = new KeyboardEvent('keydown', { key: 'K', metaKey: true, cancelable: true });
+        window.dispatchEvent(metaK);
+        expect(onFocusSearch).toHaveBeenCalledTimes(2);
+
+        // `/` outside inputs triggers focus
+        const slashOutside = new KeyboardEvent('keydown', { key: '/', cancelable: true });
+        window.dispatchEvent(slashOutside);
+        expect(onFocusSearch).toHaveBeenCalledTimes(3);
+
+        // `/` inside an input is ignored
+        const input = document.createElement('input');
+        document.body.appendChild(input);
+        const slashInside = new KeyboardEvent('keydown', { key: '/', cancelable: true });
+        input.dispatchEvent(slashInside);
+        // Dispatch through window with target patched via Object.defineProperty
+        const targetedSlash = new KeyboardEvent('keydown', { key: '/', cancelable: true });
+        Object.defineProperty(targetedSlash, 'target', { value: input });
+        window.dispatchEvent(targetedSlash);
+        expect(onFocusSearch).toHaveBeenCalledTimes(3);
+        input.remove();
+
+        // After unmount, listeners are removed
+        wrapper.unmount();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+        expect(onFocusSearch).toHaveBeenCalledTimes(3);
+    });
+});
