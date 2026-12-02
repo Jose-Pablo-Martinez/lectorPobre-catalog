@@ -63,12 +63,11 @@ export function setTheme(dark: boolean): void {
 
 /**
  * Hook composable para acceder al estado y controles del Modo Oscuro.
+ * No lee localStorage de forma síncrona durante setup() para preservar la paridad
+ * entre SSR e hidratación inicial en cliente (`isDark === false`); los consumidores
+ * sincronizan la preferencia persistida en `onMounted()` invocando `initTheme()`.
  */
 export function useTheme() {
-    if (typeof window !== 'undefined' && !initialized.value) {
-        initTheme();
-    }
-
     return {
         isDark: readonly(isDark),
         initialized: readonly(initialized),

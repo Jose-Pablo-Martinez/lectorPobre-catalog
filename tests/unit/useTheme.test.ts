@@ -14,7 +14,6 @@ import {
 } from '~/composables/useTheme';
 import {
     PALETA_DARK_BASE,
-    PALETA_IDENTIDAD,
     resolverTokensPaleta,
 } from '~/plugins/palette';
 
@@ -73,6 +72,32 @@ describe('useTheme: Gestión del Modo Oscuro (RF-15, RNF-05)', () => {
         expect(tokensOscuro['--color-brand-fondo']).toBe(PALETA_DARK_BASE['--color-brand-fondo']);
         expect(tokensOscuro['--color-brand-texto']).toBe(PALETA_DARK_BASE['--color-brand-texto']);
         expect(tokensOscuro['--color-brand-fondo']).not.toBe('#000000');
+    });
+
+    it('preserva paridad SSR/hidratación en useTheme() y sincroniza localStorage solo al llamar initTheme()', () => {
+        localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+
+        const { isDark, initialized } = useTheme();
+        // Antes de onMounted/initTheme(), debe coincidir con el estado SSR (false)
+        expect(isDark.value).toBe(false);
+        expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+        // Tras inicializar en montaje, aplica la preferencia persistida
+        initTheme();
+        expect(initialized.value).toBe(true);
+        expect(isDark.value).toBe(true);
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+        // Si localStorage está vacío o en claro, initTheme() mantiene/restaura modo claro
+        localStorage.setItem(THEME_STORAGE_KEY, 'light');
+        initTheme();
+        expect(isDark.value).toBe(false);
+        expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+        localStorage.removeItem(THEME_STORAGE_KEY);
+        initTheme();
+        expect(isDark.value).toBe(false);
+        expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
 });
 

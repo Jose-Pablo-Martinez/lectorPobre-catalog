@@ -8,7 +8,7 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import DefaultLayout from '~/layouts/default.vue';
 import { sanitizarHrefWhatsApp, sanitizarUrlRed } from '~/composables/useSafeUrl';
-import { setTheme, useTheme } from '~/composables/useTheme';
+import { setTheme, THEME_STORAGE_KEY, useTheme } from '~/composables/useTheme';
 
 const STUBS_DEFAULT = {
     CartDrawer: true,
@@ -61,6 +61,23 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
         expect(isDark.value).toBe(false);
         expect(document.documentElement.classList.contains('dark')).toBe(false);
         expect(toggleBtn.attributes('aria-label')).toBe('Cambiar a modo oscuro');
+    });
+
+    it('sincroniza aria-label y title en modo oscuro tras montar (onMounted -> initTheme) sin romper hidratación', async () => {
+        localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+
+        const wrapper = mount(DefaultLayout, {
+            global: {
+                stubs: STUBS_DEFAULT,
+            },
+        });
+
+        await wrapper.vm.$nextTick();
+
+        const toggleBtn = wrapper.find('[data-testid="theme-toggle-button"]');
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
+        expect(toggleBtn.attributes('aria-label')).toBe('Cambiar a modo claro');
+        expect(toggleBtn.attributes('title')).toBe('Cambiar a modo claro');
     });
 
     it('renderiza enlaces de redes sociales y carrito con contraste accesible', () => {
