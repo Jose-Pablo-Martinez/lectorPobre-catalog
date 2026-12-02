@@ -16,6 +16,23 @@ export interface SmartStickyBarOptions {
     anchorRef: Ref<HTMLElement | null>;
     /** Callback executed when a keyboard shortcut or floating trigger requests search focus. */
     onFocusSearch: () => void;
+    /** CSS selector for the page footer used to hide the bottom floating pill on overlap. */
+    footerSelector?: string;
+}
+
+/**
+ * Checks whether the footer element has entered the visible viewport so bottom floating
+ * controls can automatically hide instead of covering social or legal links.
+ */
+export function isFooterInViewport(footerEl: Element | null, viewportHeight: number): boolean {
+    if (!footerEl || viewportHeight <= 0 || typeof footerEl.getBoundingClientRect !== 'function') {
+        return false;
+    }
+    const rect = footerEl.getBoundingClientRect();
+    if (rect.height <= 0 && rect.top === 0) {
+        return false;
+    }
+    return rect.top < viewportHeight;
 }
 
 /**
@@ -42,9 +59,13 @@ export function isEditableElement(target: EventTarget | null): boolean {
 export function useSmartStickyBar(options: SmartStickyBarOptions) {
     const isPastToolbar = ref(false);
     const isScrollingUp = ref(false);
+    const isFooterVisible = ref(false);
     let lastScrollY = 0;
+    const footerSelector = options.footerSelector ?? 'footer';
 
-    const showFloatingPill = computed<boolean>(() => isPastToolbar.value);
+    const showFloatingPill = computed<boolean>(
+        () => isPastToolbar.value && !isFooterVisible.value
+    );
     const showDesktopStickyBar = computed<boolean>(
         () => isPastToolbar.value && isScrollingUp.value
     );
@@ -66,6 +87,10 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         const currentY = Math.max(0, window.scrollY || 0);
         const threshold = resolveAnchorThreshold(currentY);
         isPastToolbar.value = currentY > threshold;
+
+        const footerEl =
+            typeof document !== 'undefined' ? document.querySelector(footerSelector) : null;
+        isFooterVisible.value = isFooterInViewport(footerEl, window.innerHeight || 0);
 
         const delta = currentY - lastScrollY;
         if (Math.abs(delta) >= SCROLL_DELTA_THRESHOLD) {
@@ -99,18 +124,21 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
         lastScrollY = Math.max(0, window.scrollY || 0);
         evaluateScroll();
         window.addEventListener('scroll', evaluateScroll, { passive: true });
+        window.addEventListener('resize', evaluateScroll, { passive: true });
         window.addEventListener('keydown', handleGlobalKeydown);
     });
 
     onBeforeUnmount(() => {
         if (typeof window === 'undefined') return;
         window.removeEventListener('scroll', evaluateScroll);
+        window.removeEventListener('resize', evaluateScroll);
         window.removeEventListener('keydown', handleGlobalKeydown);
     });
 
     return {
         isPastToolbar: readonly(isPastToolbar),
         isScrollingUp: readonly(isScrollingUp),
+        isFooterVisible: readonly(isFooterVisible),
         showFloatingPill,
         showDesktopStickyBar,
         evaluateScroll,

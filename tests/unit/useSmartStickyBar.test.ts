@@ -10,11 +10,20 @@ import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     isEditableElement,
+    isFooterInViewport,
     useSmartStickyBar,
 } from '~/composables/catalog/useSmartStickyBar';
 
 function setWindowScrollY(value: number): void {
     Object.defineProperty(window, 'scrollY', {
+        value,
+        writable: true,
+        configurable: true,
+    });
+}
+
+function setWindowInnerHeight(value: number): void {
+    Object.defineProperty(window, 'innerHeight', {
         value,
         writable: true,
         configurable: true,
@@ -157,5 +166,130 @@ describe('useSmartStickyBar composable', () => {
         wrapper.unmount();
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
         expect(onFocusSearch).toHaveBeenCalledTimes(3);
+    });
+
+    it('isFooterInViewport detects when the footer element enters the visible viewport', () => {
+        expect(isFooterInViewport(null, 700)).toBe(false);
+
+        const footer = document.createElement('footer');
+        footer.getBoundingClientRect = () =>
+            ({
+                top: 0,
+                height: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                width: 0,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        expect(isFooterInViewport(footer, 700)).toBe(false);
+
+        footer.getBoundingClientRect = () =>
+            ({
+                top: 750,
+                height: 240,
+                bottom: 990,
+                left: 0,
+                right: 390,
+                width: 390,
+                x: 0,
+                y: 750,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        expect(isFooterInViewport(footer, 0)).toBe(false);
+        expect(isFooterInViewport(footer, 700)).toBe(false);
+
+        footer.getBoundingClientRect = () =>
+            ({
+                top: 680,
+                height: 240,
+                bottom: 920,
+                left: 0,
+                right: 390,
+                width: 390,
+                x: 0,
+                y: 680,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        expect(isFooterInViewport(footer, 700)).toBe(true);
+    });
+
+    it('hides floating pill automatically when footer enters viewport on scroll or resize', () => {
+        const originalInnerHeight = window.innerHeight;
+        setWindowInnerHeight(700);
+
+        const anchorEl = document.createElement('div');
+        anchorEl.getBoundingClientRect = () =>
+            ({
+                bottom: 240 - window.scrollY,
+                height: 180,
+                top: 60 - window.scrollY,
+                left: 0,
+                right: 320,
+                width: 320,
+                x: 0,
+                y: 60 - window.scrollY,
+                toJSON: () => ({}),
+            }) as DOMRect;
+
+        const footer = document.createElement('footer');
+        footer.getBoundingClientRect = () =>
+            ({
+                top: 1400 - window.scrollY,
+                height: 240,
+                bottom: 1640 - window.scrollY,
+                left: 0,
+                right: 390,
+                width: 390,
+                x: 0,
+                y: 1400 - window.scrollY,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        document.body.appendChild(footer);
+
+        let api!: ReturnType<typeof useSmartStickyBar>;
+
+        const Harness = defineComponent({
+            setup() {
+                const anchorRef = ref<HTMLElement | null>(anchorEl);
+                api = useSmartStickyBar({ anchorRef, onFocusSearch: vi.fn() });
+                return () => null;
+            },
+        });
+
+        const wrapper = mount(Harness);
+
+        try {
+            // Past toolbar, footer still below viewport (1400 - 500 = 900 >= 700)
+            setWindowScrollY(500);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isPastToolbar.value).toBe(true);
+            expect(api.isFooterVisible.value).toBe(false);
+            expect(api.showFloatingPill.value).toBe(true);
+
+            // Scroll further down until footer enters viewport (1400 - 800 = 600 < 700)
+            setWindowScrollY(800);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isFooterVisible.value).toBe(true);
+            expect(api.showFloatingPill.value).toBe(false);
+
+            // Scroll back up away from footer -> floating pill returns
+            setWindowScrollY(500);
+            window.dispatchEvent(new Event('scroll'));
+            expect(api.isFooterVisible.value).toBe(false);
+            expect(api.showFloatingPill.value).toBe(true);
+
+            // Viewport resize brings footer into view (900 < 950) -> floating pill hides
+            setWindowInnerHeight(950);
+            window.dispatchEvent(new Event('resize'));
+            expect(api.isFooterVisible.value).toBe(true);
+            expect(api.showFloatingPill.value).toBe(false);
+        } finally {
+            wrapper.unmount();
+            footer.remove();
+            setWindowInnerHeight(originalInnerHeight);
+        }
     });
 });
