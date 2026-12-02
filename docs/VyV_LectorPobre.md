@@ -1,9 +1,9 @@
 # Plan de Verificación y Validación (V&V) — LectorPobre
 
-> **Versión:** 1.0
-> **Basado en:** `ERS_LectorPobre.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.0) · `Stack_Tecnologico_LectorPobre.md` (v1.0)
+> **Versión:** 1.2 (sincronizado con el código desplegado `v1.6.3` en `main`: suite Go `api/*` y `pkg/*` incl. proxy `/media`, 22 archivos Vitest, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
+> **Basado en:** `ERS_LectorPobre.md` (v1.3) · `panelControlImplementacion.md` (v2.1) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.0) · `Stack_Tecnologico_LectorPobre.md` (v1.0)
 > **Estándar de referencia:** IEEE 829 (Documentación de testing) · ISO/IEC 25010 (Calidad de software)
-> **Stack bajo prueba:** Nuxt.js 3 · Vue 3 · Tailwind CSS · Go 1.22+ · Sanity.io · Vercel
+> **Stack bajo prueba:** Nuxt.js 3.13+ · Vue 3.5+ · Tailwind CSS 3.4 · Go 1.22+ · Sanity.io v3 · Vercel · pnpm 9+ · Vitest 5 (`happy-dom`, `@vitest/coverage-v8`) · Playwright 1.63+ · SonarQube Cloud · Gitleaks
 
 ---
 
@@ -157,7 +157,7 @@ func TestValidarComentario_TextoExcede1000Chars_RetornaError(t *testing.T) {
 
 ### 3.2 Módulo: Handlers HTTP (Go)
 
-Archivo objetivo: `api/comment/comment.go`, `api/rating/rating.go`, `api/search/search.go`
+Archivo objetivo: `api/comment/comment.go`, `api/rating/rating.go`, `api/search/search.go`, `api/webhook/rebuild.go`, `api/media/image.go`, `pkg/media/proxy.go`, `pkg/sanity/client.go`
 
 Se usa `httptest` de la stdlib para simular peticiones HTTP sin levantar un servidor real.
 
@@ -171,6 +171,10 @@ Se usa `httptest` de la stdlib para simular peticiones HTTP sin levantar un serv
 | UT-GO-16 | `TestCalificarHandler_ValorFueraRango_Retorna400` | valor = 7 | HTTP 400 | RF-06 |
 | UT-GO-17 | `TestBuscarHandler_QueryValida_Retorna200` | GET con `?q=libro` | HTTP 200 | RF-18 |
 | UT-GO-18 | `TestRespuestaError_NuncaExponeTrazas` | Cualquier error interno | El body de respuesta NO contiene "goroutine", "panic", rutas de archivos Go | RNF-04 |
+| UT-GO-27 | `TestMediaHandlerSuccessRateLimitAndPanicRecovery` / `pkg/media/proxy_test.go` | Token Base64URL válido/inválido, presets cerrados (`thumb`/`card`/`detail`/`og`), rate limit 180/min | Sirve imagen con `Cache-Control`, `CORP` y `X-Robots-Tag`, o rechaza con 400/403/429 | RF-01, RF-02, RNF-02, RNF-04 |
+| UT-GO-28 | `pkg/media/proxy_test.go` (`TestIsBlockedBrowserRequest_*`) | Petición con `Sec-Fetch-Dest: document` o `Sec-Fetch-Site: cross-site` en preset privado | HTTP 403; preset `og` permite cross-origin para vistas previas | RF-20, RNF-04 |
+| UT-GO-29 | `TestRebuildHandler_CooldownYDocumentosExcluidos` / `TestRebuildHandler_LimiteBodyYAntiReplay` | Webhook válido en cooldown, tipo excluido o replay | Controla cooldown, valida límite de body y previene replay | Arquitectura §9.10, RNF-04 |
+| UT-GO-30 | `TestSanityClient_UpsertRating_ActualizacionContadores` / `TestSanityClient_SinReviewIDSecret_FallaCerrado` | Upsert de calificación/comentario y ausencia de `REVIEW_ID_SECRET` | `patch.inc` atómico por estrella y falla cerrada sin secreto HMAC | RF-06, RF-07, RNF-04 |
 
 ---
 
@@ -193,7 +197,7 @@ Archivos: `pkg/middleware/cors.go`, `pkg/middleware/ratelimit.go`, `pkg/middlewa
 
 ### 3.4 Módulo: Composables Vue (Frontend)
 
-Herramienta: Vitest + `@vue/test-utils` + mock de `$fetch`
+Herramienta: Vitest + `@vue/test-utils` (`happy-dom`) + mock de `$fetch`
 
 #### 3.4.1 `useStock.ts`
 
@@ -204,20 +208,31 @@ Herramienta: Vitest + `@vue/test-utils` + mock de `$fetch`
 | UT-VUE-03 | `useStock retorna -1 cuando la consulta falla` | Mock de Sanity lanza error de red | `stock.value === -1` | RF-03, RNF-03 |
 | UT-VUE-04 | `useStock no expone token privado en la petición` | Inspección del request mockeado | El request no contiene header `Authorization` con token de escritura | RNF-04 |
 
-#### 3.4.2 `useComentario.ts`
+#### 3.4.2 `useComment.ts` (y alias `useComentario.ts`)
 
 | ID | Nombre del test | Escenario | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| UT-VUE-05 | `enviar comentario válido retorna ok: true` | Mock de `/api/comentar` retorna 201 | `resultado.ok === true` | RF-07 |
+| UT-VUE-05 | `enviar comentario válido retorna ok: true` | Mock de `/api/comment` retorna 201 | `resultado.ok === true` | RF-07 |
 | UT-VUE-06 | `enviar comentario con texto vacío retorna error` | Validación client-side | Error antes de llamar a la API | RF-07 |
 | UT-VUE-07 | `enviar comentario maneja error de red` | Mock de fetch lanza error | `resultado.ok === false`, error visible en UI | RF-07 |
 
-#### 3.4.3 `useCalificacion.ts`
+#### 3.4.3 `useRating.ts` (y alias `useCalificacion.ts`)
 
 | ID | Nombre del test | Escenario | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| UT-VUE-08 | `calificar con valor 4 retorna ok: true` | Mock de `/api/calificar` retorna 201 | `resultado.ok === true` | RF-06 |
+| UT-VUE-08 | `calificar con valor 4 retorna ok: true` | Mock de `/api/rating` retorna 201 | `resultado.ok === true` | RF-06 |
 | UT-VUE-09 | `calificar con valor 0 retorna error de validación` | Valor fuera de rango | Error antes de llamar a la API | RF-06 |
+
+#### 3.4.4 Catálogo, Filtros, Búsqueda, Tema, Analítica y Recomendaciones (`tests/unit/`)
+
+| Suite en repositorio | Cobertura verificada | RF/RNF |
+|---|---|---|
+| `useCatalog.test.ts` · `catalogFilters.test.ts` · `CatalogControls.test.ts` | Filtrado por categoría, subcategorías multi-selección `AND` (`PC-UT-MSUB-*`, `PC-ST-MSUB-01`), ordenación dinámica con semilla SSR (`PC-UT-ORD-*`), presets/rango de precio (`PC-UT-PRC-*`) y confirmación `Enter` (`PC-ST-SRCH-01`) | RF-01, RF-04, RF-18, RF-19 |
+| `search.test.ts` (`UT-BUS-01`..`UT-BUS-10`) | Normalización de acentos, búsqueda difusa multi-término conjuntiva, sinónimos, relevancia ponderada y contrato `SearchEngine` | RF-18, RF-23, RNF-07, RNF-08 |
+| `recommendations/recommendations.test.ts` (`UT-REC-01`..`UT-REC-12`, `NF-BUS-03`) | Pipeline TF-IDF + similitud coseno, reglas de respaldo, `schemaVersion` y campo `clusterId` | RF-21, RNF-07, RNF-08 |
+| `recentlyViewed.test.ts` (`UT-VUE-18`..`UT-VUE-21`) | `SimilarProducts.vue` y `RecentlyViewed.vue` sobre `localStorage` | RF-21, RF-22 |
+| `useTheme.test.ts` · `palette.test.ts` · `variant.test.ts` · `design-tokens.test.ts` | Modo Oscuro (`lp:theme`), 5 paletas + custom hex, 3 variantes visuales y tokens CSS | RF-15, RF-16, RNF-05 |
+| `sitemap.test.ts` · `structuredData.test.ts` · `useAnalytics.test.ts` | Sitemap dinámico, JSON-LD Schema.org, SEO de `/info` y `/terminos`, eventos Plausible | RF-20, RNF-06 |
 
 ---
 
@@ -225,14 +240,16 @@ Herramienta: Vitest + `@vue/test-utils` + mock de `$fetch`
 
 | ID | Nombre del test | Componente | Escenario | Resultado esperado | RF/RNF |
 |---|---|---|---|---|---|
-| UT-VUE-10 | `TarjetaProducto renderiza nombre e imagen` | `TarjetaProducto.vue` | Props con nombre e imagenUrl | Texto y `src` correctos en el DOM | RF-01, RF-02 |
-| UT-VUE-11 | `TarjetaProducto incluye enlace WhatsApp con wa.me` | `TarjetaProducto.vue` | Producto con número configurado | `href` contiene `wa.me` | RF-17 |
-| UT-VUE-12 | `SistemaEstrellas emite calificación al hacer click` | `SistemaEstrellas.vue` | Click en estrella 3 | Evento `calificar` emitido con valor 3 | RF-06 |
-| UT-VUE-13 | `SistemaEstrellas tiene atributos ARIA correctos` | `SistemaEstrellas.vue` | Render inicial | `role="radiogroup"` y `aria-label` presentes | RNF-05 |
-| UT-VUE-14 | `IndicadorStock muestra "Disponible" con stock > 0` | `IndicadorStock.vue` | `stock=5` | Texto "Disponible" visible | RF-03 |
-| UT-VUE-15 | `IndicadorStock muestra "Agotado" con stock = 0` | `IndicadorStock.vue` | `stock=0` | Texto "Agotado" visible | RF-03 |
-| UT-VUE-16 | `BotonWhatsApp tiene rel="noopener noreferrer"` | `BotonWhatsApp.vue` | Render básico | Atributo `rel` correcto para seguridad | RF-17 |
-| UT-VUE-17 | `FormularioComentario valida longitud máxima client-side` | `FormularioComentario.vue` | Texto de 1001 caracteres | Mensaje de error visible, botón deshabilitado | RF-07 |
+| UT-VUE-10 | `ProductCard renderiza nombre e imagen` (`ProductCard.test.ts`) | `ProductCard.vue` | Props con nombre e imagenUrl | Texto, imagen vía `ProtectedImage` y enlace a `/product/[slug]` correctos | RF-01, RF-02 |
+| UT-VUE-11 | `ProductDetail / WhatsAppButton incluye enlace wa.me` (`ProductDetail.test.ts`) | `ProductCard.vue` / `WhatsAppButton.vue` / `CartDrawer.vue` | Producto con número configurado | `href` contiene `wa.me` con plantilla sanitizada | RF-17 |
+| UT-VUE-12 | `StarRating emite calificación al hacer click` (`components.test.ts`) | `StarRating.vue` *(y alias `SistemaEstrellas.vue`)* | Click en estrella 3 | Evento `calificar` emitido con valor 3 | RF-06 |
+| UT-VUE-13 | `StarRating tiene atributos ARIA correctos` (`components.test.ts`) | `StarRating.vue` | Render inicial | `role="radiogroup"` y `aria-label` presentes | RNF-05 |
+| UT-VUE-14 | `StockIndicator muestra "Disponible" con stock > 0` (`components.test.ts`) | `StockIndicator.vue` | `stock=5` | Texto "Disponible" visible (y alerta de stock bajo según `umbralStockBajo`) | RF-03 |
+| UT-VUE-15 | `StockIndicator muestra "Agotado" con stock = 0` (`components.test.ts`) | `StockIndicator.vue` | `stock=0` | Texto "Agotado" visible | RF-03 |
+| UT-VUE-16 | `WhatsAppButton tiene rel="noopener noreferrer"` (`components.test.ts`) | `WhatsAppButton.vue` | Render básico | Atributo `rel` correcto para seguridad | RF-17 |
+| UT-VUE-17 | `CommentForm valida longitud máxima client-side` (`components.test.ts`) | `CommentForm.vue` *(y alias `FormularioComentario.vue`)* | Texto de 1001 caracteres | Mensaje de error visible, botón deshabilitado | RF-07 |
+| UT-VUE-22 | `ProtectedImage bloquea contextmenu y dragstart` (`ProtectedImage.test.ts`) | `ProtectedImage.vue` | Render con URL `/media` | Capa escudo presente, `draggable="false"` y eventos bloqueados | RNF-04 |
+| UT-VUE-23 | `BaseSelect, layout, info y terminos` (`BaseSelect.test.ts`, `layout.test.ts`, `infoAndTerms.test.ts`) | `BaseSelect.vue`, `layouts/default.vue`, `/info`, `/terminos` | Render y navegación por teclado | Bottom sheet en móvil, header/footer con Dark Mode, diagrama SVG y cláusulas LFPC | RF-05, RF-15, RF-17, RNF-05 |
 
 ---
 
@@ -261,10 +278,10 @@ Las pruebas de integración verifican la interacción entre dos o más módulos 
 
 | ID | Nombre del test | Flujo | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| IT-SANITY-01 | `Tipos TypeScript en types/sanity.ts coinciden con schemas` | Comparación de contratos estáticos y tipos exportados | Compatibilidad estricta de interfaces (`Producto`, `Categoria`, `ConfiguracionGlobal`) | DEVELOPMENT_GUIDELINES |
-| IT-SANITY-02 | `GROQ schema producto retorna campos requeridos y contadores atómicos` | Consulta GROQ a productos activos en staging | `_id`, `nombre`, `slug`, `stock`, `categoria->`, `ratingSum`, `ratingCount`, `rating1Count`–`rating5Count` válidos; `activo=false` excluido | RF-01, RF-02, RF-06, RF-14 |
+| IT-SANITY-01 | `Tipos TypeScript en types/sanity.ts coinciden con schemas` *(CI: `sanity schema extract` + `sanity typegen generate` + `git diff --exit-code`)* | Extracción de schemas en `sanity/` y verificación contra tipos en `types/sanity.ts` | Compatibilidad estricta de interfaces (`Producto`, `Categoria`, `Subcategoria`, `ConfiguracionGlobal`) | DEVELOPMENT_GUIDELINES |
+| IT-SANITY-02 | `GROQ schema producto retorna campos requeridos y contadores atómicos` | Consulta GROQ a productos activos en staging (`tests/integration/sanity-schemas.integration.test.ts`) | `_id`, `nombre`, `slug`, `stock`, `categoria->`, `subcategorias[]->`, `ratingSum`, `ratingCount`, `rating1Count`–`rating5Count` válidos; `activo=false` excluido | RF-01, RF-02, RF-04, RF-06, RF-14 |
 | IT-SANITY-03 | `GROQ schema producto soporta palabrasClave para búsqueda difusa (RF-23)` | Consulta GROQ `*[_type=="producto" && defined(palabrasClave)]` | Array de strings con etiquetas para potenciar el buscador y recomendaciones | RF-18, RF-21, RF-23 |
-| IT-SANITY-04 | `GROQ singleton configuracionGlobal consultable con paletas mexicanas y sinonimos` | Consulta GROQ a `configuracionGlobal` | Singleton único; `paletaActiva` en conjunto mexicano; umbrales numéricos > 0; array `sinonimos` con grupos válidos | RF-05, RF-15, RF-16, RF-19, RF-23 |
+| IT-SANITY-04 | `GROQ singleton configuracionGlobal consultable con paletas mexicanas, orden default y sinonimos` | Consulta GROQ a `configuracionGlobal` | Singleton único; `paletaActiva` en conjunto válido; `varianteVisual` válida; umbrales numéricos > 0; `criterioOrdenDefault` válido; array `sinonimos` con grupos válidos | RF-05, RF-15, RF-16, RF-19, RF-23 |
 
 ---
 
@@ -289,10 +306,10 @@ Se usa `msw` para interceptar las peticiones del frontend a `/api/*` sin levanta
 
 | ID | Nombre del test | Flujo | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| IT-07 | `Página de detalle de producto carga stock desde Sanity` | `useStock` hace fetch a API pública Sanity → stock mostrado en `IndicadorStock` | El valor de stock en el DOM coincide con el mockeado | RF-03, RNF-03 |
-| IT-08 | `FormularioComentario envía POST a /api/comentar` | Usuario escribe y envía → `useComentario` hace fetch → msw responde 201 | UI muestra confirmación de éxito | RF-07 |
-| IT-09 | `FormularioComentario muestra error cuando /api/comentar retorna 429` | msw responde 429 (rate limit) | UI muestra mensaje de error amigable (no "429") | RF-07, RNF-04 |
-| IT-10 | `SistemaEstrellas envía POST a /api/calificar con valor correcto` | Click en estrella 4 → fetch → msw responde 201 | Calificación persiste en UI, valor = 4 | RF-06 |
+| IT-07 | `Página de detalle de producto carga stock desde Sanity` | `useStock` hace fetch a API pública Sanity → stock mostrado en `StockIndicator` | El valor de stock en el DOM coincide con el mockeado | RF-03, RNF-03 |
+| IT-08 | `CommentForm envía POST a /api/comment` | Usuario escribe y envía → `useComment` hace fetch → msw responde 201 | UI muestra confirmación de éxito | RF-07 |
+| IT-09 | `CommentForm muestra error cuando /api/comment retorna 429` | msw responde 429 (rate limit) | UI muestra mensaje de error amigable (no "429") | RF-07, RNF-04 |
+| IT-10 | `StarRating envía POST a /api/rating con valor correcto` | Click en estrella 4 → fetch → msw responde 201 | Calificación persiste en UI, valor = 4 | RF-06 |
 | IT-11 | `Búsqueda client-side filtra productos correctamente` | Usuario escribe "libro" en campo de búsqueda | Solo productos con "libro" en nombre/descripción visibles | RF-18 |
 
 ---
@@ -311,9 +328,9 @@ Se usa `msw` para interceptar las peticiones del frontend a `/api/*` sin levanta
 
 | ID | Nombre del test | Flujo | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| IT-15 | `nuxt generate produce HTML con datos de Sanity staging` | `npm run generate` con `SANITY_PROJECT_ID` de staging | Los archivos estáticos en `dist/` contienen datos del catálogo de staging | RF-01, RF-02, RF-04 |
-| IT-16 | `Páginas de producto tienen metadatos OG generados` | Inspección del HTML generado para una página de producto | Tags `<meta property="og:title">`, `og:image`, `og:description` presentes | RF-20 |
-| IT-17 | `Nuxt genera rutas dinámicas por slug de producto` | Catálogo con 3 productos en staging | 3 archivos HTML estáticos en `dist/producto/` | RF-02 |
+| IT-15 | `nuxt generate produce HTML con datos de Sanity staging` | `pnpm run generate` con `NUXT_PUBLIC_SANITY_PROJECT_ID` de staging | Los archivos estáticos en `.vercel/output/static` / `dist/` contienen datos del catálogo de staging, `/info`, `/terminos` y `/sitemap.xml` | RF-01, RF-02, RF-04, RF-20 |
+| IT-16 | `Páginas de producto tienen metadatos OG generados` | Inspección del HTML generado para una página de producto | Tags `<meta property="og:title">`, `og:image`, `og:description` y JSON-LD presentes | RF-20 |
+| IT-17 | `Nuxt genera rutas dinámicas por slug de producto` | Catálogo con 3 productos en staging | 3 páginas estáticas en `/product/[slug]` | RF-02 |
 
 ---
 
@@ -332,10 +349,14 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 | ID | Caso de prueba | Pasos | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
 | ST-01 | Página principal carga el catálogo | 1. Navegar a la URL de Preview. 2. Esperar carga. | Tarjetas de producto visibles con nombre e imagen. Tiempo de carga < 3s (LCP). | RF-01, RNF-02 |
-| ST-02 | Filtrado por categoría funciona | 1. Click en categoría "Llaveros". | Solo productos de la categoría "Llaveros" visibles. | RF-04 |
-| ST-03 | Página de detalle de producto carga | 1. Click en un producto. 2. Esperar carga. | URL cambia a `/producto/[slug]`. Nombre, descripción e imagen del producto visibles. | RF-02 |
-| ST-04 | Paginación / carga diferida se activa con muchos productos | Staging con N+1 productos (N = umbral configurado). | Botón "cargar más" o paginación visible y funcional. | RF-19 |
-| ST-05 | Búsqueda por palabra clave filtra productos | 1. Escribir "test" en campo de búsqueda. | Solo productos con "test" en nombre/descripción visibles. | RF-18 |
+| ST-02 | Filtrado por categoría, subcategorías AND, ordenación y precio funciona | 1. Click en categoría y subcategorías. 2. Aplicar ordenación o rango de precio. | Solo productos que cumplen categoría + todas las subcategorías (`AND`) + precio visibles en el orden elegido. | RF-04 |
+| ST-03 | Página de detalle de producto carga | 1. Click en un producto. 2. Esperar carga. | URL cambia a `/product/[slug]`. Nombre, descripción e imagen protegida visibles. | RF-02 |
+| ST-04 | Paginación / carga diferida se activa con muchos productos | Staging con N+1 productos (N = `productosPorPagina`, default 24). | Botón "cargar más" o paginación visible y funcional. | RF-19 |
+| ST-05 | Búsqueda difusa y confirmación Enter filtran productos | 1. Escribir consulta con typo o multi-término en campo de búsqueda y presionar Enter. | Resultados relevantes visibles, chips de sugerencias conservados, URL con `?q=`. | RF-18, RF-23 |
+| ST-27 | Lista de Pedido / Carrito local y enlace WhatsApp funcionan | 1. Agregar productos al carrito desde tarjeta/detalle. 2. Abrir `CartDrawer` y revisar URL WhatsApp. | Total estimado correcto, cantidades acotadas a stock y enlace `wa.me` válido. | RF-17 |
+| ST-28 | Páginas `/info`, `/terminos` y `/sitemap.xml` accesibles | 1. Navegar a `/info`, `/terminos` y `/sitemap.xml`. | Diagrama SVG visible, cláusulas LFPC navegables y XML válido con URLs públicas. | RF-01, RF-17, RF-20 |
+| ST-29 | Conmutador Dark Mode persiste entre recargas | 1. Activar modo oscuro en header. 2. Recargar página. | Clase `dark` aplicada y preferencia persistida en `localStorage` (`lp:theme`). | RF-15, RNF-05 |
+| ST-30 | Productos similares y vistos recientemente visibles | 1. Visitar 2 productos. 2. Consultar sección similares y vistos recientemente. | Entre 4 y 6 similares por contenido y hasta 6 vistos recientemente desde `localStorage`. | RF-21, RF-22 |
 
 ---
 
@@ -343,7 +364,7 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 
 | ID | Caso de prueba | Pasos | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
-| ST-06 | Stock en tiempo real se muestra en página de detalle | 1. Navegar a página de producto. 2. Esperar consulta a Sanity. | `IndicadorStock` muestra un valor numérico (no el del build). | RF-03, RNF-03 |
+| ST-06 | Stock en tiempo real se muestra en página de detalle | 1. Navegar a página de producto. 2. Esperar consulta a Sanity. | `StockIndicator` muestra un valor numérico (no el del build). | RF-03, RNF-03 |
 | ST-07 | Cambio de stock en Sanity se refleja sin rebuild | 1. Modificar stock en Sanity Studio. 2. Recargar página de detalle (sin rebuild). | El nuevo valor de stock se muestra correctamente. | RF-03, RNF-03 |
 | ST-08 | Falla de Sanity en stock muestra estado degradado graciosamente | 1. Simular fallo de red en DevTools. 2. Cargar página de detalle. | UI muestra "Stock no disponible" o similar (no error de JavaScript en consola). | RF-03 |
 
@@ -398,7 +419,7 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 | ID | Caso de prueba | Pasos | Resultado esperado | RF/RNF |
 |---|---|---|---|---|
 | ST-22 | Página de inicio tiene `<title>` y `<meta description>` | 1. Inspeccionar `<head>` de la página principal. | `<title>` y `<meta name="description">` presentes y descriptivos. | RF-20 |
-| ST-23 | Página de producto tiene Open Graph tags correctos | 1. Inspeccionar `<head>` de `/producto/[slug]`. | `og:title`, `og:image`, `og:description` con datos específicos del producto. | RF-20 |
+| ST-23 | Página de producto tiene Open Graph tags correctos | 1. Inspeccionar `<head>` de `/product/[slug]`. | `og:title`, `og:image`, `og:description` y JSON-LD con datos específicos del producto. | RF-20 |
 | ST-24 | Lighthouse SEO score ≥ 90 en página principal | 1. Ejecutar Lighthouse CI en URL de Preview. | Score SEO ≥ 90. | RF-20, RNF-02 |
 
 ---
@@ -523,16 +544,17 @@ Las pruebas de seguridad verifican directamente los controles definidos en la ar
 | ID | Caso de prueba | Método | Resultado esperado | Referencia arquitectura |
 |---|---|---|---|---|
 | SEC-01 | El bundle de JavaScript del frontend NO contiene el `SANITY_WRITE_TOKEN` | Búsqueda en `dist/**/*.js` por el valor del token | Sin resultados | §8, RNF-04 |
-| SEC-02 | CORS rechaza orígenes no permitidos | `curl -H "Origin: https://atacante.com" -X POST https://lectorpobre.com/api/comentar` | HTTP 403 o ausencia de headers `Access-Control-Allow-Origin` | §9.4, §10.4 |
-| SEC-03 | Inyección GROQ en endpoint de búsqueda es rechazada | `GET /api/buscar?q=*[_type=="categoria"]` | El resultado trata la query como texto plano, no la ejecuta | §9.11 |
+| SEC-02 | CORS rechaza orígenes no permitidos | `curl -H "Origin: https://atacante.com" -X POST https://lectorpobre.vercel.app/api/comment` | HTTP 403 o ausencia de headers `Access-Control-Allow-Origin` | §9.4, §10.4 |
+| SEC-03 | Inyección GROQ en endpoint de búsqueda es rechazada | `GET /api/search?q=*[_type=="categoria"]` | El resultado trata la query como texto plano, no la ejecuta | §9.11 |
 | SEC-04 | XSS almacenado en comentarios es prevenido | Enviar comentario con `<script>alert('xss')</script>` → verificar renderizado | El texto se escapa correctamente en el DOM | §10.1 |
-| SEC-05 | Headers de seguridad HTTP están configurados | `curl -I https://lectorpobre.com` | Presencia de: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Strict-Transport-Security` | §10.3 |
+| SEC-05 | Headers de seguridad HTTP están configurados | `curl -I https://lectorpobre.vercel.app` | Presencia de: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, `Permissions-Policy` | §10.3 |
 | SEC-06 | Variables de entorno de Preview son distintas de las de producción | Inspección del panel de Vercel | Tokens distintos en cada ambiente | §9.4, Arquitectura §4.4 |
 | SEC-07 | Webhook de rebuild con firma inválida retorna 401 | `POST /api/webhook/rebuild` con firma HMAC incorrecta | HTTP 401, rebuild no disparado | §9.10 |
 | SEC-08 | Consultas GROQ públicas no exponen campos sensibles | Inspeccionar respuesta de API pública de Sanity | No incluye campos de auditoría, notas administrativas ni precios de costo | §10.2 |
 | SEC-09 | Despliegues de Preview de Vercel están protegidos | Intentar acceder a URL de Preview sin contraseña | Solicitud de contraseña o acceso denegado | §10.8 |
-| SEC-10 | Rate limiting activo en endpoints de escritura | Enviar 11 peticiones POST en 1 minuto a `/api/comentar` | La petición 11 retorna HTTP 429 | §9.5 |
-| SEC-11 | El repositorio no contiene secrets en el historial de Git | `git log -p | grep -i "SANITY_WRITE_TOKEN\|token\|secret"` | Sin resultados con valores reales | §10.8 |
+| SEC-10 | Rate limiting activo en endpoints de escritura | Enviar 11 peticiones POST en 1 minuto a `/api/comment` | La petición 11 retorna HTTP 429 | §9.5 |
+| SEC-11 | El repositorio no contiene secrets en el historial de Git | `gitleaks detect --source . -v` en CI (descargado con verificación SHA-256) | Sin resultados con valores reales | §10.8 |
+| SEC-12 | Proxy `/media` protege imágenes contra hotlink, descarga original y fuga de CDN | `GET /media?t=...&p=card` con `Sec-Fetch-Dest: document` o `Sec-Fetch-Site: cross-site`, o preset/token inválido | HTTP 403/400; respuestas exitosas incluyen `CORP: same-origin`, `X-Robots-Tag: noindex, noimageindex` y nunca exponen `cdn.sanity.io` ni `projectId` | RNF-04 |
 
 ---
 
@@ -544,7 +566,7 @@ Las pruebas de seguridad verifican directamente los controles definidos en la ar
 |---|---|---|---|
 | **Local (dev)** | Pruebas unitarias y desarrollo | `staging` | `localhost:3000` |
 | **Vercel Preview** | Pruebas de integración, sistema y seguridad | `staging` | URL generada por Vercel |
-| **Vercel Production** | Pruebas de aceptación finales, smoke tests post-deploy | `production` | `https://lectorpobre.com` |
+| **Vercel Production** | Pruebas de aceptación finales, smoke tests post-deploy | `production` | `https://lectorpobre.vercel.app` *(o dominio propio configurado)* |
 
 > **Regla crítica:** Los tests de integración y sistema NUNCA se ejecutan contra el dataset de producción. Solo los smoke tests de aceptación post-deploy son la excepción, y deben ser de solo lectura.
 
@@ -553,42 +575,50 @@ Las pruebas de seguridad verifican directamente los controles definidos en la ar
 | Nivel | Herramienta | Lenguaje / Entorno |
 |---|---|---|
 | Pruebas unitarias Go | `testing` (stdlib) + `testify/assert` | Go |
-| Pruebas unitarias Vue | `Vitest` + `@vue/test-utils` | TypeScript |
+| Pruebas unitarias Vue | `Vitest` + `@vue/test-utils` (`happy-dom`) | TypeScript |
 | Pruebas de integración frontend | `msw` (Mock Service Worker) | TypeScript |
 | Pruebas E2E / Sistema | `Playwright` | TypeScript |
-| Cobertura Go | `go test -cover` + reportes HTML | Go |
-| Cobertura TypeScript | `Vitest --coverage` (Istanbul/c8) | TypeScript |
+| Cobertura Go | `go test -cover` (`coverage.out`) | Go |
+| Cobertura TypeScript | `Vitest --coverage` (`@vitest/coverage-v8`, `lcov.info`) | TypeScript |
+| Calidad y SAST | `SonarQube Cloud` (`SonarSource/sonarqube-scan-action`) | Go / TypeScript |
+| Detección de secretos | `Gitleaks` (verificado con SHA-256 en CI) | CLI |
 | Análisis de accesibilidad | `axe-core` (integrado en Playwright) | TypeScript |
-| Rendimiento | Lighthouse CI (`lhci`) | Node.js / CI |
-| Análisis de seguridad de deps | `govulncheck` (Go) + `npm audit` | Go / Node.js |
+| Rendimiento | Lighthouse CI (`lhci`, `.github/workflows/lighthouse.yml`) | Node.js / CI |
+| Análisis de seguridad de deps | `govulncheck` (Go) + `pnpm audit` | Go / Node.js |
 
 ### 9.3 Integración Continua
 
+Pipeline real implementado en `.github/workflows/ci.yml`:
+
 ```yaml
-# Ejemplo de pipeline de pruebas en Vercel CI / GitHub Actions
 jobs:
   test-backend:
     steps:
       - run: go test ./... -v -cover -coverprofile=coverage.out
       - run: go vet ./...
-      - run: govulncheck ./...
 
   test-frontend:
     steps:
-      - run: npm run test -- --coverage
-      - run: npm run lint
+      - run: pnpm install --frozen-lockfile
+      - run: gitleaks detect --source . -v
+      - run: pnpm exec vue-tsc --noEmit
+      - run: pnpm run test:coverage
+      - run: pnpm exec sanity schema extract && pnpm exec sanity typegen generate && git diff --exit-code ../types/sanity.ts # IT-SANITY-01
+      - run: pnpm run generate
+
+  sonarcloud:
+    needs: [test-backend, test-frontend]
+    # Ejecuta SonarSource/sonarqube-scan-action con cobertura Go y Frontend
+
+  integration-tests:
+    needs: [test-backend, test-frontend]
+    steps:
+      - run: pnpm run test:integration # IT-SANITY-02, IT-SANITY-03 contra staging
 
   e2e-tests:
     needs: [test-backend, test-frontend]
     steps:
-      - run: npx playwright test
-    env:
-      BASE_URL: ${{ env.VERCEL_PREVIEW_URL }}
-
-  lighthouse-ci:
-    needs: e2e-tests
-    steps:
-      - run: npx lhci autorun
+      - run: pnpm exec playwright test # contra VERCEL_PREVIEW_URL
 ```
 
 ---
@@ -613,7 +643,7 @@ jobs:
 | **Integración** | 100% de casos IT-01 a IT-17 pasan. 0 secretos expuestos detectados. |
 | **Sistema** | 100% de casos ST aplicables pasan (Release 1: ST-01 a ST-17 y ST-22 a ST-26; ST-18 a ST-21 corresponden al Release 2). Performance Score ≥ 90 en Lighthouse. 0 violaciones críticas de accesibilidad. |
 | **Aceptación** | 100% de criterios UAT aplicables al release aprobados por el cliente (Release 1: UAT-01 a UAT-10 y UAT-16; UAT-12 a UAT-15 validados contra Sanity Studio. UAT-11 y re-validación de UAT-12..15 corresponden al Release 2). 0 defectos de severidad alta o crítica abiertos. |
-| **Seguridad** | 100% de pruebas SEC-01 a SEC-11 pasan. 0 vulnerabilidades críticas en `npm audit` o `govulncheck`. |
+| **Seguridad** | 100% de pruebas SEC-01 a SEC-12 pasan. 0 vulnerabilidades críticas en `pnpm audit` o `govulncheck`. |
 
 ### 10.3 Clasificación de Defectos
 
@@ -630,32 +660,39 @@ jobs:
 
 | Requisito | Pruebas Unitarias | Pruebas Integración | Pruebas Sistema | Pruebas Aceptación |
 |---|---|---|---|---|
-| RF-01 (Catálogo) | UT-VUE-10 | IT-15, IT-16 | ST-01 | UAT-01 |
-| RF-02 (Detalle producto) | UT-VUE-10 | IT-17 | ST-03 | UAT-02 |
-| RF-03 (Stock real) | UT-VUE-01 a 04 | IT-07 | ST-06, ST-07, ST-08 | UAT-03 |
-| RF-04 (Categorías) | — | — | ST-02 | UAT-04 |
-| RF-05 (Redes sociales) | UT-VUE-16 | — | ST-16, ST-17 | UAT-16 |
-| RF-06 (Calificación) | UT-GO-05 a 07, UT-VUE-08, 09 | IT-02, IT-10 | ST-11, ST-12 | UAT-08 |
-| RF-07 (Comentarios) | UT-GO-01 a 04, UT-VUE-05 a 07, UT-VUE-17 | IT-01, IT-08, IT-09 | ST-09, ST-10, ST-13 | UAT-09 |
-| RF-08 (Login admin) | — | — | ST-19, ST-20 *(Release 2)* | UAT-11 *(Release 2)* |
-| RF-09 (Logout admin) | — | — | ST-21 *(Release 2)* | UAT-11 *(Release 2)* |
+| RF-01 (Catálogo) | UT-VUE-10, UT-VUE-22, `infoAndTerms.test.ts` | IT-15, IT-16 | ST-01, ST-28 | UAT-01 |
+| RF-02 (Detalle producto) | UT-VUE-10, `ProductDetail.test.ts` | IT-17 | ST-03 | UAT-02 |
+| RF-03 (Stock real) | UT-VUE-01 a 04, UT-VUE-14, 15 | IT-07 | ST-06, ST-07, ST-08 | UAT-03 |
+| RF-04 (Categorías, subcategorías, orden y precio) | `useCatalog.test.ts`, `catalogFilters.test.ts`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*` | IT-SANITY-02 | ST-02, `PC-ST-CAT-01`, `PC-ST-MSUB-01` | UAT-04 |
+| RF-05 (Redes sociales) | UT-VUE-16, `layout.test.ts` | IT-SANITY-04 | ST-16, ST-17 | UAT-16 |
+| RF-06 (Calificación) | UT-GO-05 a 07, UT-GO-15, 16, UT-GO-30, UT-VUE-08, 09, 12 | IT-02, IT-10, IT-SANITY-02 | ST-11, ST-12 | UAT-08 |
+| RF-07 (Comentarios) | UT-GO-01 a 04, UT-GO-11 a 14, UT-GO-30, UT-VUE-05 a 07, 17 | IT-01, IT-08, IT-09, IT-SANITY-02 | ST-09, ST-10, ST-13 | UAT-09 |
+| RF-08 (Login admin) | `PC-UT-01..03` *(Release 2)* | — | ST-19, ST-20 *(Release 2)* | UAT-11 *(Release 2)* |
+| RF-09 (Logout admin) | `PC-UT-04` *(Release 2)* | `PC-IT-01` *(Release 2)* | ST-21 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-10 (Panel admin) | — | — | ST-18 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-11 (Editar producto) | — | — | — | UAT-12 *(R1: Studio / R2: Panel)* |
 | RF-12 (Imagen producto) | — | — | — | UAT-12 *(R1: Studio / R2: Panel)* |
 | RF-13 (Crear/eliminar producto) | — | — | — | UAT-13 *(R1: Studio / R2: Panel)* |
-| RF-14 (Stock admin) | — | — | — | UAT-14 *(R1: Studio / R2: Panel)* |
-| RF-17 (WhatsApp) | UT-TS-01, 02, UT-VUE-11 | — | ST-14, ST-15 | UAT-10 |
-| RF-18 (Búsqueda) | UT-GO-08, 09, 10 | IT-05, IT-06, IT-11 | ST-05 | UAT-05 |
-| RF-19 (Paginación) | — | — | ST-04 | UAT-06 |
-| RF-20 (SEO/OG) | — | IT-16 | ST-22, ST-23, ST-24 | UAT-07 |
+| RF-14 (Stock admin y CSV) | `PC-UT-CSV-*` *(Release 2)* | `PC-IT-CSV-01` *(Release 2)* | — | UAT-14 *(R1: Studio / R2: Panel)* |
+| RF-15 (Paleta y Dark Mode) | `palette.test.ts`, `useTheme.test.ts`, `layout.test.ts` | IT-SANITY-04 | ST-29 | UAT-15 |
+| RF-16 (Variantes y patrón) | `variant.test.ts`, `design-tokens.test.ts` | IT-SANITY-04 | — | UAT-15 |
+| RF-17 (WhatsApp y carrito) | UT-TS-01, 02, UT-VUE-11, `infoAndTerms.test.ts` | — | ST-14, ST-15, ST-27, ST-28 | UAT-10 |
+| RF-18 (Búsqueda difusa) | UT-GO-08 a 10, 17, `search.test.ts` (`UT-BUS-01..10`) | IT-05, IT-06, IT-11 | ST-05, `PC-ST-SRCH-01` | UAT-05 |
+| RF-19 (Paginación) | `useCatalog.test.ts` | IT-SANITY-04 | ST-04 | UAT-06 |
+| RF-20 (SEO/OG/Sitemap) | `sitemap.test.ts`, `structuredData.test.ts` | IT-16 | ST-22, ST-23, ST-24, ST-28 | UAT-07 |
+| RF-21 (Similares y destacado) | `recommendations.test.ts` (`UT-REC-01..12`), `recentlyViewed.test.ts` | — | ST-30 | — |
+| RF-22 (Vistos recientemente) | `recentlyViewed.test.ts` (`UT-VUE-18..21`) | — | ST-30 | — |
+| RF-23 (Palabras clave y sinónimos) | `search.test.ts`, `recommendations.test.ts` | IT-SANITY-03, IT-SANITY-04 | ST-05 | — |
 | RNF-01 (Sin auth usuarios) | — | — | ST-25, ST-26 | — |
-| RNF-02 (Rendimiento UI) | — | — | NF-01 a NF-06 | — |
+| RNF-02 (Rendimiento UI) | UT-GO-27 | — | NF-01 a NF-06 | — |
 | RNF-03 (Stock tiempo real) | UT-VUE-01 a 04 | IT-07 | ST-06, ST-07 | UAT-03 |
-| RNF-04 (Seguridad) | UT-GO-18 a 26 | IT-03, IT-04, IT-06 | ST-12, ST-20, SEC-01 a SEC-11 | — |
-| RNF-05 (Responsividad) | UT-VUE-13 | — | NF-07 a NF-14 | — |
-| RNF-06 (Analítica) | — | — | NF-15 a NF-17 | — |
+| RNF-04 (Seguridad y `/media`) | UT-GO-18 a 30, UT-VUE-22 | IT-03, IT-04, IT-06 | ST-12, ST-20, SEC-01 a SEC-12 | — |
+| RNF-05 (Responsividad) | UT-VUE-13, UT-VUE-23 | — | NF-07 a NF-14 | — |
+| RNF-06 (Analítica Plausible) | `useAnalytics.test.ts` | — | NF-15 a NF-17 | — |
+| RNF-07 (Costo $0 / perf búsqueda) | `search.test.ts`, `recommendations.test.ts` (`NF-BUS-03`) | — | NF-04, ST-05 | — |
+| RNF-08 (Extensibilidad adaptadores) | `search.test.ts`, `recommendations.test.ts` | — | — | — |
 
 ---
 
-*Última actualización: Octubre 2026 · Aplica a LectorPobre ERS v1.2 · Reutilizable para Release 2 (Panel de Control)*
+*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.3 (código `v1.6.3`) · Reutilizable para Release 2 (Panel de Control)*
 *Este plan debe revisarse cuando se agreguen requisitos al ERS o cambien las decisiones de arquitectura.*

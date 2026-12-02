@@ -1,10 +1,10 @@
 # Plan de Implementación — Panel de Control de LectorPobre (Release 2)
 
-> **Versión del documento:** 2.0 (Hoja de ruta versionada desde `v1.1.2` → `v2.0.0`)
-> **Versión actual del catálogo en producción:** `v1.1.2`
-> **Documentos base:** [ERS_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/ERS_LectorPobre.md) · [Arquitectura_Tecnica_Detallada_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/Arquitectura_Tecnica_Detallada_LectorPobre.md) · [Stack_Tecnologico_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/Stack_Tecnologico_LectorPobre.md) · [DEVELOPMENT_GUIDELINES.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/DEVELOPMENT_GUIDELINES.md) · [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/VyV_LectorPobre.md) · [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/infoLectorPobre/implementationPlan.md)
+> **Versión del documento:** 2.1 (Hoja de ruta versionada desde `v1.6.3` actual en `main` → `v2.0.0`, incorporando soporte CSV para actualización automática de stock `P6.5-C`)
+> **Versión actual del catálogo en producción:** `v1.6.3` *(incluye `P0.0-A`..`P0.0-D`, `P6.5-A` multi-subcategorías `AND` y proxy de imágenes `/media`)*
+> **Documentos base:** [ERS_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/ERS_LectorPobre.md) · [Arquitectura_Tecnica_Detallada_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) · [Stack_Tecnologico_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Stack_Tecnologico_LectorPobre.md) · [DEVELOPMENT_GUIDELINES.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/DEVELOPMENT_GUIDELINES.md) · [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) · [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/implementationPlan.md)
 > **Repositorio destino:** `c:\Users\j_pab\Documents\dev\lectorPobre` (monorepo; el panel vive como aplicación separada dentro de la carpeta `admin/`)
-> **Objetivo:** Planificar secuencialmente las mejoras evolutivas del catálogo previas al panel (`v1.2.0` – `v1.4.0`) y la entrega del Panel de Control propio (`v2.0.0`), alojado en un dominio distinto al de la tienda, que ofrezca **todas las funcionalidades de gestión que hoy ofrece Sanity Studio** (y más: métricas, stock, moderación) sin que los clientes de la tienda puedan acceder ni descubrir su existencia.
+> **Objetivo:** Planificar la entrega del Panel de Control propio (`v2.0.0`), alojado en un dominio distinto al de la tienda, que ofrezca **todas las funcionalidades de gestión que hoy ofrece Sanity Studio** (y más: métricas, stock, importación/sincronización CSV de inventario para puente con app externa de ventas en SQL, moderación y sincronización con Meta) sin que los clientes de la tienda puedan acceder ni descubrir su existencia.
 
 ---
 
@@ -31,6 +31,7 @@ El desarrollo se divide en entregas secuenciales e independientes:
 | Productos | Crear, editar, eliminar, publicar/despublicar, orden, asignación de subcategoría | RF-11, RF-13 |
 | Imágenes | Subir, reemplazar, eliminar y asignar imagen principal/galería | RF-12 |
 | Stock | Vista y edición rápida de existencias, alertas de bajo stock | RF-14 |
+| Importación / Sincronización CSV de Stock | Carga de archivos `.csv` con vista previa (*dry-run*), exportación de plantilla con IDs/SKUs (`export.csv`), actualización masiva por lotes hacia Sanity y puente evolutivo hacia la futura app móvil/tableta/PC de ventas en SQL | RF-14 (ampliado), RNF-04 |
 | Categorías y Subcategorías | CRUD de categorías y subcategorías jerárquicas, asignación múltiple (`subcategorias[]`), reordenamiento y filtros combinables (`AND`) en catálogo | RF-13 (ampliado), RF-04 (ampliado) |
 | Configuración global | Paleta (RF-15), variantes visuales (RF-16), WhatsApp (RF-17), redes sociales (RF-05), sinónimos de búsqueda, criterio de orden predeterminado del catálogo | RF-15, RF-16, RF-17, RF-05, RF-04 (ampliado) |
 | Páginas institucionales y legales (`/info` y `/terminos`) | Edición controlada de historia del emprendimiento, pasos/cuidados y cláusulas legales LFPC (respaldada por documento singleton en Sanity) sin tocar código fuente | RF-01, RF-17, RF-20 |
@@ -58,7 +59,8 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **`v1.3.0`** | *Minor (Pre-Panel)* | **P0.0-B** | Subcategorías jerárquicas en Sanity (`subcategoria`) y catálogo (chips contextuales de 2.º nivel y breadcrumbs Schema.org), conviviendo sin migración con `palabrasClave` | `feat/catalog-subcategories` → `develop` → `release/1.3.0` → `main` |
 | **`v1.4.0`** | *Minor (Pre-Panel)* | **P0.0-C** | Ordenación dinámica configurable (`criterioOrdenDefault` en Sanity con fallback `aleatorio` + selector de 6 opciones para el cliente) y filtros de presupuesto (`< $50`, `< $100`, `< $200` y rango `De $X a $Y`) | `feat/catalog-sorting-price-filters` → `develop` → `release/1.4.0` → `main` |
 | **`v1.5.0`** | *Minor (Pre-Panel)* | **P0.0-D** | Páginas públicas `/info` (emprendimiento + diagrama de flujo de compra SVG) y `/terminos` (Términos y Condiciones mínimos obligatorios LFPC/PROFECO), enlaces en footer y avisos en cotizaciones WhatsApp, SEO/JSON-LD, `sitemap.xml`, soporte multi-subcategorías (`subcategorias[]` de la misma categoría) y saneamiento SonarQube/Go | `featinfo-politics` → `develop` → `release/1.5.0` → `main` |
-| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, retiro definitivo del campo legado `subcategoria` *(listo en `2df17e9`)*, filtros combinables `AND` de subcategorías *(`P6.5-A` ✅ listo en `11aa028`)*, sincronización automática de stock con Meta (`P6.5-B`) y hardening *(las mejoras de subcategorías ya completadas en esta rama pueden adelantarse si se requiere parcheo urgente)* | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
+| **`v1.6.3`** *(actual en `main`)* | `v1.6.x` | Consolidación de `P0.0-A`–`P0.0-D`, retiro de `subcategoria` heredado, filtros combinables `AND` (`P6.5-A`), corrección de dropdown desktop y protección Nivel 2 de imágenes vía `/media` | `main` *(desplegada)* |
+| **`v2.0.0`** | *Major (Release 2)* | **P0 – P7** *(incl. P6.5-B y P6.5-C)* | Panel de Control propio aislado (`admin/` + `admin-api/`), cierre de TODOs de autenticación en SonarCloud, CRUD completo, moderación, métricas, sincronización automática de stock con Meta (`P6.5-B`), importación/sincronización automática de stock por CSV para puente con app externa SQL (`P6.5-C`) y hardening | Hitos en `develop` (`2.0.0-alpha.1` P0–P2, `2.0.0-beta.1` P3–P5, `2.0.0-rc.1` P6–P7) → `release/2.0.0` → `main` |
 
 ### 2.2 Fases de Ejecución
 
@@ -75,7 +77,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | **P4** | `v2.0.0` | Gestión de catálogo | Productos, categorías, imágenes, stock | CRUD completo, subida de imágenes, edición rápida de stock |
 | **P5** | `v2.0.0` | Configuración global y moderación | Paleta, variantes, redes, comentarios | Formularios de configuración, bandeja de moderación |
 | **P6** | `v2.0.0` | Métricas y gráficas | Dashboard | Gráficas y KPIs desde Sanity y analítica |
-| **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables (`P6.5-A` ✅) y sincronización con Meta (`P6.5-B`) | Catálogo público (`catalogFilters.ts`, `useCatalog.ts`, `SubcategoryChipsList.vue`, `index.vue`) + `admin-api` (`pkg/meta`) + panel `admin/` | Multi-selección AND de subcategorías (`?sub=locales,grandes`, completado en `11aa028`), Data Feed CSV/TSV horario y push `items_batch` a Meta Commerce Manager |
+| **P6.5** | `v2.0.0` | Mejoras extras: filtros combinables (`P6.5-A` ✅), sincronización con Meta (`P6.5-B`) e importación CSV de stock (`P6.5-C`) | Catálogo público (`P6.5-A` ✅ en `11aa028`) + `admin-api` (`pkg/meta`, `pkg/stockcsv`) + panel `admin/` + esquema `sku` | Multi-selección AND (`?sub=locales,grandes`), Data Feed + `items_batch` Meta, exportación/importación CSV con vista previa *dry-run*, lotes Sanity y puente con app SQL |
 | **P7** | `v2.0.0` | Hardening, pruebas y liberación | Seguridad, V&V, despliegue | Checklist de seguridad, pruebas E2E, release, documentación para el cliente |
 
 ---
@@ -96,6 +98,7 @@ Partiendo de la versión **`v1.1.2`** actualmente desplegada en producción, cad
 | Gráficas | Librería ligera (p. ej. Chart.js vía `vue-chartjs`) | Sin dependencias pesadas; carga solo en el panel |
 | Filtros de subcategorías en tienda | Multi-selección combinable con lógica **AND** (`?cat=stickers&sub=locales,grandes`) sobre `subcategorias[]` | Permite cruzar atributos (p. ej. `Locales` + `Grandes`) sin crear subcategorías compuestas |
 | Sincronización de stock con Meta | Integración desacoplada vía **Meta Commerce Manager** en 2 etapas progresivas: (1) Data Feed público programado cada 1 h y (2) Catalog Batch API (`items_batch`) desde `admin-api` | Reconciliación garantizada sin tokens en etapa 1 y actualización casi en tiempo real desde el panel en etapa 2 |
+| Importación CSV de stock (puente app SQL) | Flujo en **2 pasos (`preview` → `commit`)** con clave estable (`sanity_id` o `sku` único), modo absoluto `set` recomendado e idempotente (más `delta` con `idempotencyKey`), mutaciones por lotes en Sanity y reutilización del parser para futura API REST directa | Evita errores destructivos al importar desde Excel/app móvil SQL, evita exceder límites de Sanity (25 req/s) y no transporta imágenes binarias por CSV |
 | V&V | Se **reutiliza** [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) y se extiende con IDs `PC-*` | Una sola fuente de reglas de verificación |
 
 > [!NOTE]
@@ -379,6 +382,8 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | All | Vercel KV |
 | `STORE_REBUILD_HOOK_URL` | Production | Deploy Hook de la tienda |
 | `ALLOWED_ORIGIN` | Production / Preview | `https://admin.lectorpobre.com` (prohibido usar `*`; en Preview usar origen exacto o validación estricta `https://*-*.vercel.app` — `V-09`) |
+| `POS_SYNC_ENABLED` | All *(Fase P6.5-C Fase 2, opcional)* | `true` / `false` — Feature flag para habilitar endpoint máquina-a-máquina directo desde la app móvil/PC SQL |
+| `POS_SYNC_API_TOKEN` | Production / Preview *(Fase P6.5-C Fase 2, opcional)* | Token rotativo dedicado (`>= 32` bytes CSPRNG) para sincronización directa desde app SQL sin sesión de navegador (nunca compartido con Sanity ni `NUXT_PUBLIC_*`) |
 | `META_SYNC_ENABLED` | All *(Fase P6.5, opcional)* | `true` / `false` — Feature flag para activar o desactivar la sincronización push hacia Meta |
 | `META_CATALOG_ID` | Production / Preview *(Fase P6.5, opcional)* | ID numérico del catálogo en Meta Commerce Manager (`^\d{5,30}$`) |
 | `META_SYSTEM_USER_TOKEN` | Production / Preview *(Fase P6.5, opcional)* | Token permanente de System User con permiso `catalog_management`, estrictamente en servidor (`V-10`) |
@@ -499,6 +504,9 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 | PATCH/DELETE | `/api/admin/productos/{id}` | Editar / eliminar |
 | POST/DELETE | `/api/admin/imagenes` | Subir (asset Sanity) / eliminar |
 | PATCH | `/api/admin/stock/{id}` | Ajustar existencias |
+| GET | `/api/admin/stock/export.csv` | Exportar plantilla CSV segura con `sanity_id`, `sku`, `slug`, `nombre`, `stock`, `precio`, `activo` (`P6.5-C`) |
+| POST | `/api/admin/stock/import/preview` | Validar CSV (RFC 4180), calcular diff contra Sanity y guardar plan temporal en KV (`P6.5-C`) |
+| POST | `/api/admin/stock/import/commit` | Aplicar lotes `patch` con `_rev` e idempotencia, 1 rebuild y sync Meta (`P6.5-C`) |
 | GET/POST/PATCH/DELETE | `/api/admin/categorias` | CRUD de categorías principales |
 | GET/POST/PATCH/DELETE | `/api/admin/subcategorias` | CRUD de subcategorías jerárquicas con validación de categoría padre |
 | GET/PATCH | `/api/admin/config` | Configuración global |
@@ -533,10 +541,10 @@ Al construir el Panel de Administración propio (`admin/` + `admin-api/`), cualq
 
 ### P4.1 Pantallas y Reglas de Seguridad de Entrada
 
-1. **Productos:** tabla con búsqueda, filtros (categoría, estado, stock) y paginación; formulario de creación/edición con validación y vista previa de cómo se verá en la tienda. Validar en servidor `slug` con regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` (evitando caracteres que rompan rutas o el sitemap XML — `M-2`) y `precio` numérico finito `>= 0` (`V-08`).
+1. **Productos:** tabla con búsqueda, filtros (categoría, estado, stock) y paginación; formulario de creación/edición con validación y vista previa de cómo se verá en la tienda. Validar en servidor `slug` con regex `^[a-z0-9]+(?:-[a-z0-9]+)*$` (evitando caracteres que rompan rutas o el sitemap XML — `M-2`), `precio` numérico finito `>= 0` (`V-08`) y `sku` opcional único (`^[A-Z0-9_-]{3,40}$`) en `sanity/schemaTypes/product.ts` para enlazar con inventarios externos (`P6.5-C`).
 2. **Imágenes:** subida con previsualización, recorte/hotspot básico, texto alternativo obligatorio (accesibilidad), reordenar galería. **Seguridad de archivos (`POST /api/admin/imagenes`):** validar *magic bytes* en servidor con `http.DetectContentType` permitiendo únicamente `image/jpeg`, `image/png`, `image/webp` e `image/avif` (rechazar explícitamente `image/svg+xml` y HTML para prevenir Stored XSS), limitar tamaño a 5 MB y generar nombres de asset sanitizados sin usar rutas del cliente.
 3. **Categorías y Subcategorías:** CRUD de categorías y subcategorías jerárquicas (establecidas en P0.0) con reordenamiento determinista; selector dependiente multi-selección de subcategorías en formulario de producto (`subcategorias[]`, validando en servidor que todas pertenezcan a la misma `categoriaPadre` seleccionada); impedir eliminar categorías o subcategorías que aún tengan productos referenciados sin reasignación previa.
-4. **Stock:** edición rápida en línea, indicador de bajo stock configurable, historial opcional de ajustes; validar en servidor que `stock` sea entero en rango `[0, 99999]`. Cuando `META_SYNC_ENABLED=true` (`P6.5-B`), guardar un ajuste de stock dispara de forma asíncrona/debounced la sincronización hacia Meta Commerce Manager sin bloquear la escritura en Sanity.
+4. **Stock:** edición rápida en línea, indicador de bajo stock configurable, historial opcional de ajustes y acceso directo al flujo **"Importar / Exportar CSV de Stock"** (`P6.5-C`); validar en servidor que `stock` sea entero en rango `[0, 99999]`. Cuando `META_SYNC_ENABLED=true` (`P6.5-B`), guardar un ajuste de stock dispara de forma asíncrona/debounced la sincronización hacia Meta Commerce Manager sin bloquear la escritura en Sanity.
 5. Confirmación explícita al eliminar y estado "borrador/publicado".
 
 ### P4.2 Tests
@@ -774,6 +782,121 @@ Para combinar simplicidad operativa y respuesta rápida, la integración se dise
 
 ---
 
+### P6.5-C — Importación y Actualización Automática de Stock vía CSV (Puente con App de Ventas SQL)
+
+**Objetivo:** Permitir que el Panel de Control (`admin/` + `admin-api/`) lea archivos `.csv` para actualizar masiva y automáticamente el inventario (y opcionalmente precio/visibilidad) en Sanity Content Lake, sirviendo como puente desacoplado y auditable entre la **futura aplicación móvil/tableta/PC de gestión de ventas (SQL)** y la **tienda web (Sanity NoSQL)**.
+
+**Satisface:** RF-14 (ampliado — gestión y actualización masiva de stock), RNF-03 (consistencia de stock en tiempo real), RNF-04 (seguridad serverless).
+
+#### 1. Principio arquitectónico y alcance de datos
+
+- **Separación de responsabilidades (*Polyglot Persistence*):**
+  - La **app móvil/tableta/PC (SQL)** administra ventas presenciales, cortes de caja, movimientos de inventario (*kardex*) y caché local de miniaturas.
+  - **Sanity (NoSQL)** sigue siendo el CMS de la tienda pública web (textos, SEO, categorías, reseñas, imágenes en CDN).
+- **Alcance estricto del CSV:** El archivo CSV transporta **únicamente datos numéricos y de estado de inventario** (`sanity_id` / `sku`, `stock` o `delta_stock`, `precio` opcional, `activo` opcional). **Nunca** transporta binarios de imágenes ni cadenas Base64; las fotos de los productos residen en Sanity CDN y la app móvil las descarga/cachea localmente mediante sus URLs optimizadas (`local_image_path` + `remote_image_url` en SQLite/SQL, sin BLOBs).
+- **Flujo obligatorio en dos fases (`Preview → Commit`):** Toda carga CSV pasa por una fase previa de validación y cálculo de diferencias (*dry-run*) antes de ejecutar escrituras en Sanity, evitando daños masivos por archivos malformados, delimitadores equivocados o dobles cargas.
+
+```mermaid
+flowchart LR
+    PosApp["App Móvil / Tableta / PC<br/>(BD SQL + caché local fotos)"] -->|"1. Exporta snapshot stock.csv<br/>(o POST Fase 2)"| AdminUI["Panel admin/<br/>(Carga CSV + Preview)"]
+    AdminUI -->|"2. POST /stock/import/preview<br/>(JWT + Origin + Max 1MB)"| ApiGo["Backend Go (admin-api)<br/>pkg/stockcsv"]
+    ApiGo -->|"3. GROQ único catálogo actual"| Sanity[("Sanity Content Lake")]
+    ApiGo -->|"4. Guarda plan diff + _rev<br/>(TTL 10 min)"| KV[("Vercel KV")]
+    AdminUI -->|"5. Confirma importJobId + idempotencyKey<br/>POST /stock/import/commit"| ApiGo
+    ApiGo -->|"6. Lotes patch (25-50 ítems/req)<br/>con ifRevisionID (_rev)"| Sanity
+    ApiGo -->|"7. 1 webhook debounced"| Rebuild["Rebuild SSG tienda"]
+    ApiGo -->|"8. 1 lote items_batch (si activo)"| Meta["Meta Commerce Manager"]
+```
+
+#### 2. Prerrequisitos técnicos (qué se necesita)
+
+1. **Clave estable compartida (`sanity_id` y/o `sku`):**
+   - **Nunca** emparejar filas por `nombre` (si se corrige una tilde o título en Sanity, se rompe el vínculo).
+   - Añadir campo opcional `sku` en `sanity/schemaTypes/product.ts` validado con `^[A-Z0-9_-]{3,40}$` y unicidad en el dataset (`slug`/`sku` o `_id`).
+   - En la tabla SQL `productos` de la app de ventas, almacenar `sanity_id` (UUID inmutable `_id` de Sanity) y opcionalmente `sku`.
+   - Proveer `GET /api/admin/stock/export.csv` para que el administrador o la app SQL obtenga una plantilla inicial lista con `sanity_id,sku,slug,nombre,stock,precio,activo`.
+2. **Contrato CSV canónico (RFC 4180):**
+   - Codificación **UTF-8** (soportando remoción segura de **UTF-8 BOM** generado por Excel en Windows `\xEF\xBB\xBF` y finales `\r\n` / `\n`).
+   - Delimitador estándar `,` (con opción controlada o autodetección segura de `;` para archivos guardados desde Excel en configuración regional española, validando consistencia de columnas en todas las filas).
+   - **Columnas soportadas (cabecera obligatoria, insensible a mayúsculas/espacios):**
+
+| Columna | Requerida | Regla / Formato | Uso |
+|---|---|---|---|
+| `sanity_id` | Condicional* | `^[A-Za-z0-9_-]{1,100}$` | Clave primaria preferida (`_id` de Sanity) |
+| `sku` | Condicional* | `^[A-Z0-9_-]{3,40}$` | Clave alterna si la fila no incluye `sanity_id` |
+| `slug` | Opcional | `^[a-z0-9]+(?:-[a-z0-9]+)*$` | Respaldo informativo / validación cruzada |
+| `stock` | En modo `set` | Entero `[0, 99999]` | Nuevo valor absoluto de inventario (recomendado) |
+| `delta_stock` | En modo `delta` | Entero `[-99999, 99999]` | Ajuste relativo (`+N` reposición, `-N` venta) |
+| `precio` | Opcional | Número finito `>= 0` (máx. 2 decimales) | Solo actualiza precio si se incluye y no está vacío |
+| `activo` | Opcional | `true` \| `false` \| `1` \| `0` | Solo actualiza visibilidad si se incluye y no está vacío |
+| `updated_at` | Opcional | RFC 3339 / ISO-8601 | Marca de tiempo de último movimiento en SQL para evitar sobrescribir cambios más recientes |
+| `motivo` | Opcional | Texto plano `<= 120` chars | Trazabilidad en Audit Log (ej. `"Corte bazar domingo"`) |
+
+*\*Al menos una clave (`sanity_id` o `sku`) es obligatoria por fila; las filas sin coincidencia se reportan como error sin abortar la validación previa del resto.*
+
+3. **Modos de operación explícitos:**
+   - **Modo 1 — Reemplazo Absoluto (`mode=set`, recomendado para app SQL):** el CSV refleja el estado final calculado en SQL (`stock = 7`). Es **naturalmente idempotente**: si el mismo archivo se importa dos veces por error, el resultado en Sanity no se duplica.
+   - **Modo 2 — Ajuste Relativo (`mode=delta`):** el CSV envía variaciones (`delta_stock = -2`). Se aplica solo a ventas/entradas puntuales y exige `idempotencyKey` (SHA-256 del archivo + ventana de tiempo) almacenada en Vercel KV para impedir doble descuento accidental. Resultado acotado a `>= 0` (si `stock_actual + delta < 0`, se marca como conflicto/error en preview o se clamped según política explícita).
+4. **Backend Go (`admin-api/pkg/stockcsv/`):**
+   - `parser.go`: lector en *streaming* con `encoding/csv` de la stdlib Go, remoción de BOM, normalización de cabeceras, rechazo de filas con número de columnas inconsistente o duplicados de clave en el mismo CSV.
+   - `planner.go`: ejecuta **una sola consulta GROQ** (`*[_type == "producto" && !(_id in path("drafts.**"))]{ _id, _rev, _updatedAt, nombre, sku, slug, stock, precio, activo }`), calcula el *diff* por producto y **omite automáticamente los ítems sin cambios reales** (`newStock == currentStock` y sin cambio de precio/activo) para minimizar escrituras.
+   - `committer.go`:
+     - Empaqueta únicamente los productos con cambio real en **lotes de 25 a 50 mutaciones por petición** `POST /data/mutate/{dataset}` (manteniendo el payload muy por debajo del límite de **4 MB** y respetando el tope de **25 req/s** de Sanity).
+     - Incluye `ifRevisionID: _rev` por documento para **concurrencia optimista** (soporta estrategia `abort_on_conflict` por defecto o `skip_conflicts` seleccionable si hubo ediciones simultáneas en Studio).
+     - Maneja respuestas HTTP `429` de Sanity leyendo `Retry-After` / `RateLimit-Reset` con *exponential backoff* + *jitter*.
+     - Al finalizar el lote completo, dispara **un único** webhook `STORE_REBUILD_HOOK_URL` (sujeto al cooldown de 5 min) y, si `META_SYNC_ENABLED=true`, encola **un único** lote `items_batch` hacia Meta (`P6.5-B`).
+5. **Persistencia temporal en Vercel KV:**
+   - `csv_preview:{importJobId}` (TTL 10 min): guarda el plan validado, `_rev` esperados, SHA-256 del CSV e identidad del administrador para que `commit` ejecute exactamente lo revisado en pantalla.
+   - `csv_idem:{sha256_o_key}` (TTL 15 min): evita re-ejecuciones dobles por doble clic o reintentos de red.
+
+#### 3. Seguridad y validaciones (`RNF-04`, OWASP)
+
+- **Límites anti-DoS serverless (`API4:2023`):** `http.MaxBytesReader` fijado en **1 MB** para `POST /api/admin/stock/import/preview`; máximo **2,000 filas**, máximo **10 columnas** y máximo **256 bytes** por celda.
+- **Validación de formato y archivo:** verificar que el cuerpo sea UTF-8 válido (`utf8.Valid`) y texto CSV puro sin bytes nulos `\x00` (rechazando archivos `.xlsx` binarios, `.zip`, `.svg` o HTML disfrazados).
+- **Defensa contra *CSV Formula Injection* (exportación e importación):**
+  - En `GET /api/admin/stock/export.csv`: anteponer apóstrofe seguro `'` a cualquier valor de texto (`nombre`, `slug`, `sku`) que comience con `=`, `+`, `-`, `@`, `\t` o `\r`, y emitir `Content-Disposition: attachment; filename="lectorpobre-stock-YYYYMMDD.csv"` + `X-Content-Type-Options: nosniff`.
+  - En importación: rechazar celdas en campos de texto (`motivo`, claves) con caracteres de control o fórmulas peligrosas.
+- **Autenticación, CSRF y tipado estricto:** endpoints protegidos por `RequireAdmin` (JWT `HS256` + KV Fail-Closed + `Origin == ALLOWED_ORIGIN`), rate limit dedicado (5 `preview`/min y 2 `commit`/min por administrador), deserialización sobre structs Go tipados y registro de evento resumido en Audit Log (sin exponer tokens ni datos sensibles).
+
+#### 4. Pantalla en el Panel de Control (`admin/`)
+
+- Acceso directo desde el módulo de **Stock** (`pages/stock.vue` o pestaña **"Importar / Exportar CSV"**):
+  1. Botón **"Descargar plantilla actual (.csv)"** (`GET /api/admin/stock/export.csv`) lista para abrir en Excel/LibreOffice o cargar en la app SQL.
+  2. Selector de modo (**"Stock final (Absoluto)"** por defecto / **"Ajuste (+/-)"**) y zona *drag-and-drop* para `.csv` (`<= 1 MB`).
+  3. **Tabla interactiva de Vista Previa (*Dry-Run*):** muestra resumen numérico (`Sin cambios`, `Aumentos`, `Reducciones`, `Quedan agotados`, `Conflictos`, `Errores de fila`) y detalle antes → después (`12 → 8`) por producto.
+  4. Botón único **"Aplicar cambios a N productos"** (deshabilitado si hay errores bloqueantes o 0 cambios), barra de progreso/resultado por lotes y botón para **descargar reporte `.csv` de filas con error o conflicto**.
+
+#### 5. Evolución Fase 2 — Automatización directa desde App Móvil/Tableta/PC (sin subida manual)
+
+Una vez que la app de ventas SQL esté operando en producción y cuente con conectividad:
+- Se reutiliza **exactamente el mismo paquete Go `admin-api/pkg/stockcsv`** detrás de un endpoint máquina-a-máquina (`POST /api/integrations/pos/stock-sync`, activado con `POS_SYNC_ENABLED=true`).
+- La app SQL envía un payload JSON o CSV compacto con `idempotencyKey` (UUID de lote generado localmente en SQLite) firmado con `POS_SYNC_API_TOKEN` (Bearer dedicado o firma HMAC-SHA256 con timestamp anti-replay `<= 5 min`), sin requerir sesión humana de navegador.
+- Cuando la app opere sin señal (ej. bazares o ferias), acumula los movimientos en una cola local `sync_outbox` en SQLite y permite tanto el envío automático al recuperar conexión como la exportación `.csv` manual de respaldo hacia el panel.
+
+#### 6. Tests (`v2.0.0` — Modelo en V) y Verificación
+
+- `PC-UT-CSV-01`: parseo RFC 4180 (con/sin BOM UTF-8, `\r\n`, comas entrecomilladas, delimitador `;`), validación de tipos (`stock` en `[0, 99999]`, `sku` regex, claves duplicadas en el mismo archivo).
+- `PC-UT-CSV-02`: cálculo de *diff* (omisión de filas sin cambio, modo `set` vs `delta`, detección de stock negativo resultante, conflicto `_rev`/`updated_at`) y chunking de mutaciones (25–50 ítems/lote) con manejo mockeado de HTTP `429` (`Retry-After`).
+- `PC-SEC-CSV-01`: rechazo de archivos > 1 MB, > 2000 filas, binarios no-UTF8, bloqueo de *CSV Formula Injection* al exportar `export.csv`, verificación de `idempotencyKey` contra doble commit y aislamiento de `POS_SYNC_API_TOKEN`.
+- `PC-IT-CSV-01`: prueba de integración contra dataset `staging` de Sanity ejecutando `preview → commit`, verificando actualización real de `stock`, disparo único del webhook de rebuild y sincronización posterior con `useStock.ts`.
+
+- [ ] Campo opcional `sku` añadido en `sanity/schemaTypes/product.ts` y `types/sanity.ts` sin romper documentos existentes
+- [ ] `GET /api/admin/stock/export.csv` genera plantilla segura contra *CSV Formula Injection*
+- [ ] Flujo `preview → commit` en Go procesa por lotes bajo límites de Sanity, omite filas sin cambios y aplica `ifRevisionID` + idempotencia en KV
+- [ ] Vista de importación CSV en `admin/` muestra vista previa clara antes de confirmar y descarga reporte de errores
+- [ ] Commit: `feat(admin-stock): add CSV stock import/export with dry-run preview and batch sync [RF-14, RNF-04]`
+
+---
+
+### P6.5-B Checklist previo *(sin cambios)*
+- [x] Multi-selección `AND` de subcategorías funcional en catálogo (`?cat=...&sub=locales,grandes`) con `aria-pressed` y `<fieldset>` sin issues `Web:S6819` *(implementado en `11aa028`)*
+- [ ] Data Feed público `meta-catalog.csv` generado sin borradores ni riesgos de CSV Formula Injection
+- [ ] Sincronización `items_batch` en Go no bloqueante, con manejo de errores por `retailer_id` y vista operativa en `admin/`
+- [x] Commit filtros multi-subcategoría (`P6.5-A`): `feat(catalog): support combinable AND multi-subcategory filters [RF-04, RNF-05]` (`11aa028`)
+- [ ] Commit sincronización Meta (`P6.5-B`): `feat(meta): add Meta Commerce stock sync and catalog feed [RF-14, RF-17]`
+
+---
+
 ## Fase P7 — Hardening, Pruebas y Liberación
 
 **Objetivo:** Verificar seguridad y calidad antes de entregar al cliente.
@@ -834,7 +957,7 @@ graph LR
     P3 --> P5
     P4 --> P6["P6: Métricas"]
     P5 --> P6
-    P4 --> P65["P6.5: Filtros AND y Sync Meta"]
+    P4 --> P65["P6.5: Filtros AND, Sync Meta y CSV Stock"]
     P5 --> P65
     P6 --> P7["P7: Hardening y liberación"]
     P65 --> P7
@@ -852,7 +975,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | VyV §6.1.4 | UAT-11 | Acceso del administrador al panel (P2, P7) |
 | VyV §6.1.4 | UAT-12..UAT-15 | Edición de contenido; se validan primero en Studio (Release 1) y se re-validan aquí (P4, P5) |
 | VyV NF | NF-10 | Protección de acceso (P2, P7) |
-| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel y extras (`v2.0.0`); se agregan al VyV al implementarse |
+| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-CSV-*`, `PC-IT-CSV-*`, `PC-SEC-CSV-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel y extras (`v2.0.0`); se agregan al VyV al implementarse |
 
 **Nota:** en el VyV, UT-GO-25 y UT-GO-26 corresponden a pruebas HMAC (webhook), no a login; las pruebas unitarias de login del panel usan los IDs `PC-UT-*`.
 
@@ -871,7 +994,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | RF-11 | Editar producto (incluye selector múltiple de subcategorías) | **P4 (`v2.0.0`)** |
 | RF-12 | Modificar imagen | **P4 (`v2.0.0`)** |
 | RF-13 (ampliado) | Crear/eliminar productos, categorías y subcategorías | **P0.0-B (`v1.3.0`)**, **P4 (`v2.0.0`)** |
-| RF-14 | Visualizar y editar stock (+ métricas y sincronización automática con Meta Commerce) | **P4**, **P6**, **P6.5 (`v2.0.0`)** |
+| RF-14 | Visualizar y editar stock (+ métricas, importación CSV y sincronización automática con Meta Commerce) | **P4**, **P6**, **P6.5 (`v2.0.0`)** |
 | RF-15 | Personalización de paleta | **P5 (`v2.0.0`)** |
 | RF-16 | Variantes visuales | **P5 (`v2.0.0`)** |
 | RF-17 | Enlace WhatsApp y sincronización de disponibilidad en catálogo conectado | **P5**, **P6.5 (`v2.0.0`)** |
@@ -897,8 +1020,10 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | Expiración/revocación de token de Meta o deprecación de Graph API | Data Feed horario como respaldo autónomo, `META_GRAPH_API_VERSION` configurable por entorno y alertas de error visibles en `admin/` |
 | Rechazos automáticos de Meta por políticas comerciales o falta de precio | Validación previa en `mapper.go`, omisión controlada de ítems sin precio con aviso en el panel y consulta granular vía `check_batch_request_status` |
 | Desfase de propagación (hasta 24 h) en WhatsApp Business App gratuita | Documentar la latencia del catálogo conectado en la app móvil gratuita y mantener la arquitectura preparada para migrar a Cloud API si la demanda lo requiere |
+| Desfase / *split-brain* entre inventario SQL (app móvil/PC) y Sanity | Definir la app SQL como fuente única de verdad operativa de stock en ventas presenciales, usar clave estable `sanity_id`/`sku`, modo `set` idempotente, control `_rev` y marca `updated_at` |
+| Doble aplicación de ajustes `delta` o archivos CSV corruptos/BOM de Excel | Flujo obligatorio `preview → commit` con vista previa, `idempotencyKey` en Vercel KV, parser RFC 4180 con soporte de BOM UTF-8 y rechazo de binarios |
 
 ---
 
-*Última actualización: Noviembre 2026 · Base en producción: `v1.1.2` · Aplica a LectorPobre ERS v1.2*
-*El Release 2 (`v2.0.0`) se ejecuta después de completar el Release 1 (`v1.1.2`) descrito en [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/implementationPlan.md) y las versiones evolutivas previas al panel (`v1.2.0` – `v1.4.0`).*
+*Última actualización: Diciembre 2026 · Base actual en producción (`main`): `v1.6.3` · Aplica a LectorPobre ERS v1.3*
+*El Release 2 (`v2.0.0`) integra el Panel de Control propio (`admin/` + `admin-api/`) sobre la tienda pública ya consolidada en `v1.6.3`.*
