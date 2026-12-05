@@ -22,10 +22,11 @@ Aplica estas reglas siempre que escribas, actualices o audites pruebas unitarias
   - Middleware Go (CORS, rate limit, HMAC, proxy `/api/media`), handlers completos y renderizado real de componentes Vue.
 - **Pruebas Go (`testing` + `testify`):**
   - Prueba handlers y middlewares reales con `httptest.NewRequest` y `httptest.NewRecorder`.
-  - Cuando un handler se comunique con Sanity o Vercel Deploy Hook, levanta un servidor HTTP local real con `httptest.NewServer` para validar método, cabeceras, query/GROQ params y payload JSON reales.
+  - Para probar `pkg/sanity` (`Client`, serialización JSON, cabeceras `Authorization`, parámetros GROQ `$params` y respuestas HTTP `>= 400`), usa siempre **`sanity.NewClientWithOptions(..., baseURL)` + `httptest.NewServer`** ejecutando el flujo HTTP real.
+  - En tests unitarios de handlers (`api/*`), el único doble permitido en la frontera externa de Sanity es la interfaz `sanity.Writer` / `sanity.Searcher` (vía `SetSanityWriter` o equivalente); **nunca** mockees `handlers.ExecuteMutation`, validadores, CORS, rate limit, HMAC, `BuildReviewDocumentID` ni lógica de negocio.
   - Nomenclatura: `TestNombreFuncion_Escenario_ResultadoEsperado` con GoDoc `// Satisfies: RF-XX`.
 - **Pruebas Frontend (`Vitest` + `@vue/test-utils` + `happy-dom`):**
-  - Ejecuta composables reales y monta componentes reales con `mount` (preferido frente a `shallowMount` en flujos críticos), validando DOM renderizado, accesibilidad (`aria-*`, roles, texto visible) y eventos emitidos, nunca detalles internos ni clases CSS frágiles.
+  - Ejecuta composables reales y monta componentes reales con `mount` (preferido frente a `shallowMount` en flujos críticos), validando DOM renderizado, accesibilidad (`aria-live`, `aria-disabled`, `aria-pressed`/`aria-checked`, roles, manejo de foco y tecla `Escape` en drawers/sheets/selectores de variantes), eventos emitidos y **limpieza de timers/listeners al desmontar (`wrapper.unmount()`)** — nunca detalles privados ni clases CSS frágiles.
   - Mockea/intercepta **únicamente** fronteras externas inevitables (red HTTP externa con `msw` o stub puntual de red/Sanity, almacenamiento o APIs de navegador ausentes en `happy-dom`). Documenta brevemente en español el motivo si algún stub de frontera es necesario.
 - **Integración y E2E (`docs/VyV_LectorPobre.md`):**
   - Tests de integración contra Sanity staging van en `*.integration.test.ts` (`pnpm run test:integration`); paridad de tipos Sanity en `IT-SANITY-01` (`sanity typegen`).

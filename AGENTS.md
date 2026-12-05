@@ -50,15 +50,16 @@ Este archivo define las reglas operativas obligatorias para cualquier agente IA 
 
 - **Diseño limpio obligatorio:** aplicar **DRY** (extraer lógica duplicada y extraer en componente Vue grupos de clases Tailwind repetidos en `>= 3` lugares), **alta cohesión y bajo acoplamiento**, **Principio de Responsabilidad Única (SRP)**, cláusulas de guarda (*guard clauses*, sin anidamiento `> 3` niveles), funciones cortas (`<= 20` líneas lógica pura, `<= 40` líneas orquestación) y cero *magic numbers*.
 - **Backend Go (`api/`, `pkg/`):**
-  - Estrictamente *stateless*: prohibido almacenar estado o datos de peticiones en variables globales mutables.
-  - Validar entrada al inicio del handler (`http.MaxBytesReader`, `DisallowUnknownFields()`, tipos, longitudes, rangos).
-  - Envolver errores con contexto (`fmt.Errorf("nombreFunc: %w", err)`) y responder al cliente solo con mensajes genéricos y códigos canónicos de `pkg/constants/errorcodes.go` (espejados 1:1 en `types/api.ts` → `ErrorCode`).
+  - Estrictamente *stateless*: prohibido almacenar estado o datos de peticiones en variables globales mutables. Reutiliza `handlers.ExecuteMutation[T]` (`pkg/handlers/`) en nuevos endpoints de escritura.
+  - Valida método HTTP (`405`), `Content-Type: application/json`, `http.MaxBytesReader` y `DisallowUnknownFields()` al inicio; propaga `r.Context()` y usa `http.Client` con `Timeout` explícito.
+  - Respeta el menor privilegio (`SANITY_REVIEWS_TOKEN` / `NewPublicClient()` sin token para lectura pública / `REVIEW_ID_SECRET`), evita Log Injection CRLF (prefiere `log/slog` estructurado en código nuevo), envuelve errores con `%w` y responde al cliente con errores genéricos usando `pkg/constants/errorcodes.go` ↔ `types/api.ts`.
   - CORS restrictivo a `https://lectorpobre.com` (nunca `*`), rate limiting leyendo IP confiable, verificación HMAC en webhooks y consultas GROQ 100 % parametrizadas (`$params`).
-- **Frontend TypeScript / Vue 3.5 / Nuxt 3 / Tailwind 3:**
-  - `strict: true`, prohibido `any` y `as any`; usar `unknown` + narrowing e `import type`.
-  - `<script setup lang="ts">` solo para presentación y eventos; lógica/estado/fetch encapsulados en `composables/` y compatibles con SSR (`useState` cuando corresponda).
+- **Frontend TypeScript 5.8 / Vue 3.5 / Nuxt 3 / Tailwind 3:**
+  - `strict: true`, prohibido `any` y `as any`; usar `unknown` + narrowing, `import type`, `as const` + tipos unión y `satisfies`.
+  - Usa Vue 3.5 nativo (*Reactive Props Destructure* directo en `defineProps` sin variable intermedia, `defineModel`, `useTemplateRef`, `useId`, `shallowRef`/`markRaw`) y limpia timers/listeners en `onBeforeUnmount`.
+  - `<script setup lang="ts">` solo para presentación y eventos; lógica/estado en `composables/`, SSR-safe (`import.meta.client` y `useState`), respetando sin romper las claves históricas en `types/sanity.ts`.
   - **Prohibido `v-html`**; usar `useSeoMeta` en páginas de producto y `ProtectedImage.vue` (`/api/media`) para imágenes de catálogo.
-  - **UI/UX Mobile-First:** diseñar primero para `360×800 px` y escalar progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, contraste WCAG 2.1 AA (`>= 4.5:1`), `focus-visible`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`).
+  - **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals:** diseña primero para `360×800 px` y escala progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `2.4.11` (barras sticky sin tapar el foco), `aria-live`, focus trap y `env(safe-area-inset-*)` en drawers/sheets, `LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`, contraste `>= 4.5:1`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`).
 
 ---
 
