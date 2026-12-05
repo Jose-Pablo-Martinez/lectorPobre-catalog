@@ -1,7 +1,7 @@
 # Arquitectura Técnica Detallada — Plataforma Web "LectorPobre"
 
 **Patrón arquitectónico:** Jamstack desacoplado (JavaScript, APIs, Markup) con backend "sin servidor" (serverless)
-**Versión:** 2.2 — Documento ampliado a partir de los requisitos, el stack tecnológico y la arquitectura simplificada del proyecto. v2.1 incorporó búsqueda avanzada y recomendaciones basadas en contenido (§6.6 y §13.1); v2.2 explicita la separación en dos entregas: Release 1 (tienda pública con administración vía Sanity Studio) y Release 2 (Panel de Control propio en dominio independiente; ver §13.2 y `panelControlImplementacion.md`).
+**Versión:** 2.3 — Documento ampliado a partir de los requisitos, el stack tecnológico y la arquitectura simplificada del proyecto. v2.1 incorporó búsqueda avanzada y recomendaciones basadas en contenido (§6.6 y §13.1); v2.2 explicitó la separación en dos entregas: Release 1 (tienda pública con administración vía Sanity Studio) y Release 2 (Panel de Control propio en dominio independiente; ver §13.2 y `panelControlImplementacion.md`); **v2.3** incorpora el modelo híbrido de **Productos Simples + Variantes/Subproductos** (`v1.9.0`, ver `planImplementacion_v1.9.0_variantes.md`).
 
 ---
 
@@ -102,7 +102,7 @@ flowchart TB
 | Framework | Nuxt.js en modo **SSG** (Static Site Generation) |
 | Librería base | Vue.js (componentes reactivos) |
 | Estilos | Tailwind CSS (utility-first, tema de marca configurable) |
-| Responsabilidades | Renderizar catálogo, ficha de producto, búsqueda, metadatos dinámicos (Open Graph/Twitter Cards), enlaces a redes sociales y WhatsApp |
+| Responsabilidades | Renderizar catálogo (tarjetas con rango de precio y modal rápido global `VariantQuickSelectModal`), ficha de producto Mobile-First (`VariantSelector`, galería sincronizada, barra sticky móvil `< lg`), carrito multi-variante (`CartDrawer`), búsqueda, metadatos dinámicos (`ProductGroup` / Open Graph / Twitter Cards), redirecciones SEO 301, enlaces a redes sociales y WhatsApp |
 | Datos que consume | (a) Contenido estático inyectado en build time; (b) lecturas en vivo vía API pública GROQ para datos volátiles como stock (ver 6.3); (c) escrituras vía funciones Go |
 | Principio clave | El frontend **no almacena ni conoce ningún secreto**: todas las peticiones salientes usan endpoints públicos de solo lectura o los proxies de Go para escritura. |
 
@@ -122,7 +122,7 @@ flowchart TB
 | Plataforma | Sanity.io (NoSQL orientado a documentos, alojado en la nube del proveedor) |
 | Panel administrativo | Sanity Studio (interfaz visual autogenerada, sin código, con autenticación gestionada por Sanity) |
 | Modelo de acceso | Dos niveles de token: **token de lectura pública** (CDN API, sin secretos, para catálogo y stock) y **token de escritura privado** (con permisos acotados por tipo de documento, usado exclusivamente por las funciones Go) |
-| Responsabilidades | Fuente única de verdad para productos, categorías, imágenes, stock, comentarios/calificaciones y configuración visual del sitio (paleta de colores, elementos gráficos) |
+| Responsabilidades | Fuente única de verdad para productos (simples y con variantes `variantes[]` embebidas con herencia de imagen `coalesce`), categorías, subcategorías temáticas, imágenes, stock por unidad/variante, comentarios/calificaciones y configuración visual del sitio (paleta de colores, elementos gráficos) |
 
 ### 4.4 Infraestructura y despliegue (Vercel)
 
@@ -139,15 +139,15 @@ flowchart TB
 
 | Requisito | Descripción resumida | Componente responsable |
 |---|---|---|
-| RF-01, RF-02, RF-04 | Catálogo, detalle y categorías | Frontend (Nuxt SSG) + datos pre-compilados de Sanity |
-| RF-03, RNF-03 | Stock en tiempo real | Frontend → API de lectura pública de Sanity (llamada en vivo, sin pasar por build) |
+| RF-01, RF-02, RF-04 | Catálogo, detalle Mobile-First con variantes y categorías/subcategorías temáticas | Frontend (Nuxt SSG: `ProductCard`, `VariantSelector`, `VariantQuickSelectModal`) + datos pre-compilados de Sanity |
+| RF-03, RNF-03 | Stock en tiempo real (simple y por variante) | Frontend (`useStock.ts`) → API de lectura pública de Sanity (1 consulta GROQ en vivo, sin pasar por build) |
 | RF-05, RF-17 | Enlaces a redes sociales y WhatsApp | Frontend (enlaces estáticos configurables desde Sanity) |
 | RF-06 | Calificación por estrellas | Frontend → `POST /api/calificar` (Go) → Sanity (escritura) |
 | RF-07 | Comentarios de texto | Frontend → `POST /api/comentar` (Go) → Sanity (escritura, con moderación) |
 | RF-08, RF-09, RF-10 | Login/logout/panel admin | **Release 1:** Sanity Studio (autenticación gestionada por Sanity). **Release 2:** Panel de Control propio en dominio separado (ver `panelControlImplementacion.md`) |
 | RF-11 a RF-16 | Edición de catálogo, imágenes, stock, paleta y elementos visuales | **Release 1:** Sanity Studio (sin código) — los cambios disparan rebuild vía webhook. **Release 2:** Panel de Control propio con API de mutaciones |
-| RF-18 | Búsqueda por palabra clave (difusa, autocompletado, sinónimos) | Frontend: índice difuso (Fuse.js) generado en build time y cargado de forma diferida; adaptador `SearchEngine`. La función `GET /api/buscar` (Go) queda como alternativa **no prevista** salvo que se requiera búsqueda sobre datos no incluidos en el build |
-| RF-21 | Productos similares (basado en contenido) | Script de build (TF-IDF + similitud coseno) → `recommendations.json` estático en CDN → componente de UI en la ficha de producto |
+| RF-18 | Búsqueda por palabra clave (difusa, autocompletado, sinónimos, atributos/SKUs de variantes) | Frontend: índice difuso (Fuse.js) generado en build time y cargado de forma diferida; adaptador `SearchEngine`. La función `GET /api/buscar` (Go) queda como alternativa **no prevista** salvo que se requiera búsqueda sobre datos no incluidos en el build |
+| RF-21 | Productos similares (basado en contenido, deduplicado por producto padre) | Script de build (TF-IDF + similitud coseno) → `recommendations.json` estático en CDN → componente de UI en la ficha de producto (`SimilarProducts.vue`) |
 | RF-22 | Vistos recientemente | Frontend (composable `useRecentlyViewed` + `localStorage`), sin backend |
 | RF-23 | Palabras clave y sinónimos | Esquemas de Sanity (`producto`, `configuracionGlobal`) consumidos en build time por el índice y el script de recomendaciones |
 | RF-19 | Paginación / carga diferida | Frontend (Nuxt), sobre datos ya compilados o paginados vía API pública |
@@ -182,8 +182,8 @@ flowchart TB
 
 Dado que el catálogo se pre-renderiza, el stock (dato volátil) requiere una fuente viva:
 
-1. Al cargar la ficha de producto, el navegador ejecuta una consulta GROQ **directamente contra la API pública de lectura de Sanity** (CDN API), usando únicamente el `projectId`/`dataset` públicos — sin token secreto.
-2. Sanity responde con el stock actual sin pasar por el build estático ni por las funciones Go.
+1. Al cargar la ficha de producto (o al abrir `VariantQuickSelectModal`), el navegador ejecuta **una sola consulta GROQ** (`{ stock, variantes[]{ _key, sku, stock, activo } }`) **directamente contra la API pública de lectura de Sanity** (CDN API), usando únicamente el `projectId`/`dataset` públicos — sin token secreto.
+2. Sanity responde con el stock actual del producto simple o de cada variante sin pasar por el build estático ni por las funciones Go.
 3. Esta llamada es de solo lectura y de bajo privilegio: aunque es pública, **no debe exponer campos sensibles** del documento (ver 10.2 sobre exposición de datos por sobre-fetching).
 
 ### 6.4 Flujo de interacción dinámica — escritura (RF-06, RF-07)
@@ -228,7 +228,7 @@ flowchart LR
 
 **Construcción (build time)**
 1. Tras cada *rebuild*, un script Node/TypeScript (`scripts/recommendations/`) consulta el catálogo vía GROQ.
-2. Ejecuta el pipeline por etapas: normalización de texto (minúsculas, acentos, *stopwords*, sinónimos), vectorización TF-IDF (texto + categoría + palabras clave + rango de precio) y similitud coseno para obtener los 4–6 vecinos más cercanos de cada producto.
+2. Ejecuta el pipeline por etapas: normalización de texto (minúsculas, acentos, *stopwords*, sinónimos y tokens deduplicados de variantes), vectorización TF-IDF (texto + categoría + palabras clave + rango de precio) y similitud coseno para obtener los 4–6 vecinos más cercanos de cada producto padre (evitando recomendar variantes hermanas repetidas).
 3. Emite `recommendations.json` con el contrato versionado:
 
 ```json
@@ -409,7 +409,7 @@ Además de Sanity, cualquier clave de servicios de analítica o anti-bot debe tr
 
 ### 13.1 Dimensionamiento y evolución de búsqueda y recomendación
 
-- **Rango previsto del catálogo:** 20–30 productos actuales, ~100 el próximo año, tope esperado de 2000. El diseño (Fuse.js + TF-IDF en build) cubre holgadamente este rango con costo operativo adicional de $0.
+- **Rango previsto del catálogo:** consolidado mediante `v1.9.0` de ~110 documentos planos a **~44 productos principales** (con variantes/subproductos embebidas), proyectando ~100–250 productos principales el próximo año y un tope esperado de 2000. El diseño (Fuse.js + TF-IDF en build) cubre holgadamente este rango con costo operativo adicional de $0.
 - **Contingencia de motor de búsqueda:** si el catálogo se acerca a ~1000+ productos se reemplaza Fuse.js por MiniSearch implementando `SearchEngine`, sin tocar la UI.
 - **Evolución a *clustering* (puerta abierta):** se añadirá como una etapa adicional del pipeline y una nueva `RecommendationStrategy`, usando `product-vectors.json` y el campo `clusterId` ya reservado en el contrato. Cálculo en build time; no requiere cambios de infraestructura.
 - **Migración a servidor y base de datos dedicados (solo si es estrictamente necesario):** contemplada únicamente si se superan los umbrales descritos en ERS §7.5.2 (catálogo muy superior a 2000 productos, personalización por usuario, búsqueda semántica o ranking en tiempo real). Los adaptadores `SearchEngine` y `RecommendationStrategy` aíslan la UI de esa eventual migración. No está planificada.
@@ -423,7 +423,8 @@ Para la comodidad del cliente y la centralización de operaciones en un dominio 
 - **Gestión de secretos y mínimo privilegio:** el panel utiliza un `SANITY_ADMIN_WRITE_TOKEN` exclusivo (rol de edición completo), completamente desacoplado del token de la tienda pública (que solo tiene permisos para escribir comentarios/calificaciones).
 - **Autenticación sin estado:** validación por bcrypt + JWT firmado de corta duración (8 h) en cookie `httpOnly`, con lista negra de JTI en Vercel KV para invalidación inmediata de tokens en logout (RF-09).
 - **Sincronización:** cada mutación en el panel invoca el webhook de rebuild de la tienda, conservando la velocidad del frontend estático.
-- **Plan de implementación exclusivo:** ver especificación técnica y fases en [panelControlImplementacion.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/panelControlImplementacion.md).
+- **Plan de implementación previo de variantes (`v1.9.0`):** ver [planImplementacion_v1.9.0_variantes.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/planImplementacion_v1.9.0_variantes.md).
+- **Plan de implementación exclusivo del Panel (Release 2):** ver especificación técnica y fases en [panelControlImplementacion.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/panelControlImplementacion.md).
 
 ---
 
