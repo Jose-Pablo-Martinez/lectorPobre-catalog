@@ -558,16 +558,18 @@ const comentarios = [
         _id:           'seed-comment-1',
         _type:         'comentario',
         texto:         '¡Me encantó el llavero! Llegó perfectamente empaquetado y el diseño es precioso. Definitivamente compraré más.',
+        calificacion:  5,
         producto:      { _type: 'reference', _ref: 'seed-prod-llavero-gato' },
-        fechaCreacion: new Date('2026-09-01T10:00:00Z').toISOString(),
+        fechaCreacion: '2026-09-01T10:00:00Z',
         estado:        'aprobado',   // ← visible en catálogo público
     },
     {
         _id:           'seed-comment-2',
         _type:         'comentario',
         texto:         'El pin llegó con un pequeño raspón en el esmalte. Igual se ve bonito pero esperaba mejor calidad.',
+        calificacion:  3,
         producto:      { _type: 'reference', _ref: 'seed-prod-pin-dragon-ball' },
-        fechaCreacion: new Date('2026-09-05T14:30:00Z').toISOString(),
+        fechaCreacion: '2026-09-05T14:30:00Z',
         estado:        'aprobado',
     },
     {
@@ -575,7 +577,7 @@ const comentarios = [
         _type:         'comentario',
         texto:         '¿Tienen el llavero de Totoro en más colores? Me gustaría uno en azul.',
         producto:      { _type: 'reference', _ref: 'seed-prod-llavero-studio-ghibli' },
-        fechaCreacion: new Date('2026-09-10T09:15:00Z').toISOString(),
+        fechaCreacion: '2026-09-10T09:15:00Z',
         estado:        'pendiente',  // ← esperando moderación del admin
     },
     {
@@ -583,20 +585,60 @@ const comentarios = [
         _type:         'comentario',
         texto:         'Spam message - buy cheap products at...',
         producto:      { _type: 'reference', _ref: 'seed-prod-sticker-pack-anime' },
-        fechaCreacion: new Date('2026-09-12T18:00:00Z').toISOString(),
+        fechaCreacion: '2026-09-12T18:00:00Z',
         estado:        'rechazado',  // ← rechazado por spam, nunca visible
     },
-    {
-        _id:           'seed-comment-5',
+    // ── Psycho Clown: 12 comentarios aprobados (8 con calificación, 4 solo texto) ──
+    ...[
+        { n: 5,  cal: 5, date: '2026-10-01T12:00:00Z', text: 'El acabado holográfico grande brilla increíble en mi laptop.' },
+        { n: 6,  cal: 5, date: '2026-10-03T15:20:00Z', text: 'Excelente corte y vinilo grueso, ya sobrevivió varias semanas en mi termo.' },
+        { n: 7,  cal: 4, date: '2026-10-05T11:10:00Z', text: 'Muy buen tamaño el grande clásico; el pequeño quedó genial en mi funda.' },
+        { n: 8,  cal: 5, date: '2026-10-07T18:45:00Z', text: 'Colores vibrantes y entrega súper rápida en Mérida.' },
+        { n: 9,  cal: 4, date: '2026-10-09T09:30:00Z', text: 'Me gustó mucho el detalle de la máscara, volvería a pedir más luchadores.' },
+        { n: 10, cal: 3, date: '2026-10-11T16:00:00Z', text: 'Bonito diseño, aunque esperaba que el pequeño holográfico fuera ligeramente más ancho.' },
+        { n: 11, cal: 5, date: '2026-10-14T20:15:00Z', text: 'Pedí el combo de clásico y holográfico y ambos llegaron sin doblarse.' },
+        { n: 12, cal: 2, date: '2026-10-16T13:05:00Z', text: 'El pegamento tarda un poco en fijar en superficies curvas, pero el arte está padre.' },
+        { n: 13, cal: null, date: '2026-10-18T10:00:00Z', text: 'Comentario sin estrellas: ¿tienen pensado sacar este mismo diseño en llavero?' },
+        { n: 14, cal: null, date: '2026-10-19T14:25:00Z', text: 'Solo paso a decir que el estilo de ilustración de lucha libre está increíble.' },
+        { n: 15, cal: null, date: '2026-10-20T17:40:00Z', text: '¿Saben cuándo vuelven a resurtir el tamaño Pequeño Clásico?' },
+        { n: 16, cal: null, date: '2026-10-21T19:10:00Z', text: 'Me lo regalaron en un evento local y busqué la tienda para pedir otro.' },
+    ].map((entry) => ({
+        _id:           `seed-comment-${entry.n}`,
         _type:         'comentario',
-        texto:         'El acabado holográfico grande brilla increíble en mi laptop.',
+        texto:         entry.text,
+        ...(entry.cal !== null ? { calificacion: entry.cal } : {}),
         producto:      { _type: 'reference', _ref: 'seed-prod-sticker-psycho-clown' },
-        fechaCreacion: new Date('2026-10-01T12:00:00Z').toISOString(),
+        fechaCreacion: entry.date,
         estado:        'aprobado',
-    },
+    })),
+    // ── Llavero Gato Kawaii: 9 comentarios adicionales aprobados (5 con calificación, 4 solo texto) ──
+    ...[
+        { n: 17, cal: 5, date: '2026-10-02T09:00:00Z', text: 'La resina le da un brillo hermoso y no se raya en las llaves.' },
+        { n: 18, cal: 4, date: '2026-10-04T12:30:00Z', text: 'Muy tierno el gatito pastel, tamaño práctico para la mochila.' },
+        { n: 19, cal: 5, date: '2026-10-06T16:15:00Z', text: 'Lo compré para regalo y le fascinó, el acabado doble vista luce mucho.' },
+        { n: 20, cal: 4, date: '2026-10-08T19:45:00Z', text: 'Buena argolla metálica, se siente firme para uso diario.' },
+        { n: 21, cal: 5, date: '2026-10-10T11:20:00Z', text: 'Impresión súper nítida de ambos lados, de mis favoritos del taller.' },
+        { n: 22, cal: null, date: '2026-10-12T15:00:00Z', text: 'Comentario solo texto: estaría padrísimo un llavero de gatito negro con este estilo.' },
+        { n: 23, cal: null, date: '2026-10-15T18:10:00Z', text: '¿Incluyen bolsita de regalo si pido varios por WhatsApp?' },
+        { n: 24, cal: null, date: '2026-10-17T08:50:00Z', text: 'Los colores pastel se ven todavía mejor en persona que en la foto.' },
+        { n: 25, cal: null, date: '2026-10-22T21:00:00Z', text: 'Recomendado el trabajo artesanal, buena atención por mensaje.' },
+    ].map((entry) => ({
+        _id:           `seed-comment-${entry.n}`,
+        _type:         'comentario',
+        texto:         entry.text,
+        ...(entry.cal !== null ? { calificacion: entry.cal } : {}),
+        producto:      { _type: 'reference', _ref: 'seed-prod-llavero-gato' },
+        fechaCreacion: entry.date,
+        estado:        'aprobado',
+    })),
 ];
 
-await Promise.all(comentarios.map((com) => upsert(com)));
+let commentTx = client.transaction();
+for (const com of comentarios) {
+    commentTx = commentTx.createOrReplace(com);
+}
+await commentTx.commit();
+
 for (const com of comentarios) {
     let estadoTag = `${c.red}rechazado${c.reset}`;
     if (com.estado === 'aprobado') {
@@ -604,7 +646,7 @@ for (const com of comentarios) {
     } else if (com.estado === 'pendiente') {
         estadoTag = `${c.yellow}pendiente${c.reset}`;
     }
-    ok(`Comentario en "${com.producto._ref.replace('seed-prod-', '')}" — ${estadoTag}`);
+    ok(`Comentario ${com._id} en "${com.producto._ref.replace('seed-prod-', '')}" — ${estadoTag}`);
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -614,23 +656,43 @@ for (const com of comentarios) {
 head('5. Calificaciones');
 
 const calificaciones = [
-    { _id: 'seed-rating-1', producto: 'seed-prod-llavero-gato',         valor: 5 },
-    { _id: 'seed-rating-2', producto: 'seed-prod-llavero-gato',         valor: 4 },
-    { _id: 'seed-rating-3', producto: 'seed-prod-pin-dragon-ball',      valor: 3 },
-    { _id: 'seed-rating-4', producto: 'seed-prod-sticker-pack-anime',   valor: 5 },
-    { _id: 'seed-rating-5', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-1',  producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-2',  producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-3',  producto: 'seed-prod-pin-dragon-ball',      valor: 3 },
+    { _id: 'seed-rating-4',  producto: 'seed-prod-sticker-pack-anime',   valor: 5 },
+    { _id: 'seed-rating-5',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-6',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-7',  producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-8',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-9',  producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-10', producto: 'seed-prod-sticker-psycho-clown', valor: 3 },
+    { _id: 'seed-rating-11', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-12', producto: 'seed-prod-sticker-psycho-clown', valor: 2 },
+    { _id: 'seed-rating-13', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-14', producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-15', producto: 'seed-prod-sticker-psycho-clown', valor: 1 },
+    { _id: 'seed-rating-16', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-17', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-18', producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-19', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-20', producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-21', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-22', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-23', producto: 'seed-prod-llavero-gato',         valor: 3 },
+    { _id: 'seed-rating-24', producto: 'seed-prod-llavero-gato',         valor: 5 },
 ];
 
-const ratingUpserts = calificaciones.map((cal) =>
-    upsert({
+let ratingTx = client.transaction();
+for (const cal of calificaciones) {
+    ratingTx = ratingTx.createOrReplace({
         _id:           cal._id,
         _type:         'calificacion',
         valor:         cal.valor,
         producto:      { _type: 'reference', _ref: cal.producto },
         fechaCreacion: new Date().toISOString(),
-    })
-);
-await Promise.all(ratingUpserts);
+    });
+}
+await ratingTx.commit();
 
 const ratingAggregates = new Map();
 for (const cal of calificaciones) {
