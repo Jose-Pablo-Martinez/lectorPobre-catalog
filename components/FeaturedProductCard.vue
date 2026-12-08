@@ -43,16 +43,16 @@ const cerrarExplicacion = (): void => {
 };
 
 const {
-    imagenUrl,
-    detalleHref,
-    opcionesActivas,
-    botonDeshabilitado,
-    precioFormateado,
-    clasesBoton,
+    imageUrl,
+    detailHref,
+    activeOptionsCount,
+    isButtonDisabled,
+    formattedPrice,
+    buttonClasses,
     ctaMeta,
-    estadoAnuncio,
-    marcarErrorImagen,
-    manejarAgregar,
+    announcementText,
+    markImageError,
+    handleAdd,
 } = useProductCardState(() => producto, {
     priceFallback: 'Precio por cotizar',
     formatAddedAnnouncement: () => 'Pieza agregada a tu carrito.',
@@ -71,20 +71,20 @@ const {
         <!-- Lado visual intermedio en móvil (112x112px) y completo en escritorio -->
         <div class="sm:row-span-2 sm:self-center rounded-lg aspect-square w-28 sm:w-36 md:w-56 shrink-0 overflow-hidden bg-zinc-50 dark:bg-slate-950 border-2 border-brand-texto dark:border-slate-600 relative flex items-center justify-center">
             <NuxtLink
-                :to="detalleHref"
+                :to="detailHref"
                 class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                 :aria-label="`Ver detalles de ${producto.nombre}`"
             >
                 <ProtectedImage
-                    v-if="imagenUrl"
-                    :src="imagenUrl"
+                    v-if="imageUrl"
+                    :src="imageUrl"
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
                     loading="eager"
                     fetchpriority="high"
                     img-class="w-full h-full object-cover duration-300 hover:scale-105"
-                    @error="marcarErrorImagen"
+                    @error="markImageError"
                 />
                 <div
                     v-else
@@ -173,7 +173,7 @@ const {
                     class="font-display font-extrabold text-base sm:text-2xl text-brand-texto leading-snug line-clamp-2 sm:line-clamp-none"
                 >
                     <NuxtLink
-                        :to="detalleHref"
+                        :to="detailHref"
                         class="hover:text-brand-primario transition-colors focus-visible:outline-none focus-visible:underline"
                     >
                         {{ producto.nombre }}
@@ -193,15 +193,15 @@ const {
                     class="font-mono font-extrabold text-lg sm:text-xl text-brand-primario"
                     data-testid="featured-product-price"
                 >
-                    {{ precioFormateado }}
+                    {{ formattedPrice }}
                 </p>
                 <span
-                    v-if="opcionesActivas > 1"
+                    v-if="activeOptionsCount > 1"
                     class="inline-flex items-center gap-1 font-mono text-xs font-semibold text-zinc-500 dark:text-slate-400"
                     data-testid="featured-options-count"
                 >
                     <Layers class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{{ opcionesActivas }} opciones</span>
+                    <span>{{ activeOptionsCount }} opciones</span>
                 </span>
             </div>
         </div>
@@ -209,7 +209,7 @@ const {
         <!-- Botones de acción: ancho completo debajo en móvil, alineados en columna 2 en escritorio -->
         <div class="col-span-2 sm:col-span-1 sm:col-start-2 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
             <NuxtLink
-                :to="detalleHref"
+                :to="detailHref"
                 class="min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-brand-secundario text-white px-3 sm:px-4 py-2 font-display font-bold text-xs sm:text-sm border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:opacity-95 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario touch-manipulation"
                 data-testid="featured-detail-link"
             >
@@ -220,14 +220,14 @@ const {
 
             <button
                 type="button"
-                :disabled="botonDeshabilitado"
-                :aria-disabled="botonDeshabilitado"
+                :disabled="isButtonDisabled"
+                :aria-disabled="isButtonDisabled"
                 :class="[
                     'min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
-                    clasesBoton,
+                    buttonClasses,
                 ]"
                 data-testid="featured-add-to-order"
-                @click="manejarAgregar($event)"
+                @click="handleAdd($event)"
             >
                 <component
                     :is="ctaMeta.icon"
@@ -243,11 +243,11 @@ const {
             </button>
 
             <output
-                v-if="estadoAnuncio"
+                v-if="announcementText"
                 class="sr-only"
                 aria-live="polite"
             >
-                {{ estadoAnuncio }}
+                {{ announcementText }}
             </output>
         </div>
     </section>

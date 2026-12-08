@@ -21,12 +21,16 @@ import { useSanityImage } from '~/composables/useSanityImage';
 import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import type { Producto } from '~/types/sanity';
 
+const CARD_IMAGE_SIZE = 600;
+const ADDED_FEEDBACK_MS = 1200;
+const STOCK_LIMIT_FEEDBACK_MS = 2000;
+
 export type ProductCardCtaState =
-    | 'agotado'
-    | 'variantes'
-    | 'limite'
-    | 'agregado'
-    | 'disponible';
+    | 'out_of_stock'
+    | 'variants'
+    | 'limit'
+    | 'added'
+    | 'available';
 
 export interface ProductCardCtaMeta {
     state: ProductCardCtaState;
@@ -37,39 +41,39 @@ export interface ProductCardCtaMeta {
 
 export interface UseProductCardStateOptions {
     priceFallback: string;
-    formatAddedAnnouncement: (producto: Producto) => string;
-    formatLimitAnnouncement: (producto: Producto) => string;
-    onAdded?: (producto: Producto) => void;
+    formatAddedAnnouncement: (product: Producto) => string;
+    formatLimitAnnouncement: (product: Producto) => string;
+    onAdded?: (product: Producto) => void;
     onProductChange?: () => void;
 }
 
 const CTA_META_BY_STATE: Record<ProductCardCtaState, ProductCardCtaMeta> = {
-    agotado: {
-        state: 'agotado',
+    out_of_stock: {
+        state: 'out_of_stock',
         icon: null,
         fullLabel: 'Agotado',
         shortLabel: 'Agotado',
     },
-    variantes: {
-        state: 'variantes',
+    variants: {
+        state: 'variants',
         icon: markRaw(SlidersHorizontal),
         fullLabel: 'Elegir opción',
         shortLabel: 'Opciones',
     },
-    limite: {
-        state: 'limite',
+    limit: {
+        state: 'limit',
         icon: markRaw(CircleAlert),
         fullLabel: 'Stock máximo en carrito',
         shortLabel: 'Máx.',
     },
-    agregado: {
-        state: 'agregado',
+    added: {
+        state: 'added',
         icon: markRaw(Check),
         fullLabel: 'Agregado a mi carrito',
         shortLabel: 'Agregado',
     },
-    disponible: {
-        state: 'disponible',
+    available: {
+        state: 'available',
         icon: markRaw(ShoppingBag),
         fullLabel: 'Agregar al carrito',
         shortLabel: 'Agregar',
@@ -81,136 +85,136 @@ const CTA_META_BY_STATE: Record<ProductCardCtaState, ProductCardCtaMeta> = {
  * tarjeta de producto del catálogo.
  */
 export function useProductCardState(
-    getProducto: () => Producto,
+    getProduct: () => Producto,
     options: UseProductCardStateOptions
 ) {
     const { urlFor } = useSanityImage();
     const { addItem, getItemQuantity } = useCart();
     const { openQuickSelect } = useVariantQuickSelect();
     const {
-        recentlyAdded: recienAgregado,
-        stockLimitReached: limiteStock,
+        recentlyAdded,
+        stockLimitReached,
         triggerAdded,
         triggerStockLimit,
     } = useCartFeedback();
 
-    const errorImagen = ref<boolean>(false);
+    const hasImageError = ref<boolean>(false);
 
     watch(
-        () => getProducto()._id,
+        () => getProduct()._id,
         () => {
-            errorImagen.value = false;
+            hasImageError.value = false;
             options.onProductChange?.();
         }
     );
 
-    const imagenUrl = computed<string | null>(() => {
-        const producto = getProducto();
-        if (errorImagen.value || !producto.imagenPrincipal) {
+    const imageUrl = computed<string | null>(() => {
+        const product = getProduct();
+        if (hasImageError.value || !product.imagenPrincipal) {
             return null;
         }
-        return urlFor(producto.imagenPrincipal, {
-            width: 600,
-            height: 600,
+        return urlFor(product.imagenPrincipal, {
+            width: CARD_IMAGE_SIZE,
+            height: CARD_IMAGE_SIZE,
             preset: 'card',
         });
     });
 
-    const detalleHref = computed<string>(() => {
-        const producto = getProducto();
-        const slug = producto.slug?.current ?? producto._id;
+    const detailHref = computed<string>(() => {
+        const product = getProduct();
+        const slug = product.slug?.current ?? product._id;
         return `/product/${slug}`;
     });
 
-    const tieneVariantes = computed<boolean>(() => hasProductVariants(getProducto()));
+    const hasVariants = computed<boolean>(() => hasProductVariants(getProduct()));
 
-    const opcionesActivas = computed<number>(() => getActiveVariants(getProducto()).length);
+    const activeOptionsCount = computed<number>(() => getActiveVariants(getProduct()).length);
 
-    const stockTotal = computed<number>(() => getProductTotalStock(getProducto()));
+    const totalStock = computed<number>(() => getProductTotalStock(getProduct()));
 
-    const agotado = computed<boolean>(() => stockTotal.value <= 0);
+    const isOutOfStock = computed<boolean>(() => totalStock.value <= 0);
 
-    const limiteCarrito = computed<boolean>(() => {
-        if (agotado.value || tieneVariantes.value) {
+    const isCartLimitReached = computed<boolean>(() => {
+        if (isOutOfStock.value || hasVariants.value) {
             return false;
         }
-        return stockTotal.value - getItemQuantity(getProducto()._id) <= 0;
+        return totalStock.value - getItemQuantity(getProduct()._id) <= 0;
     });
 
-    const mostrarLimite = computed<boolean>(
-        () => limiteStock.value || (limiteCarrito.value && !recienAgregado.value)
+    const showLimitFeedback = computed<boolean>(
+        () => stockLimitReached.value || (isCartLimitReached.value && !recentlyAdded.value)
     );
 
-    const botonDeshabilitado = computed<boolean>(
-        () => agotado.value || (limiteCarrito.value && !recienAgregado.value)
+    const isButtonDisabled = computed<boolean>(
+        () => isOutOfStock.value || (isCartLimitReached.value && !recentlyAdded.value)
     );
 
-    const precioFormateado = computed<string>(
-        () => getProductPriceSummary(getProducto(), options.priceFallback).formatted
+    const formattedPrice = computed<string>(
+        () => getProductPriceSummary(getProduct(), options.priceFallback).formatted
     );
 
-    const clasesBoton = computed<string>(() =>
+    const buttonClasses = computed<string>(() =>
         obtenerClasesBotonPedido(
-            agotado.value,
-            recienAgregado.value,
+            isOutOfStock.value,
+            recentlyAdded.value,
             'hard-sm',
-            mostrarLimite.value
+            showLimitFeedback.value
         )
     );
 
     const ctaMeta = computed<ProductCardCtaMeta>(() => {
-        if (agotado.value) return CTA_META_BY_STATE.agotado;
-        if (tieneVariantes.value) return CTA_META_BY_STATE.variantes;
-        if (mostrarLimite.value) return CTA_META_BY_STATE.limite;
-        if (recienAgregado.value) return CTA_META_BY_STATE.agregado;
-        return CTA_META_BY_STATE.disponible;
+        if (isOutOfStock.value) return CTA_META_BY_STATE.out_of_stock;
+        if (hasVariants.value) return CTA_META_BY_STATE.variants;
+        if (showLimitFeedback.value) return CTA_META_BY_STATE.limit;
+        if (recentlyAdded.value) return CTA_META_BY_STATE.added;
+        return CTA_META_BY_STATE.available;
     });
 
-    const estadoAnuncio = computed<string>(() => {
-        const producto = getProducto();
-        if (mostrarLimite.value) {
-            return options.formatLimitAnnouncement(producto);
+    const announcementText = computed<string>(() => {
+        const product = getProduct();
+        if (showLimitFeedback.value) {
+            return options.formatLimitAnnouncement(product);
         }
-        if (recienAgregado.value) {
-            return options.formatAddedAnnouncement(producto);
+        if (recentlyAdded.value) {
+            return options.formatAddedAnnouncement(product);
         }
         return '';
     });
 
-    const marcarErrorImagen = (): void => {
-        errorImagen.value = true;
+    const markImageError = (): void => {
+        hasImageError.value = true;
     };
 
-    const manejarAgregar = (ev: MouseEvent): void => {
-        if (agotado.value) return;
+    const handleAdd = (event: MouseEvent): void => {
+        if (isOutOfStock.value) return;
 
-        const producto = getProducto();
-        if (tieneVariantes.value) {
-            openQuickSelect(producto, ev.currentTarget as HTMLElement | null);
+        const product = getProduct();
+        if (hasVariants.value) {
+            openQuickSelect(product, event.currentTarget as HTMLElement | null);
             return;
         }
 
-        const exito = addItem(producto, 1);
-        if (exito) {
-            options.onAdded?.(producto);
-            triggerAdded(1200);
+        const added = addItem(product, 1);
+        if (added) {
+            options.onAdded?.(product);
+            triggerAdded(ADDED_FEEDBACK_MS);
         } else {
-            triggerStockLimit(2000);
+            triggerStockLimit(STOCK_LIMIT_FEEDBACK_MS);
         }
     };
 
     return {
-        imagenUrl,
-        detalleHref,
-        opcionesActivas,
-        stockTotal,
-        agotado,
-        botonDeshabilitado,
-        precioFormateado,
-        clasesBoton,
+        imageUrl,
+        detailHref,
+        activeOptionsCount,
+        totalStock,
+        isOutOfStock,
+        isButtonDisabled,
+        formattedPrice,
+        buttonClasses,
         ctaMeta,
-        estadoAnuncio,
-        marcarErrorImagen,
-        manejarAgregar,
+        announcementText,
+        markImageError,
+        handleAdd,
     };
 }

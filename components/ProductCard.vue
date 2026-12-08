@@ -27,18 +27,18 @@ const emit = defineEmits<{
 }>();
 
 const {
-    imagenUrl,
-    detalleHref,
-    opcionesActivas: cantidadOpcionesActivas,
-    stockTotal,
-    agotado,
-    botonDeshabilitado,
-    precioFormateado,
-    clasesBoton: clasesBotonAgregar,
+    imageUrl,
+    detailHref,
+    activeOptionsCount,
+    totalStock,
+    isOutOfStock,
+    isButtonDisabled,
+    formattedPrice,
+    buttonClasses,
     ctaMeta,
-    estadoAnuncio,
-    marcarErrorImagen,
-    manejarAgregar,
+    announcementText,
+    markImageError,
+    handleAdd,
 } = useProductCardState(() => producto, {
     priceFallback: 'Cotizar',
     formatAddedAnnouncement: (item) => `${item.nombre} agregado a tu carrito`,
@@ -55,18 +55,18 @@ const {
         <!-- Marco 1:1 de imagen con badges flotantes -->
         <div class="aspect-square bg-zinc-50 dark:bg-slate-900/60 relative overflow-hidden border-b border-zinc-100 dark:border-slate-700/60">
             <NuxtLink
-                :to="detalleHref"
+                :to="detailHref"
                 class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 :aria-label="`Ver detalles de ${producto.nombre}`"
             >
                 <ProtectedImage
-                    v-if="imagenUrl"
-                    :src="imagenUrl"
+                    v-if="imageUrl"
+                    :src="imageUrl"
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
                     img-class="w-full h-full object-cover duration-300 group-hover:scale-105"
-                    @error="marcarErrorImagen"
+                    @error="markImageError"
                 />
                 <div
                     v-else
@@ -82,11 +82,11 @@ const {
 
             <!-- Badge de Stock flotante superior izquierdo (solo agotado total para bajo ruido) -->
             <div
-                v-if="agotado"
+                v-if="isOutOfStock"
                 class="absolute top-2 sm:top-2.5 left-2 sm:left-2.5 z-10 max-w-[calc(100%-1rem)]"
             >
                 <StockIndicator
-                    :stock="stockTotal"
+                    :stock="totalStock"
                     :umbral-stock-bajo="umbralStockBajo"
                 />
             </div>
@@ -114,7 +114,7 @@ const {
 
                 <h3 class="font-display font-bold text-sm sm:text-base text-brand-texto group-hover:text-brand-primario transition-colors line-clamp-2">
                     <NuxtLink
-                        :to="detalleHref"
+                        :to="detailHref"
                         class="focus-visible:outline-none focus-visible:underline"
                     >
                         {{ producto.nombre }}
@@ -122,12 +122,12 @@ const {
                 </h3>
 
                 <span
-                    v-if="cantidadOpcionesActivas > 1"
+                    v-if="activeOptionsCount > 1"
                     class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-zinc-500 dark:text-slate-400"
                     data-testid="product-options-count"
                 >
                     <Layers class="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{{ cantidadOpcionesActivas }} opciones</span>
+                    <span>{{ activeOptionsCount }} opciones</span>
                 </span>
 
                 <p
@@ -145,20 +145,20 @@ const {
                         class="font-mono font-bold text-sm sm:text-base text-brand-texto"
                         data-testid="product-price"
                     >
-                        {{ precioFormateado }}
+                        {{ formattedPrice }}
                     </span>
                 </div>
 
                 <button
                     type="button"
-                    :disabled="botonDeshabilitado"
-                    :aria-disabled="botonDeshabilitado"
+                    :disabled="isButtonDisabled"
+                    :aria-disabled="isButtonDisabled"
                     :class="[
                         'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
-                        clasesBotonAgregar,
+                        buttonClasses,
                     ]"
                     data-testid="add-to-order-button"
-                    @click="manejarAgregar($event)"
+                    @click="handleAdd($event)"
                 >
                     <component
                         :is="ctaMeta.icon"
@@ -169,8 +169,8 @@ const {
                     <span>{{ ctaMeta.fullLabel }}</span>
                 </button>
 
-                <output v-if="estadoAnuncio" class="sr-only" aria-live="polite">
-                    {{ estadoAnuncio }}
+                <output v-if="announcementText" class="sr-only" aria-live="polite">
+                    {{ announcementText }}
                 </output>
             </div>
         </div>
