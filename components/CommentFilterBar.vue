@@ -5,7 +5,6 @@
   @satisfies RF-07, RF-15, RNF-05
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
 import { MessageCircle, Star } from 'lucide-vue-next';
 import {
     COMMENT_STAR_LEVELS,
@@ -19,19 +18,14 @@ const {
     totalCount,
     counts,
     testIdPrefix = 'filter-star',
-    singleRow = false,
 } = defineProps<{
     totalCount: number;
     counts: CommentRatingCounts;
     testIdPrefix?: string;
-    singleRow?: boolean;
 }>();
 
-const pillClasses = computed<string>(() =>
-    singleRow
-        ? 'min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 sm:px-2.5 py-2 sm:py-1 rounded-full font-sans text-xs font-bold transition-colors cursor-pointer touch-manipulation shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario'
-        : 'min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full font-sans text-xs font-bold transition-colors cursor-pointer touch-manipulation shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario'
-);
+const PILL_BASE_CLASSES =
+    'min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 py-2 sm:py-1 rounded-full font-sans text-xs font-bold transition-colors cursor-pointer touch-manipulation shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario';
 
 const getPillStateClasses = (active: boolean): string =>
     active
@@ -46,14 +40,11 @@ const getPillStateClasses = (active: boolean): string =>
     >
         <legend class="sr-only">Filtrar comentarios por calificación</legend>
 
-        <div
-            class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-            :class="singleRow ? '' : 'sm:flex-wrap sm:overflow-visible'"
-        >
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 sm:flex-wrap sm:overflow-visible">
             <button
                 type="button"
                 :aria-pressed="model === null"
-                :class="[pillClasses, getPillStateClasses(model === null)]"
+                :class="[PILL_BASE_CLASSES, getPillStateClasses(model === null)]"
                 :data-testid="`${testIdPrefix}-all`"
                 @click="model = null"
             >
@@ -65,7 +56,7 @@ const getPillStateClasses = (active: boolean): string =>
                 :key="star"
                 type="button"
                 :aria-pressed="model === star"
-                :class="[pillClasses, getPillStateClasses(model === star)]"
+                :class="[PILL_BASE_CLASSES, getPillStateClasses(model === star)]"
                 :data-testid="`${testIdPrefix}-${star}`"
                 @click="model = star"
             >
@@ -81,7 +72,7 @@ const getPillStateClasses = (active: boolean): string =>
                 v-if="counts.unrated > 0"
                 type="button"
                 :aria-pressed="model === 'unrated'"
-                :class="[pillClasses, getPillStateClasses(model === 'unrated')]"
+                :class="[PILL_BASE_CLASSES, getPillStateClasses(model === 'unrated')]"
                 :data-testid="`${testIdPrefix}-unrated`"
                 @click="model = 'unrated'"
             >

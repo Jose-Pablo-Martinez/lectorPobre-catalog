@@ -82,6 +82,14 @@ const ratingsSummarySubtitle = computed<string>(() => {
     return `${ratingSummary.value.totalRatings} ${ratingsWord}`;
 });
 
+const filteredStatusText = computed<string>(() => {
+    if (selectedFilter.value !== null) {
+        return `Mostrando ${filteredComments.value.length} de ${comments.length}`;
+    }
+    const unit = comments.length === 1 ? 'comentario' : 'comentarios';
+    return `${comments.length} ${unit}`;
+});
+
 const closeModal = (): void => {
     isOpen.value = false;
 };
@@ -213,22 +221,23 @@ onBeforeUnmount(() => {
                     </div>
                 </header>
 
-                <!-- Controles compactos en una fila táctil para dejar el protagonismo a los comentarios -->
-                <div class="px-4 sm:px-5 py-2.5 border-b border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900 shrink-0">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <CommentFilterBar
-                                v-model="selectedFilter"
-                                :total-count="comments.length"
-                                :counts="ratingCounts"
-                                :single-row="true"
-                                test-id-prefix="modal-filter-star"
-                            />
-                        </div>
+                <!-- Controles compactos: filtros a ancho completo sin recortes y fila inferior con conteo/ordenamiento -->
+                <div class="px-4 sm:px-5 py-2.5 space-y-2 border-b border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900 shrink-0">
+                    <CommentFilterBar
+                        v-model="selectedFilter"
+                        :total-count="comments.length"
+                        :counts="ratingCounts"
+                        test-id-prefix="modal-filter-star"
+                    />
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-xs text-zinc-500 dark:text-slate-400">
+                            {{ filteredStatusText }}
+                        </span>
 
                         <div
                             v-if="comments.length > 1"
-                            class="flex items-center justify-between sm:justify-end gap-2 shrink-0"
+                            class="flex items-center gap-2 shrink-0"
                         >
                             <span class="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300">
                                 <ArrowUpDown
