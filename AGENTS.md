@@ -59,7 +59,7 @@ Este archivo define las reglas operativas obligatorias para cualquier agente IA 
   - Usa Vue 3.5 nativo (*Reactive Props Destructure* directo en `defineProps` sin variable intermedia, `defineModel`, `useTemplateRef`, `useId`, `shallowRef`/`markRaw`) y limpia timers/listeners en `onBeforeUnmount`.
   - `<script setup lang="ts">` solo para presentación y eventos; lógica/estado en `composables/`, SSR-safe (`import.meta.client` y `useState`), respetando sin romper las claves históricas en `types/sanity.ts`.
   - **Prohibido `v-html`**; usar `useSeoMeta` en páginas de producto y `ProtectedImage.vue` (`/api/media`) para imágenes de catálogo.
-  - **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals:** diseña primero para `360×800 px` y escala progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `2.4.11` (barras sticky sin tapar el foco), `aria-live`, focus trap y `env(safe-area-inset-*)` en drawers/sheets, `LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`, contraste `>= 4.5:1`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`).
+  - **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals:** diseña primero para `360×800 px` y escala progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `2.4.11` (barras sticky sin tapar el foco), `aria-live`, focus trap y `env(safe-area-inset-*)` en drawers/sheets, `LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`, contraste `>= 4.5:1`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`) (aplicar obligatoriamente la skill `ui-ux-quality` en `.agents/skills/ui-ux-quality/SKILL.md` en cualquier cambio de UI).
 
 ---
 

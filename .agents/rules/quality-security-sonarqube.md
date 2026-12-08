@@ -58,6 +58,8 @@ Aplica estas reglas en cualquier creación, edición o refactorización de códi
   - En cualquier exportación CSV futura, neutraliza fórmulas prefijando `'` ante `=`, `+`, `-`, `@`, `\t`, `\r` (anti-*CSV Formula Injection*).
 
 ## 4. UI/UX Moderna (Mobile-First + WCAG 2.2 AA + Core Web Vitals)
+> **Skill obligatoria de UI/UX:** Antes de diseñar, crear, modificar o auditar cualquier componente Vue, página, modal, drawer o estilo Tailwind/CSS, carga y aplica la guía detallada en `.agents/skills/ui-ux-quality/SKILL.md` (skill `ui-ux-quality`).
+
 - **Tres pilares:** poco ruido visual, consistencia y usabilidad real.
 - **Filosofía Mobile-First:** diseña y maqueta primero para `360×800 px` (flujo vertical limpio, textos breves escaneables, controles en zona del pulgar con separación suficiente, sin saturar tarjetas de catálogo con exceso de metadatos o botones) y escala progresivamente con `sm:`, `md:`, `lg:`.
 - **WCAG 2.2 AA (actualizado):**
