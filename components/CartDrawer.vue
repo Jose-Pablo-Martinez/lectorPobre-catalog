@@ -19,7 +19,7 @@ import {
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
-import { useCart } from '~/composables/useCart';
+import { useCart, type CartItem } from '~/composables/useCart';
 import { useSanityImage } from '~/composables/useSanityImage';
 import {
     construirUrlWhatsAppCarrito,
@@ -56,10 +56,22 @@ const urlWhatsAppPedido = computed<string>(() =>
             nombre: item.nombre,
             cantidad: item.cantidad,
             precio: item.precio,
+            varianteLabel: item.variantLabel,
+            sku: item.variantSku,
         })),
         totalAmount.value
     )
 );
+
+const obtenerHrefItem = (item: CartItem): string => {
+    const base = `/product/${item.slug}`;
+    return item.variantKey
+        ? `${base}?variante=${encodeURIComponent(item.variantKey)}`
+        : base;
+};
+
+const obtenerNombreAccesibleItem = (item: CartItem): string =>
+    item.variantLabel ? `${item.nombre} (${item.variantLabel})` : item.nombre;
 
 const manejarKeydown = (ev: KeyboardEvent): void => {
     if (ev.key === 'Escape' && isOpen.value) {
@@ -155,7 +167,7 @@ onBeforeUnmount(() => {
                 <ul v-else class="space-y-3" aria-label="Productos en carrito de compras">
                     <li
                         v-for="item in items"
-                        :key="item.id"
+                        :key="item.cartLineId"
                         class="flex gap-3 p-3.5 bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm transition-colors"
                         data-testid="cart-item"
                     >
@@ -164,7 +176,7 @@ onBeforeUnmount(() => {
                             <ProtectedImage
                                 v-if="obtenerMiniatura(item.imagenPrincipal)"
                                 :src="obtenerMiniatura(item.imagenPrincipal) ?? ''"
-                                :alt="item.nombre"
+                                :alt="obtenerNombreAccesibleItem(item)"
                                 :width="64"
                                 :height="64"
                             />
@@ -178,25 +190,32 @@ onBeforeUnmount(() => {
                         <!-- Información y controles de cantidad -->
                         <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
                             <div class="flex items-start justify-between gap-2">
-                                <div>
+                                <div class="min-w-0">
                                     <span class="block text-[11px] uppercase tracking-wider font-semibold text-brand-secundario dark:text-sky-300">
                                         {{ item.categoria }}
                                     </span>
                                     <a
-                                        :href="`/product/${item.slug}`"
+                                        :href="obtenerHrefItem(item)"
                                         class="font-display font-bold text-sm text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
                                         @click="closeCart"
                                     >
                                         {{ item.nombre }}
                                     </a>
+                                    <span
+                                        v-if="item.variantLabel"
+                                        class="inline-block mt-0.5 font-mono text-[11px] font-semibold text-zinc-600 dark:text-slate-300"
+                                        data-testid="cart-item-variant"
+                                    >
+                                        {{ item.variantLabel }}
+                                    </span>
                                 </div>
 
                                 <button
                                     type="button"
                                     class="p-1 text-zinc-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario/40 rounded cursor-pointer"
-                                    :aria-label="`Quitar ${item.nombre} de la lista`"
+                                    :aria-label="`Quitar ${obtenerNombreAccesibleItem(item)} de la lista`"
                                     data-testid="remove-cart-item"
-                                    @click="removeItem(item.id)"
+                                    @click="removeItem(item.cartLineId)"
                                 >
                                     <Trash2 class="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -208,9 +227,9 @@ onBeforeUnmount(() => {
                                     <button
                                         type="button"
                                         class="px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 transition-colors focus-visible:outline-none cursor-pointer"
-                                        :aria-label="`Disminuir cantidad de ${item.nombre}`"
+                                        :aria-label="`Disminuir cantidad de ${obtenerNombreAccesibleItem(item)}`"
                                         data-testid="decrease-qty"
-                                        @click="updateQuantity(item.id, item.cantidad - 1)"
+                                        @click="updateQuantity(item.cartLineId, item.cantidad - 1)"
                                     >
                                         <Minus class="w-3.5 h-3.5" aria-hidden="true" />
                                     </button>
@@ -224,9 +243,9 @@ onBeforeUnmount(() => {
                                         type="button"
                                         :disabled="item.cantidad >= item.stockMax"
                                         class="px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline-none cursor-pointer"
-                                        :aria-label="`Aumentar cantidad de ${item.nombre}`"
+                                        :aria-label="`Aumentar cantidad de ${obtenerNombreAccesibleItem(item)}`"
                                         data-testid="increase-qty"
-                                        @click="updateQuantity(item.id, item.cantidad + 1)"
+                                        @click="updateQuantity(item.cartLineId, item.cantidad + 1)"
                                     >
                                         <Plus class="w-3.5 h-3.5" aria-hidden="true" />
                                     </button>
