@@ -265,24 +265,30 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
             },
         });
 
-        // Inicialmente muestra máximo 4 comentarios y botón de toggle
+        // Inicialmente muestra máximo 4 comentarios y botón para abrir modal completo
         expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(4);
         expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(true);
 
-        // Expandir todos los comentarios
+        // Abrir el modal completo de comentarios muestra todos (5) y permite cerrarlo
         await wrapper.find('[data-testid="toggle-comments-button"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(5);
+        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        expect(wrapper.findAll('[data-testid="modal-comment-item"]')).toHaveLength(5);
+        await wrapper.find('[data-testid="comments-modal-close"]').trigger('click');
+        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(false);
 
-        // Filtrar por 4 estrellas (solo hay 1)
+        // Filtrar por 4 estrellas (solo hay 1): no debe mostrar el botón "Ver todos los comentarios" (<= 4)
         await wrapper.find('[data-testid="filter-star-4"]').trigger('click');
         expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(1);
+        expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(false);
 
-        // Resetear a todos
+        // Resetear a todos (5 activos > 4): vuelve a mostrar el botón y vista previa máxima de 4 inline
         await wrapper.find('[data-testid="filter-star-all"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(5);
+        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(4);
+        expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(true);
 
-        // Ordenar por antiguos
-        await wrapper.find('[data-testid="comment-sort-select"]').setValue('antiguos');
+        // Ordenar por antiguos mediante BaseSelect
+        await wrapper.find('[data-testid="comment-sort-trigger"]').trigger('click');
+        await wrapper.find('[data-testid="comment-sort-option-antiguos"]').trigger('click');
         expect(wrapper.findAll('[data-testid="comment-item"]')[0]?.text()).toContain(
             'Primer comentario aprobado.'
         );

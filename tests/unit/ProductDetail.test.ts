@@ -541,5 +541,61 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                 footerEl.remove();
             }
         });
+
+        it('resuelve deterministamente la primera variante con stock cuando el producto llega tras setup (SSR/hidratación consistente)', async () => {
+            const { ref } = await import('vue');
+            const asyncDataRef = ref<{
+                producto: Producto | null;
+                comentarios: never[];
+                config: { numeroWhatsApp: string; umbralStockBajo: number } | null;
+                catalogo: Producto[];
+            } | null>(null);
+
+            vi.stubGlobal('useRoute', () => ({
+                params: { slug: 'sticker-psycho' },
+                query: {},
+            }));
+            vi.stubGlobal('useSanity', () => ({
+                fetch: vi.fn().mockResolvedValue(null),
+            }));
+            vi.stubGlobal('useAsyncData', () => ({
+                data: asyncDataRef,
+            }));
+
+            try {
+                // Durante el setup inicial data es null -> selectedVariantKey queda vacío ('')
+                const wrapper = mount(ProductDetailPage, {
+                    attachTo: document.body,
+                });
+
+                // Simulamos resolución posterior (como ocurre en SSR de Nuxt)
+                asyncDataRef.value = {
+                    producto: {
+                        ...DETALLE_VARIANTES,
+                        calificacionPromedio: 4.5,
+                        ratingCount: 6,
+                        rating5Count: 4,
+                        rating4Count: 2,
+                    },
+                    comentarios: [],
+                    config: {
+                        numeroWhatsApp: '5219991234567',
+                        umbralStockBajo: 5,
+                    },
+                    catalogo: [DETALLE_VARIANTES],
+                };
+                await flushPromises();
+
+                // Debe seleccionar Chico · Holográfico (primera con stock > 0), NO Chico · Normal (stock 0)
+                expect(wrapper.find('[data-testid="detail-selected-variant"]').text()).toBe(
+                    'Chico · Holográfico'
+                );
+                expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$15.00 MXN');
+
+                wrapper.unmount();
+            } finally {
+                vi.unstubAllGlobals();
+            }
+        });
     });
 });
