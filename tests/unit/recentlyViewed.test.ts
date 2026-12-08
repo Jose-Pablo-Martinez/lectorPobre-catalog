@@ -124,4 +124,55 @@ describe('UT-VUE-18 a UT-VUE-21: SimilarProducts y RecentlyViewed', () => {
         expect(globalThis.localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY)).toBeNull();
         clearHistory();
     });
+
+    it('SimilarProducts desprioriza agotados usando stock agregado de variantes', () => {
+        const base = CATALOGO_TEST[0]!;
+        const catalogoVariantes: Producto[] = [
+            { ...base, _id: 'p-actual', nombre: 'Actual' },
+            {
+                ...base,
+                _id: 'p-var-agotado',
+                nombre: 'Variante Agotada',
+                stock: 0,
+                variantes: [
+                    { _key: 'v1', sku: 'SKU-1', nombre: 'Única', precio: 20, stock: 0, activo: true },
+                ],
+            },
+            {
+                ...base,
+                _id: 'p-var-disponible',
+                nombre: 'Variante Disponible',
+                stock: 0,
+                variantes: [
+                    { _key: 'v2', sku: 'SKU-2', nombre: 'Única', precio: 25, stock: 4, activo: true },
+                ],
+            },
+        ];
+
+        const wrapper = mount(SimilarProducts, {
+            props: {
+                productoActualId: 'p-actual',
+                catalogoProductos: catalogoVariantes,
+                recommendationsData: {
+                    schemaVersion: 1,
+                    algorithm: 'tfidf-cosine',
+                    generatedAt: '2026-10-21T00:00:00Z',
+                    items: {
+                        'p-actual': {
+                            clusterId: null,
+                            similar: [
+                                { id: 'p-var-agotado', score: 0.95 },
+                                { id: 'p-var-disponible', score: 0.8 },
+                            ],
+                        },
+                    },
+                },
+            },
+        });
+
+        const cards = wrapper.findAll('[data-testid="product-card"]');
+        expect(cards).toHaveLength(2);
+        expect(cards[0]?.text()).toContain('Variante Disponible');
+        expect(cards[1]?.text()).toContain('Variante Agotada');
+    });
 });
