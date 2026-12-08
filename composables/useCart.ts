@@ -50,6 +50,7 @@ export interface CartItem {
 const cartItems = ref<CartItem[]>([]);
 const cartDrawerOpen = ref(false);
 let hydrated = false;
+let pendingCatalog: Producto[] | null = null;
 
 /**
  * Construye el identificador único de línea de carrito para un producto simple o variante.
@@ -172,7 +173,19 @@ function readCartStorage(): CartItem[] {
     try {
         const parsed = JSON.parse(raw) as unknown;
         if (!Array.isArray(parsed)) return [];
-        return parsed.map(normalizeLegacyCartEntry).filter(isValidCartItem);
+        let migrated = false;
+        const normalized = parsed.map((entry) => {
+            const next = normalizeLegacyCartEntry(entry);
+            if (next !== entry) {
+                migrated = true;
+            }
+            return next;
+        });
+        const validItems = normalized.filter(isValidCartItem);
+        if (migrated) {
+            writeCartStorage(validItems);
+        }
+        return validItems;
     } catch {
         return [];
     }
@@ -340,6 +353,13 @@ export function useCart() {
         if (globalThis.window !== undefined) {
             cartItems.value = readCartStorage();
             hydrated = true;
+            if (pendingCatalog) {
+                const catalogToReconcile = pendingCatalog;
+                pendingCatalog = null;
+                if (cartItems.value.length > 0) {
+                    reconcileWithCatalog(catalogToReconcile);
+                }
+            }
         }
     };
 
@@ -399,7 +419,14 @@ export function useCart() {
      * catálogo y descarta productos o variantes eliminadas, inactivas o agotadas.
      */
     const reconcileWithCatalog = (catalogo: Producto[]): void => {
-        if (!Array.isArray(catalogo) || catalogo.length === 0 || cartItems.value.length === 0) {
+        if (!Array.isArray(catalogo) || catalogo.length === 0) {
+            return;
+        }
+        if (globalThis.window !== undefined && !hydrated) {
+            pendingCatalog = catalogo;
+            return;
+        }
+        if (cartItems.value.length === 0) {
             return;
         }
 
@@ -458,6 +485,7 @@ export function useCart() {
     };
 
     const clearCart = (): void => {
+        pendingCatalog = null;
         cartItems.value = [];
         writeCartStorage([]);
     };

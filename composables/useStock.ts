@@ -92,6 +92,7 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
     const cargando = ref(false);
     const error = ref<string | null>(null);
     const umbral = options.umbralStockBajo ?? 5;
+    let requestSeq = 0;
 
     const defaultFetcher = (id: string): Promise<LiveStockPayload | null> => {
         const sanity = useSanity();
@@ -118,12 +119,17 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
             return stock.value;
         }
 
+        const seq = ++requestSeq;
         cargando.value = true;
         error.value = null;
 
         try {
             const runFetch = options.fetcher ?? defaultFetcher;
             const resultado = await runFetch(targetId);
+
+            if (seq !== requestSeq) {
+                return stock.value;
+            }
 
             if (
                 Array.isArray(resultado?.variantes) &&
@@ -141,10 +147,14 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
             }
             return stock.value;
         } catch {
-            error.value = 'No se pudo verificar el stock en tiempo real.';
+            if (seq === requestSeq) {
+                error.value = 'No se pudo verificar el stock en tiempo real.';
+            }
             return stock.value;
         } finally {
-            cargando.value = false;
+            if (seq === requestSeq) {
+                cargando.value = false;
+            }
         }
     };
 
