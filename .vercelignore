@@ -5,3 +5,9 @@ api/auth
 AGENTS.md
 .agents
 
+# Excluir respaldos locales de datasets de Sanity
+backups
+sanity/backups
+*.tar
+*.tar.*
+
