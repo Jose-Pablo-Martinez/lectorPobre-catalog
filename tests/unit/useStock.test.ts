@@ -120,4 +120,33 @@ describe('UT-VAR-04: useStock con soporte de variantes en vivo', () => {
         expect(mountedStock!.stock.value).toBe(9);
         expect(mountedStock!.pocasUnidades.value).toBe(false);
     });
+
+    it('evita condición de carrera cuando una consulta previa tarda más que una consulta más reciente', async () => {
+        let resolveSlow!: (val: { stock: number }) => void;
+        const slowPromise = new Promise<{ stock: number }>((resolve) => {
+            resolveSlow = resolve;
+        });
+
+        const raceFetcher = vi
+            .fn()
+            .mockImplementationOnce(() => slowPromise)
+            .mockResolvedValueOnce({
+                stock: 0,
+                variantes: [{ _key: 'v-b', sku: 'SKU-B', stock: 3, activo: true }],
+            });
+
+        const state = useStock('prod-A', { autoFetch: false, fetcher: raceFetcher });
+        const firstCall = state.consultarStock('prod-A');
+        const secondCall = state.consultarStock('prod-B');
+
+        await secondCall;
+        expect(state.stock.value).toBe(3);
+        expect(state.getStockForVariant('v-b')).toBe(3);
+
+        // Respuesta tardía de prod-A no debe sobrescribir los datos de prod-B
+        resolveSlow({ stock: 99 });
+        await firstCall;
+        expect(state.stock.value).toBe(3);
+        expect(state.getStockForVariant('v-b')).toBe(3);
+    });
 });

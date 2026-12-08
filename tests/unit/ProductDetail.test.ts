@@ -5,9 +5,10 @@
  * @satisfies UT-VUE-06, UT-VUE-07, RF-02, RF-03, RF-17
  */
 
-import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCart } from '~/composables/useCart';
+import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import {
     construirUrlWhatsApp,
     construirUrlWhatsAppCarrito,
@@ -15,7 +16,7 @@ import {
     verificarIntegridadNumeroWhatsApp,
 } from '~/composables/useWhatsApp';
 import ProductDetailPage from '~/pages/product/[slug].vue';
-import type { Producto } from '~/types/sanity';
+import type { Producto, SanityImage } from '~/types/sanity';
 
 const DETALLE_PRODUCTO: Producto = {
     _id: 'prod-det-1',
@@ -40,8 +41,11 @@ const DETALLE_PRODUCTO: Producto = {
 
 describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () => {
     beforeEach(() => {
-        const { clearCart } = useCart();
+        const { clearCart, closeCart } = useCart();
+        const { closeQuickSelect } = useVariantQuickSelect();
         clearCart();
+        closeCart();
+        closeQuickSelect({ restoreFocus: false });
     });
 
     it('UT-VUE-06: renderiza correctamente los datos del producto en pages/product/[slug].vue', () => {
@@ -286,5 +290,180 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
         expect(subBadges[0]?.attributes('href')).toBe('/?cat=pins&sub=esmaltados');
         expect(subBadges[1]?.text()).toBe('Edición Limitada');
         expect(subBadges[1]?.attributes('href')).toBe('/?cat=pins&sub=edicion-limitada');
+    });
+
+    describe('IT-VAR-02: Ficha de producto con variantes, jerarquía Mobile-First y barra sticky', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        const IMG_PADRE: SanityImage = {
+            _type: 'image',
+            asset: { _type: 'reference', _ref: 'image-padre-800x800-png' },
+        };
+        const IMG_EXTRA: SanityImage = {
+            _type: 'image',
+            asset: { _type: 'reference', _ref: 'image-extra-800x800-png' },
+        };
+        const IMG_HOLO: SanityImage = {
+            _type: 'image',
+            asset: { _type: 'reference', _ref: 'image-holo-800x800-png' },
+        };
+
+        const DETALLE_VARIANTES: Producto = {
+            ...DETALLE_PRODUCTO,
+            _id: 'prod-det-var',
+            nombre: 'Sticker de Psycho Clown',
+            slug: { _type: 'slug', current: 'sticker-de-psycho-clown' },
+            imagenPrincipal: IMG_PADRE,
+            imagenes: [IMG_EXTRA],
+            stock: 0,
+            precio: undefined,
+            palabrasClave: ['tag1', 'tag2', 'tag3', 'tag4', 'tag5', 'tag6', 'tag7', 'tag8'],
+            variantes: [
+                {
+                    _key: 'chico-normal',
+                    sku: 'STK-PSY-CN',
+                    nombre: 'Chico · Normal',
+                    precio: 10,
+                    stock: 0,
+                    activo: true,
+                    atributos: [
+                        { nombre: 'Tamaño', valor: 'Chico' },
+                        { nombre: 'Acabado', valor: 'Normal' },
+                    ],
+                },
+                {
+                    _key: 'chico-holo',
+                    sku: 'STK-PSY-CH',
+                    nombre: 'Chico · Holográfico',
+                    precio: 15,
+                    stock: 4,
+                    activo: true,
+                    atributos: [
+                        { nombre: 'Tamaño', valor: 'Chico' },
+                        { nombre: 'Acabado', valor: 'Holográfico' },
+                    ],
+                },
+                {
+                    _key: 'grande-holo',
+                    sku: 'STK-PSY-GH',
+                    nombre: 'Grande · Holográfico',
+                    precio: 25,
+                    stock: 2,
+                    activo: true,
+                    imagen: IMG_HOLO,
+                    atributos: [
+                        { nombre: 'Tamaño', valor: 'Grande' },
+                        { nombre: 'Acabado', valor: 'Holográfico' },
+                    ],
+                },
+            ],
+        };
+
+        it('posiciona Buy Box antes de descripción/tags colapsables, sincroniza galería sin parpadeo y controla barra sticky con IntersectionObserver', async () => {
+            let ioCallback: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+            const disconnectSpy = vi.fn();
+            const observeSpy = vi.fn();
+
+            vi.stubGlobal(
+                'IntersectionObserver',
+                class {
+                    constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+                        ioCallback = cb;
+                    }
+                    observe = observeSpy;
+                    disconnect = disconnectSpy;
+                    unobserve = vi.fn();
+                }
+            );
+
+            const wrapper = mount(ProductDetailPage, {
+                props: {
+                    initialProducto: DETALLE_VARIANTES,
+                    initialConfig: {
+                        numeroWhatsApp: '5219991234567',
+                        umbralStockBajo: 5,
+                    },
+                    initialComentarios: [],
+                    initialCatalogo: [DETALLE_VARIANTES],
+                },
+            });
+
+            // Jerarquía DOM: variant-selector y detail-buy-box aparecen antes de detail-secondary-info
+            const html = wrapper.html();
+            const posSelector = html.indexOf('data-testid="variant-selector"');
+            const posBuyBox = html.indexOf('data-testid="detail-buy-box"');
+            const posSecondary = html.indexOf('data-testid="detail-secondary-info"');
+            expect(posSelector).toBeGreaterThan(-1);
+            expect(posBuyBox).toBeGreaterThan(posSelector);
+            expect(posSecondary).toBeGreaterThan(posBuyBox);
+
+            // Etiquetas colapsadas a 6 inicialmente con botón "+2 etiquetas más"
+            expect(wrapper.findAll('[data-testid="detail-tag-chip"]')).toHaveLength(6);
+            const tagsToggle = wrapper.find('[data-testid="detail-tags-toggle"]');
+            expect(tagsToggle.text()).toContain('+2 etiquetas más');
+            await tagsToggle.trigger('click');
+            expect(wrapper.findAll('[data-testid="detail-tag-chip"]')).toHaveLength(8);
+            expect(tagsToggle.text()).toContain('Ver menos');
+
+            // Preselecciona primera variante con stock (Chico · Holográfico = $15.00 MXN)
+            expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$15.00 MXN');
+            expect(wrapper.find('[data-testid="detail-selected-variant"]').text()).toBe(
+                'Chico · Holográfico'
+            );
+
+            // Usuario navega a la 2.ª imagen de galería (IMG_EXTRA)
+            const thumbs = wrapper.findAll('[data-testid="detail-thumbnails"] button');
+            expect(thumbs).toHaveLength(2);
+            await thumbs[1]!.trigger('click');
+            expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
+                'extra'
+            );
+
+            // Al seleccionar Chico · Normal (que hereda IMG_PADRE igual que Chico · Holográfico), NO reinicia la galería
+            await wrapper.find('[data-testid="variant-option-1-0"]').trigger('click');
+            expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$10.00 MXN');
+            expect(wrapper.find('[data-testid="stock-agotado"]').exists()).toBe(true);
+            expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
+                'extra'
+            );
+
+            // Al seleccionar Grande · Holográfico (foto propia IMG_HOLO), reinicia galería al índice 0 mostrando IMG_HOLO
+            await wrapper.find('[data-testid="variant-option-0-1"]').trigger('click');
+            await wrapper.find('[data-testid="variant-option-1-1"]').trigger('click');
+            await flushPromises();
+            expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$25.00 MXN');
+            expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
+                'holo'
+            );
+            expect(
+                decodeURIComponent(
+                    wrapper.find('[data-testid="whatsapp-button"]').attributes('href') ?? ''
+                )
+            ).toContain('Sticker de Psycho Clown (Grande · Holográfico)');
+
+            // IntersectionObserver: al salir Buy Box del viewport, aparece barra sticky móvil
+            expect(observeSpy).toHaveBeenCalledTimes(1);
+            expect(wrapper.find('[data-testid="mobile-sticky-cta"]').exists()).toBe(false);
+            ioCallback!([{ isIntersecting: false } as IntersectionObserverEntry]);
+            await flushPromises();
+            const stickyBar = wrapper.find('[data-testid="mobile-sticky-cta"]');
+            expect(stickyBar.exists()).toBe(true);
+            expect(stickyBar.text()).toContain('Grande · Holográfico');
+            expect(stickyBar.text()).toContain('$25.00 MXN');
+
+            // Agregar desde barra sticky añade la variante activa y abre el carrito (ocultando barra sticky)
+            await wrapper.find('[data-testid="mobile-sticky-add-button"]').trigger('click');
+            await flushPromises();
+            const { items, isOpen } = useCart();
+            expect(items.value[0]?.cartLineId).toBe('prod-det-var::grande-holo');
+            expect(isOpen.value).toBe(true);
+            expect(wrapper.find('[data-testid="mobile-sticky-cta"]').exists()).toBe(false);
+
+            // Desmontar limpia IntersectionObserver
+            wrapper.unmount();
+            expect(disconnectSpy).toHaveBeenCalledTimes(1);
+        });
     });
 });

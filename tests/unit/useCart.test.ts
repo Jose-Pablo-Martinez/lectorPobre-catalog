@@ -6,8 +6,9 @@
  * @satisfies UT-VAR-03, RF-14, RF-17, V-08
  */
 
+import { defineComponent, effectScope } from 'vue';
 import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CartDrawer from '~/components/CartDrawer.vue';
 import {
     buildCartLineId,
@@ -15,6 +16,7 @@ import {
     isValidCartItem,
     useCart,
 } from '~/composables/useCart';
+import { useCartFeedback } from '~/composables/useCartFeedback';
 import {
     construirUrlWhatsApp,
     construirUrlWhatsAppCarrito,
@@ -333,5 +335,72 @@ describe('UT-VAR-03: Carrito Multi-Variante, CartDrawer y WhatsApp', () => {
         expect(decodeURIComponent(urlCarrito)).toContain(
             '- 2x Sticker de Psycho Clown (Grande · Holográfico) — $50.00 MXN'
         );
+    });
+
+    it('persiste migración de carrito legado en localStorage y aplica reconciliación diferida al hidratar', async () => {
+        globalThis.localStorage.setItem(
+            CART_STORAGE_KEY,
+            JSON.stringify([
+                {
+                    id: 'prod-pin-simple',
+                    nombre: 'Pin Viejo',
+                    slug: 'pin-goku',
+                    categoria: 'Pins',
+                    precio: 1,
+                    cantidad: 2,
+                    stockMax: 5,
+                },
+            ])
+        );
+
+        // Simular lectura y migración desde localStorage
+        const { hydrateCart, items } = useCart();
+        hydrateCart();
+        expect(items.value[0]?.cartLineId).toBe('prod-pin-simple');
+
+        const persisted = JSON.parse(
+            globalThis.localStorage.getItem(CART_STORAGE_KEY) ?? '[]'
+        ) as Array<{ cartLineId?: string }>;
+        expect(persisted[0]?.cartLineId).toBe('prod-pin-simple');
+
+        // Verificar que useCart en componente ejecutando reconcileWithCatalog en setup mantiene consistencia
+        const Host = defineComponent({
+            setup() {
+                const cart = useCart();
+                cart.reconcileWithCatalog([PRODUCTO_SIMPLE]);
+                return () => null;
+            },
+        });
+        mount(Host);
+        expect(items.value[0]?.precio).toBe(65);
+    });
+
+    it('useCartFeedback alterna estados temporales y limpia timers pendientes al desmontar scope', () => {
+        vi.useFakeTimers();
+        const scope = effectScope();
+        let feedback!: ReturnType<typeof useCartFeedback>;
+
+        scope.run(() => {
+            feedback = useCartFeedback();
+        });
+
+        feedback.triggerAdded(1000);
+        expect(feedback.recentlyAdded.value).toBe(true);
+        expect(feedback.stockLimitReached.value).toBe(false);
+        vi.advanceTimersByTime(1000);
+        expect(feedback.recentlyAdded.value).toBe(false);
+
+        feedback.triggerStockLimit(1500);
+        expect(feedback.recentlyAdded.value).toBe(false);
+        expect(feedback.stockLimitReached.value).toBe(true);
+        vi.advanceTimersByTime(1500);
+        expect(feedback.stockLimitReached.value).toBe(false);
+
+        feedback.triggerStockLimit(1500);
+        scope.stop();
+        vi.advanceTimersByTime(2000);
+        // No debe mutar ni lanzar errores tras detener el scope
+        expect(feedback.stockLimitReached.value).toBe(true);
+        vi.useRealTimers();
     });
 });
