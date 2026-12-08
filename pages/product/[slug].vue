@@ -212,11 +212,13 @@ const selectedVariantKey = ref<string>(
 
 const varianteActiva = computed<ProductoVariante | null>(() => {
     if (!tieneVariantes.value) return null;
-    return (
-        variantesActivas.value.find((v) => v._key === selectedVariantKey.value) ??
-        variantesActivas.value[0] ??
-        null
-    );
+    if (selectedVariantKey.value) {
+        const matched = variantesActivas.value.find(
+            (v) => v._key === selectedVariantKey.value
+        );
+        if (matched) return matched;
+    }
+    return findBestInitialVariant(producto.value, initialVariantKey ?? null);
 });
 
 const stockActual = computed<number>(() => {
@@ -860,7 +862,7 @@ try {
                     <!-- 3. Selector táctil de variantes (solo si el producto tiene variantes) -->
                     <VariantSelector
                         v-if="tieneVariantes && (producto.variantes?.length ?? 0) > 0"
-                        :model-value="selectedVariantKey"
+                        :model-value="varianteActiva?._key ?? ''"
                         :variantes="producto.variantes ?? []"
                         :stock-por-variante="stockPorVariante"
                         @update:model-value="manejarSeleccionVariante"
@@ -1019,6 +1021,8 @@ try {
             <CommentForm
                 :producto-id="producto._id"
                 :comentarios="comentarios"
+                :calificacion-promedio="producto.calificacionPromedio"
+                :rating-count="producto.ratingCount"
                 @rating-updated="manejarRatingActualizado"
             />
 
