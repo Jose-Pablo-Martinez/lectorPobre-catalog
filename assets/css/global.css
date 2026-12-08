@@ -311,3 +311,121 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
   border-color: var(--border-subtle, #2d3542);
   background-color: var(--surface-card, #181e26);
 }
+
+/* WCAG 2.2 AA (2.4.11 Focus Not Obscured): evita que barras sticky oculten elementos enfocados */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-top: 6rem;
+  scroll-margin-bottom: 6.5rem;
+}
+
+@media (min-width: 1024px) {
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    scroll-margin-bottom: 2rem;
+  }
+}
+
+/* ==============================================================================
+   Transiciones suaves GPU-friendly para modales, bottom-sheets, drawer y barra sticky
+   (respetan el bloqueo global `@media (prefers-reduced-motion: reduce)` superior)
+   ============================================================================== */
+.lp-modal-enter-active,
+.lp-modal-leave-active {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-modal-enter-active .lp-overlay-backdrop,
+.lp-modal-leave-active .lp-overlay-backdrop {
+  transition: opacity 200ms ease;
+}
+.lp-modal-enter-from .lp-overlay-backdrop,
+.lp-modal-leave-to .lp-overlay-backdrop {
+  opacity: 0;
+}
+.lp-modal-enter-active .lp-modal-panel {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+.lp-modal-leave-active .lp-modal-panel {
+  transition: transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease-in;
+}
+.lp-modal-enter-from .lp-modal-panel,
+.lp-modal-leave-to .lp-modal-panel {
+  opacity: 0;
+  transform: translateY(100%);
+}
+@media (min-width: 768px) {
+  .lp-modal-enter-from .lp-modal-panel,
+  .lp-modal-leave-to .lp-modal-panel {
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+/* Drawer del carrito: slide-up en móvil, slide-in lateral en escritorio con relevo suave */
+.lp-drawer-enter-active,
+.lp-drawer-leave-active {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-drawer-enter-active .lp-overlay-backdrop {
+  transition: opacity 240ms ease 60ms;
+}
+.lp-drawer-leave-active .lp-overlay-backdrop {
+  transition: opacity 200ms ease;
+}
+.lp-drawer-enter-from .lp-overlay-backdrop,
+.lp-drawer-leave-to .lp-overlay-backdrop {
+  opacity: 0;
+}
+.lp-drawer-enter-active .lp-drawer-panel {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 70ms, opacity 220ms ease-out 70ms;
+}
+.lp-drawer-leave-active .lp-drawer-panel {
+  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-in;
+}
+.lp-drawer-enter-from .lp-drawer-panel,
+.lp-drawer-leave-to .lp-drawer-panel {
+  opacity: 0;
+  transform: translateY(100%);
+}
+@media (min-width: 768px) {
+  .lp-drawer-enter-from .lp-drawer-panel,
+  .lp-drawer-leave-to .lp-drawer-panel {
+    opacity: 0.96;
+    transform: translateX(100%);
+  }
+}
+
+/* Bottom Sheet móvil de filtros */
+.lp-sheet-enter-active,
+.lp-sheet-leave-active {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-sheet-enter-active .lp-overlay-backdrop,
+.lp-sheet-leave-active .lp-overlay-backdrop {
+  transition: opacity 220ms ease;
+}
+.lp-sheet-enter-from .lp-overlay-backdrop,
+.lp-sheet-leave-to .lp-overlay-backdrop {
+  opacity: 0;
+}
+.lp-sheet-enter-active .lp-sheet-panel {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+.lp-sheet-leave-active .lp-sheet-panel {
+  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-in;
+}
+.lp-sheet-enter-from .lp-sheet-panel,
+.lp-sheet-leave-to .lp-sheet-panel {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+/* Barra sticky inferior de PDP en móvil */
+.lp-sticky-bar-enter-active {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+}
+.lp-sticky-bar-leave-active {
+  transition: transform 160ms ease-in, opacity 140ms ease-in;
+}
+.lp-sticky-bar-enter-from,
+.lp-sticky-bar-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}

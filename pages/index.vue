@@ -18,6 +18,7 @@ import {
     ChevronRight,
     CircleAlert,
     Image as ImageIcon,
+    Layers,
     Search,
     ShoppingBag,
     SlidersHorizontal,
@@ -39,15 +40,22 @@ import {
     type CriterioOrdenCatalogo,
     type FiltroPrecioPreset,
 } from '~/composables/catalog/catalogFilters';
+import {
+    getActiveVariants,
+    getProductPriceSummary,
+    getProductTotalStock,
+    hasProductVariants,
+} from '~/composables/catalog/productVariants';
 import { useSmartStickyBar } from '~/composables/catalog/useSmartStickyBar';
 import type { Suggestion } from '~/composables/search/types';
 import { useAnalytics } from '~/composables/useAnalytics';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
+import { useCartFeedback } from '~/composables/useCartFeedback';
 import { useCatalog } from '~/composables/useCatalog';
 import { useRecentlyViewed } from '~/composables/useRecentlyViewed';
 import { useSanityImage } from '~/composables/useSanityImage';
 import { buildWebsiteJsonLd } from '~/composables/useStructuredData';
-import { formatearPrecioMXN } from '~/composables/useWhatsApp';
+import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 
 const {
     productos,
@@ -85,7 +93,14 @@ const {
 } = useCatalog();
 
 const { urlFor } = useSanityImage();
-const { addItem, reconcileWithCatalog } = useCart();
+const { addItem, getItemQuantity, reconcileWithCatalog } = useCart();
+const { openQuickSelect } = useVariantQuickSelect();
+const {
+    recentlyAdded: recienAgregadoDestacado,
+    stockLimitReached: limiteStockDestacado,
+    triggerAdded: triggerAddedDestacado,
+    triggerStockLimit: triggerStockLimitDestacado,
+} = useCartFeedback();
 const { hasHistory } = useRecentlyViewed();
 const { trackSearch } = useAnalytics();
 
@@ -121,8 +136,6 @@ const toolbarAnchorRef = ref<HTMLElement | null>(null);
 const toolbarRef = ref<InstanceType<typeof CatalogSearchToolbar> | null>(null);
 const resultsSectionRef = ref<HTMLElement | null>(null);
 const errorImagenDestacado = ref(false);
-const recienAgregadoDestacado = ref(false);
-const limiteStockDestacado = ref(false);
 const mostrarExplicacionRecomendado = ref(false);
 
 const inputPrecioMin = ref<string | number>('');
@@ -219,12 +232,40 @@ const detalleRecomendadoHref = computed<string>(() => {
     return `/product/${slug}`;
 });
 
-const precioRecomendadoFormateado = computed<string>(() =>
-    formatearPrecioMXN(productoRecomendado.value?.precio, 'Precio por cotizar')
+const recomendadoTieneVariantes = computed<boolean>(() =>
+    hasProductVariants(productoRecomendado.value)
+);
+
+const recomendadoOpcionesActivas = computed<number>(
+    () => getActiveVariants(productoRecomendado.value).length
+);
+
+const precioRecomendadoFormateado = computed<string>(
+    () =>
+        getProductPriceSummary(
+            productoRecomendado.value,
+            'Precio por cotizar'
+        ).formatted
 );
 
 const agotadoRecomendado = computed<boolean>(
-    () => (productoRecomendado.value?.stock ?? 0) <= 0
+    () => getProductTotalStock(productoRecomendado.value) <= 0
+);
+
+const limiteCarritoRecomendado = computed<boolean>(() => {
+    if (!productoRecomendado.value || agotadoRecomendado.value || recomendadoTieneVariantes.value) {
+        return false;
+    }
+    const stock = getProductTotalStock(productoRecomendado.value);
+    return stock - getItemQuantity(productoRecomendado.value._id) <= 0;
+});
+
+const mostrarLimiteRecomendado = computed<boolean>(
+    () => limiteStockDestacado.value || (limiteCarritoRecomendado.value && !recienAgregadoDestacado.value)
+);
+
+const botonRecomendadoDeshabilitado = computed<boolean>(
+    () => agotadoRecomendado.value || (limiteCarritoRecomendado.value && !recienAgregadoDestacado.value)
 );
 
 const clasesBotonRecomendado = computed<string>(() =>
@@ -232,25 +273,24 @@ const clasesBotonRecomendado = computed<string>(() =>
         agotadoRecomendado.value,
         recienAgregadoDestacado.value,
         'hard-sm',
-        limiteStockDestacado.value
+        mostrarLimiteRecomendado.value
     )
 );
 
-const manejarAgregarRecomendado = (): void => {
+const manejarAgregarRecomendado = (ev: MouseEvent): void => {
     if (!productoRecomendado.value || agotadoRecomendado.value) return;
+    if (recomendadoTieneVariantes.value) {
+        openQuickSelect(
+            productoRecomendado.value,
+            ev.currentTarget as HTMLElement | null
+        );
+        return;
+    }
     const exito = addItem(productoRecomendado.value, 1);
     if (exito) {
-        limiteStockDestacado.value = false;
-        recienAgregadoDestacado.value = true;
-        setTimeout(() => {
-            recienAgregadoDestacado.value = false;
-        }, 1200);
+        triggerAddedDestacado(1200);
     } else {
-        recienAgregadoDestacado.value = false;
-        limiteStockDestacado.value = true;
-        setTimeout(() => {
-            limiteStockDestacado.value = false;
-        }, 2000);
+        triggerStockLimitDestacado(2000);
     }
 };
 
@@ -618,12 +658,22 @@ try {
                     </p>
                 </div>
 
-                <p
-                    class="font-mono font-extrabold text-lg sm:text-xl text-brand-primario"
-                    data-testid="featured-product-price"
-                >
-                    {{ precioRecomendadoFormateado }}
-                </p>
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <p
+                        class="font-mono font-extrabold text-lg sm:text-xl text-brand-primario"
+                        data-testid="featured-product-price"
+                    >
+                        {{ precioRecomendadoFormateado }}
+                    </p>
+                    <span
+                        v-if="recomendadoOpcionesActivas > 1"
+                        class="inline-flex items-center gap-1 font-mono text-xs font-semibold text-zinc-500 dark:text-slate-400"
+                        data-testid="featured-options-count"
+                    >
+                        <Layers class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{{ recomendadoOpcionesActivas }} opciones</span>
+                    </span>
+                </div>
             </div>
 
             <!-- Botones de acción: ancho completo debajo en móvil, alineados en columna 2 en escritorio -->
@@ -640,19 +690,24 @@ try {
 
                 <button
                     type="button"
-                    :disabled="agotadoRecomendado"
-                    :aria-disabled="agotadoRecomendado"
+                    :disabled="botonRecomendadoDeshabilitado"
+                    :aria-disabled="botonRecomendadoDeshabilitado"
                     :class="[
-                        'min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario',
+                        'min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         clasesBotonRecomendado,
                     ]"
                     data-testid="featured-add-to-order"
-                    @click="manejarAgregarRecomendado"
+                    @click="manejarAgregarRecomendado($event)"
                 >
                     <template v-if="agotadoRecomendado">
                         <span>Agotado</span>
                     </template>
-                    <template v-else-if="limiteStockDestacado">
+                    <template v-else-if="recomendadoTieneVariantes">
+                        <SlidersHorizontal class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                        <span class="sm:hidden">Opciones</span>
+                        <span class="hidden sm:inline">Elegir opción</span>
+                    </template>
+                    <template v-else-if="mostrarLimiteRecomendado">
                         <CircleAlert class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                         <span class="sm:hidden">Máx.</span>
                         <span class="hidden sm:inline">Stock máximo en carrito</span>

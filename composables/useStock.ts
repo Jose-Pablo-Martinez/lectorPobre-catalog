@@ -2,67 +2,169 @@
  * @file useStock.ts
  * @description Composable para consultar la disponibilidad de stock en tiempo real
  * desde el CDN/API pública de lectura de Sanity (sin exponer tokens secretos).
+ * Soporta tanto productos simples como mapas de stock por variante (`_key`).
  * Permite combinar la velocidad del HTML estático (SSG) con disponibilidad actualizada.
  * @satisfies RF-03, RF-14, RNF-03, RNF-04
  */
 
 import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import type { ProductoVariante } from '~/types/sanity';
+
+export interface LiveStockVariantItem {
+    _key: string;
+    sku?: string;
+    stock?: number;
+    activo?: boolean;
+}
+
+export interface LiveStockPayload {
+    stock?: number;
+    variantes?: LiveStockVariantItem[] | null;
+}
 
 export interface UseStockOptions {
     /** Valor inicial de stock proveniente del build estático (SSG). */
     initialStock?: number;
+    /** Variantes iniciales provenientes del build estático (SSG) para poblar `stockPorVariante`. */
+    initialVariants?: readonly ProductoVariante[] | null;
     /** Umbral configurado en Sanity para considerar pocas unidades (por defecto 5). */
     umbralStockBajo?: number;
     /** Si es true, ejecuta la consulta automáticamente en `onMounted`. */
     autoFetch?: boolean;
     /** Función inyectable para pruebas unitarias. */
-    fetcher?: (productId: string) => Promise<{ stock?: number } | null>;
+    fetcher?: (productId: string) => Promise<LiveStockPayload | null>;
+}
+
+function buildVariantStockState(variantes: readonly LiveStockVariantItem[]): {
+    map: Record<string, number>;
+    total: number;
+} {
+    const map: Record<string, number> = {};
+    let total = 0;
+
+    for (const item of variantes) {
+        if (!item || typeof item._key !== 'string' || item._key.length === 0) {
+            continue;
+        }
+        const safeStock =
+            typeof item.stock === 'number' && Number.isFinite(item.stock)
+                ? Math.max(0, item.stock)
+                : 0;
+        map[item._key] = safeStock;
+        if (item.activo !== false) {
+            total += safeStock;
+        }
+    }
+
+    return { map, total };
+}
+
+function resolveInitialStockValue(
+    initialVariantState: { total: number } | null,
+    initialStock?: number
+): number | null {
+    if (initialVariantState) {
+        return initialVariantState.total;
+    }
+    return typeof initialStock === 'number' ? initialStock : null;
 }
 
 /**
- * Consulta en tiempo real el stock de un producto por su `_id` de Sanity.
+ * Consulta en tiempo real el stock de un producto (y sus variantes si existen)
+ * por su `_id` de Sanity.
  *
  * @param productoId Identificador `_id` del documento de producto en Sanity.
  * @param options Opciones de configuración y fallback inicial.
  */
 export function useStock(productoId: string, options: UseStockOptions = {}) {
+    const initialVariantState =
+        Array.isArray(options.initialVariants) && options.initialVariants.length > 0
+            ? buildVariantStockState(options.initialVariants)
+            : null;
+
+    const activeProductId = ref<string>(productoId);
+    const stockPorVariante = ref<Record<string, number>>(
+        initialVariantState?.map ?? {}
+    );
     const stock = ref<number | null>(
-        typeof options.initialStock === 'number' ? options.initialStock : null
+        resolveInitialStockValue(initialVariantState, options.initialStock)
     );
     const cargando = ref(false);
     const error = ref<string | null>(null);
     const umbral = options.umbralStockBajo ?? 5;
+    let requestSeq = 0;
 
-    const defaultFetcher = (
-        id: string
-    ): Promise<{ stock?: number } | null> => {
+    const defaultFetcher = (id: string): Promise<LiveStockPayload | null> => {
         const sanity = useSanity();
-        return sanity.fetch<{ stock?: number } | null>(
-            `*[_type == "producto" && _id == $id][0]{ stock }`,
+        return sanity.fetch<LiveStockPayload | null>(
+            `*[_type == "producto" && _id == $id][0]{ stock, variantes[]{ _key, sku, stock, activo } }`,
             { id }
         );
     };
 
-    const consultarStock = async (): Promise<number | null> => {
-        if (!productoId) {
+    const consultarStock = async (
+        nuevoProductoId?: string
+    ): Promise<number | null> => {
+        if (typeof nuevoProductoId === 'string') {
+            const cleanId = nuevoProductoId.trim();
+            if (cleanId.length > 0 && cleanId !== activeProductId.value) {
+                activeProductId.value = cleanId;
+                stockPorVariante.value = {};
+                stock.value = null;
+            }
+        }
+
+        const targetId = activeProductId.value;
+        if (!targetId) {
             return stock.value;
         }
+
+        const seq = ++requestSeq;
         cargando.value = true;
         error.value = null;
 
         try {
             const runFetch = options.fetcher ?? defaultFetcher;
-            const resultado = await runFetch(productoId);
-            if (typeof resultado?.stock === 'number') {
+            const resultado = await runFetch(targetId);
+
+            if (seq !== requestSeq) {
+                return stock.value;
+            }
+
+            if (
+                Array.isArray(resultado?.variantes) &&
+                resultado.variantes.length > 0
+            ) {
+                const nextState = buildVariantStockState(resultado.variantes);
+                stockPorVariante.value = nextState.map;
+                stock.value = nextState.total;
+            } else if (
+                typeof resultado?.stock === 'number' &&
+                Number.isFinite(resultado.stock)
+            ) {
+                stockPorVariante.value = {};
                 stock.value = Math.max(0, resultado.stock);
             }
             return stock.value;
         } catch {
-            error.value = 'No se pudo verificar el stock en tiempo real.';
+            if (seq === requestSeq) {
+                error.value = 'No se pudo verificar el stock en tiempo real.';
+            }
             return stock.value;
         } finally {
-            cargando.value = false;
+            if (seq === requestSeq) {
+                cargando.value = false;
+            }
         }
+    };
+
+    const getStockForVariant = (variantKey?: string | null): number => {
+        if (typeof variantKey === 'string' && variantKey.length > 0) {
+            return Object.hasOwn(stockPorVariante.value, variantKey)
+                ? (stockPorVariante.value[variantKey] ?? 0)
+                : 0;
+        }
+        return Math.max(0, stock.value ?? 0);
     };
 
     if (options.autoFetch !== false && getCurrentInstance()) {
@@ -78,10 +180,12 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
 
     return {
         stock,
+        stockPorVariante,
         cargando,
         error,
         disponible,
         pocasUnidades,
         consultarStock,
+        getStockForVariant,
     };
 }

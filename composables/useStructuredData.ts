@@ -6,7 +6,14 @@
  */
 
 import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
-import type { Comentario, Producto } from '~/types/sanity';
+import {
+    getActiveVariants,
+    getProductPriceSummary,
+    getVariantStock,
+    hasProductVariants,
+    resolveVariantImage,
+} from '~/composables/catalog/productVariants';
+import type { Comentario, Producto, ProductoVariante, SanityImage } from '~/types/sanity';
 
 export interface WebsiteSchemaOptions {
     siteUrl: string;
@@ -30,6 +37,8 @@ export interface ProductSchemaOptions {
     siteUrl: string;
     imageUrl?: string | null;
     stockActual?: number;
+    stockPorVariante?: Record<string, number>;
+    resolveImageUrl?: (image: SanityImage | null | undefined) => string | null;
     comentarios?: Comentario[];
 }
 
@@ -218,9 +227,146 @@ export function buildProductBreadcrumbs(
     }));
 }
 
+function attachRatingsAndReviews(
+    targetNode: Record<string, unknown>,
+    prod: Producto,
+    comentarios?: Comentario[]
+): void {
+    if (
+        typeof prod.ratingCount === 'number' &&
+        prod.ratingCount > 0 &&
+        typeof prod.calificacionPromedio === 'number' &&
+        prod.calificacionPromedio > 0
+    ) {
+        targetNode.aggregateRating = {
+            '@type': 'AggregateRating',
+            ratingValue: prod.calificacionPromedio,
+            reviewCount: prod.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+        };
+    }
+
+    const approvedReviews = (comentarios || [])
+        .filter((c) => typeof c.calificacion === 'number' && c.texto)
+        .map((c) => ({
+            '@type': 'Review',
+            reviewRating: {
+                '@type': 'Rating',
+                ratingValue: c.calificacion,
+                bestRating: 5,
+                worstRating: 1,
+            },
+            reviewBody: c.texto,
+            datePublished: c.fechaCreacion ?? c._createdAt,
+            author: {
+                '@type': 'Person',
+                name: 'Cliente verificado',
+            },
+        }));
+
+    if (approvedReviews.length > 0) {
+        targetNode.review = approvedReviews;
+    }
+}
+
+function buildVariantOfferNode(
+    prod: Producto,
+    variante: ProductoVariante,
+    currentUrl: string,
+    mainImage: string,
+    options: ProductSchemaOptions
+): Record<string, unknown> {
+    const resolvedImg = resolveVariantImage(prod, variante);
+    const customUrl = options.resolveImageUrl?.(resolvedImg);
+    const variantImage = customUrl || mainImage;
+    const variantStock = getVariantStock(variante, options.stockPorVariante);
+
+    return {
+        '@type': 'Product',
+        name: `${prod.nombre} (${variante.nombre})`,
+        sku: variante.sku,
+        image: variantImage ? [variantImage] : [],
+        offers: {
+            '@type': 'Offer',
+            url: `${currentUrl}?variante=${encodeURIComponent(variante._key)}`,
+            priceCurrency: 'MXN',
+            price: variante.precio ?? 0,
+            availability:
+                variantStock > 0
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
+            seller: {
+                '@type': 'Organization',
+                name: 'Lector Pobre',
+            },
+        },
+    };
+}
+
+function extractVariesByNames(variantes: readonly ProductoVariante[]): string[] {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const variante of variantes) {
+        for (const attr of variante.atributos ?? []) {
+            const clean = attr.nombre?.trim() ?? '';
+            if (clean && !seen.has(clean)) {
+                seen.add(clean);
+                names.push(clean);
+            }
+        }
+    }
+    return names;
+}
+
+function buildProductGroupNode(
+    prod: Producto,
+    activeVariants: readonly ProductoVariante[],
+    currentUrl: string,
+    mainImage: string,
+    options: ProductSchemaOptions
+): Record<string, unknown> {
+    const priceSummary = getProductPriceSummary(prod);
+    const variesBy = extractVariesByNames(activeVariants);
+    const description =
+        prod.descripcion ||
+        `Pieza artesanal ${prod.nombre} de diseño original en el taller Lector Pobre.`;
+
+    const groupNode: Record<string, unknown> = {
+        '@type': 'ProductGroup',
+        '@id': `${currentUrl}#product`,
+        productGroupID: prod._id,
+        name: prod.nombre,
+        description,
+        url: currentUrl,
+        image: mainImage ? [mainImage] : [],
+        category: prod.categoria?.nombre || 'Arte y Artesanías',
+        brand: {
+            '@type': 'Brand',
+            name: 'Lector Pobre',
+        },
+        ...(variesBy.length > 0 ? { variesBy } : {}),
+        offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'MXN',
+            lowPrice: priceSummary.minPrice ?? 0,
+            highPrice: priceSummary.maxPrice ?? priceSummary.minPrice ?? 0,
+            offerCount: activeVariants.length,
+        },
+        hasVariant: activeVariants.map((variante) =>
+            buildVariantOfferNode(prod, variante, currentUrl, mainImage, options)
+        ),
+    };
+
+    attachRatingsAndReviews(groupNode, prod, options.comentarios);
+    return groupNode;
+}
+
 /**
- * Genera el JSON-LD para la ficha de producto y su ruta de navegación (BreadcrumbList),
- * permitiendo a Google mostrar precio, disponibilidad, estrellas y reseñas en los resultados.
+ * Genera el JSON-LD para la ficha de producto y su ruta de navegación (BreadcrumbList).
+ * Emite `Product` para productos simples o `ProductGroup` con `hasVariant` y `AggregateOffer`
+ * para productos con variantes, optimizando Google Rich Results.
  */
 export function buildProductJsonLd(options: ProductSchemaOptions): Record<string, any> {
     const siteUrl = removeTrailingSlash(options.siteUrl);
@@ -228,11 +374,37 @@ export function buildProductJsonLd(options: ProductSchemaOptions): Record<string
     const slug = prod.slug?.current ?? prod._id;
     const currentUrl = `${siteUrl}/product/${encodeURIComponent(slug)}`;
     const mainImage = options.imageUrl || `${siteUrl}/logo.png`;
-    const stock = typeof options.stockActual === 'number' ? options.stockActual : prod.stock;
-
     const breadcrumbs = buildProductBreadcrumbs(prod, siteUrl, currentUrl);
 
-    const productNode: Record<string, any> = {
+    const activeVariants = hasProductVariants(prod) ? getActiveVariants(prod) : [];
+    if (activeVariants.length > 0) {
+        const productGroupNode = buildProductGroupNode(
+            prod,
+            activeVariants,
+            currentUrl,
+            mainImage,
+            options
+        );
+        return {
+            '@context': 'https://schema.org',
+            '@graph': [
+                {
+                    '@type': 'BreadcrumbList',
+                    itemListElement: breadcrumbs,
+                },
+                productGroupNode,
+            ],
+        };
+    }
+
+    let stock = 0;
+    if (typeof options.stockActual === 'number') {
+        stock = options.stockActual;
+    } else if (!hasProductVariants(prod)) {
+        stock = prod.stock;
+    }
+
+    const productNode: Record<string, unknown> = {
         '@type': 'Product',
         '@id': `${currentUrl}#product`,
         name: prod.nombre,
@@ -240,7 +412,7 @@ export function buildProductJsonLd(options: ProductSchemaOptions): Record<string
             prod.descripcion ||
             `Pieza artesanal ${prod.nombre} de diseño original en el taller Lector Pobre.`,
         image: mainImage ? [mainImage] : [],
-        sku: prod._id,
+        sku: prod.sku || prod._id,
         category: prod.categoria?.nombre || 'Arte y Artesanías',
         brand: {
             '@type': 'Brand',
@@ -263,42 +435,7 @@ export function buildProductJsonLd(options: ProductSchemaOptions): Record<string
         },
     };
 
-    if (
-        typeof prod.ratingCount === 'number' &&
-        prod.ratingCount > 0 &&
-        typeof prod.calificacionPromedio === 'number' &&
-        prod.calificacionPromedio > 0
-    ) {
-        productNode.aggregateRating = {
-            '@type': 'AggregateRating',
-            ratingValue: prod.calificacionPromedio,
-            reviewCount: prod.ratingCount,
-            bestRating: 5,
-            worstRating: 1,
-        };
-    }
-
-    const approvedReviews = (options.comentarios || [])
-        .filter((c) => typeof c.calificacion === 'number' && c.texto)
-        .map((c) => ({
-            '@type': 'Review',
-            reviewRating: {
-                '@type': 'Rating',
-                ratingValue: c.calificacion,
-                bestRating: 5,
-                worstRating: 1,
-            },
-            reviewBody: c.texto,
-            datePublished: c.fechaCreacion ?? c._createdAt,
-            author: {
-                '@type': 'Person',
-                name: 'Cliente verificado',
-            },
-        }));
-
-    if (approvedReviews.length > 0) {
-        productNode.review = approvedReviews;
-    }
+    attachRatingsAndReviews(productNode, prod, options.comentarios);
 
     return {
         '@context': 'https://schema.org',

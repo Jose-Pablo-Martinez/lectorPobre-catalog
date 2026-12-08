@@ -21,6 +21,7 @@ import {
     sanitizarPrecioLimite,
     toggleSubcategorySelection,
 } from '~/composables/catalog/catalogFilters';
+import { getProductTotalStock } from '~/composables/catalog/productVariants';
 
 export { getProductSubcategories } from '~/composables/catalog/catalogFilters';
 import { useSearch } from '~/composables/search/useSearch';
@@ -131,7 +132,7 @@ export function seleccionarProductoDestacado(
     const activos = (listaProductos ?? []).filter((p) => p.activo !== false);
     if (activos.length === 0) return null;
 
-    const conStock = activos.filter((p) => p.stock > 0);
+    const conStock = activos.filter((p) => getProductTotalStock(p) > 0);
     const candidatos = conStock.length > 0 ? conStock : activos;
 
     if (estrategia === 'popularidad') {
@@ -196,8 +197,19 @@ export const PRODUCTO_GROQ_FIELDS = `
     imagenes,
     categoria->{nombre, slug},
     "subcategorias": subcategorias[]->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
+    sku,
     stock,
     precio,
+    variantes[]{
+        _key,
+        sku,
+        nombre,
+        atributos[]{ _key, nombre, valor },
+        precio,
+        stock,
+        activo,
+        imagen
+    },
     activo,
     palabrasClave,
     "ratingCount": count(*[_type == "calificacion" && producto._ref == ^._id]),

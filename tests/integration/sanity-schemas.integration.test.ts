@@ -28,24 +28,82 @@ const client = createClient({
 
 // ── IT-SANITY-02 — Schema producto: campos obligatorios y contadores ───────────
 
+interface IntegrationVariantRow {
+    _key?: string;
+    sku?: string;
+    nombre?: string;
+    atributos?: Array<{ _key?: string; nombre?: string; valor?: string }>;
+    precio?: number;
+    stock?: number;
+    activo?: boolean;
+    imagen?: { asset?: { _ref?: string } } | null;
+}
+
+interface IntegrationProductRow {
+    _id: string;
+    nombre: string;
+    slug?: { current?: string };
+    stock?: number | null;
+    precio?: number | null;
+    sku?: string | null;
+    categoria?: { nombre?: string; slug?: { current?: string } };
+    variantes?: IntegrationVariantRow[] | null;
+}
+
+function assertVariantItemValid(variant: IntegrationVariantRow): void {
+    expect(typeof variant._key).toBe('string');
+    expect((variant._key ?? '').length).toBeGreaterThan(0);
+    expect(typeof variant.sku).toBe('string');
+    expect((variant.sku ?? '').length).toBeGreaterThan(0);
+    expect(typeof variant.nombre).toBe('string');
+    expect((variant.nombre ?? '').length).toBeGreaterThan(0);
+    expect(typeof variant.precio).toBe('number');
+    expect(variant.precio).toBeGreaterThanOrEqual(0);
+    expect(typeof variant.stock).toBe('number');
+    expect(variant.stock).toBeGreaterThanOrEqual(0);
+
+    if (Array.isArray(variant.atributos)) {
+        for (const attr of variant.atributos) {
+            expect(typeof attr.nombre).toBe('string');
+            expect(typeof attr.valor).toBe('string');
+        }
+    }
+}
+
 describe('IT-SANITY-02 | Sanity GROQ — schema producto', () => {
 
-    it('devuelve productos activos con los campos requeridos por el frontend', async () => {
-        const productos = await client.fetch(
-            `*[_type == "producto" && activo == true][0...3]
-             { _id, nombre, slug, stock, categoria->{nombre, slug} }`
+    it('devuelve productos activos con los campos requeridos por el frontend (simples y con variantes)', async () => {
+        const productos = await client.fetch<IntegrationProductRow[]>(
+            `*[_type == "producto" && activo == true][0...10]{
+                _id,
+                nombre,
+                slug,
+                stock,
+                precio,
+                categoria->{nombre, slug},
+                variantes[]{ _key, sku, nombre, precio, stock, activo }
+            }`
         );
 
         expect(Array.isArray(productos)).toBe(true);
         expect(productos.length).toBeGreaterThan(0);
 
-        const p = productos[0];
-        expect(p).toHaveProperty('_id');
-        expect(p).toHaveProperty('nombre');
-        expect(p).toHaveProperty('slug.current');
-        expect(typeof p.stock).toBe('number');
-        expect(p).toHaveProperty('categoria.nombre');
-        expect(p).toHaveProperty('categoria.slug.current');
+        for (const p of productos) {
+            expect(p).toHaveProperty('_id');
+            expect(p).toHaveProperty('nombre');
+            expect(p).toHaveProperty('slug.current');
+            expect(p).toHaveProperty('categoria.nombre');
+            expect(p).toHaveProperty('categoria.slug.current');
+
+            if (Array.isArray(p.variantes) && p.variantes.length > 0) {
+                for (const variant of p.variantes) {
+                    assertVariantItemValid(variant);
+                }
+            } else {
+                expect(typeof p.stock).toBe('number');
+                expect(p.stock).toBeGreaterThanOrEqual(0);
+            }
+        }
     });
 
     it('el campo palabrasClave es un array de strings cuando está definido (RF-23)', async () => {
@@ -201,5 +259,47 @@ describe('IT-SANITY-03 | Sanity GROQ — singleton configuracionGlobal', () => {
     it('existe exactamente un documento configuracionGlobal en staging', async () => {
         const total = await client.fetch(`count(*[_type == "configuracionGlobal"])`);
         expect(total).toBe(1);
+    });
+});
+
+// ── IT-SANITY-05 — Variantes/subproductos (v1.9.0) ───────────────────────────
+
+describe('IT-SANITY-05 | Sanity GROQ — variantes/subproductos (v1.9.0)', () => {
+    it('consulta variantes[] con atributos, SKU, precio, stock e imagen opcional sin campos raíz conflictivos', async () => {
+        const productosConVariantes = await client.fetch<IntegrationProductRow[]>(
+            `*[_type == "producto" && activo == true && defined(variantes) && count(variantes) > 0]{
+                _id,
+                nombre,
+                sku,
+                precio,
+                stock,
+                variantes[]{
+                    _key,
+                    sku,
+                    nombre,
+                    atributos[]{ _key, nombre, valor },
+                    precio,
+                    stock,
+                    activo,
+                    imagen
+                }
+            }`
+        );
+
+        expect(Array.isArray(productosConVariantes)).toBe(true);
+        expect(productosConVariantes.length).toBeGreaterThan(0);
+
+        for (const prod of productosConVariantes) {
+            expect(prod.precio).toBeNull();
+            expect(prod.stock).toBeNull();
+            expect(prod.sku).toBeNull();
+            expect(Array.isArray(prod.variantes)).toBe(true);
+            for (const variant of prod.variantes ?? []) {
+                assertVariantItemValid(variant);
+                if (variant.imagen !== null && variant.imagen !== undefined) {
+                    expect(variant.imagen).toHaveProperty('asset._ref');
+                }
+            }
+        }
     });
 });

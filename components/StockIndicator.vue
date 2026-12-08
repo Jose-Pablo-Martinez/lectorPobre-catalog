@@ -1,13 +1,14 @@
 <!--
   @file StockIndicator.vue
   @description Badge atómico táctil del taller que muestra el estado de disponibilidad de un producto
-  ("En Stock", "En Stock · Pocas unidades" o "Agotado") empleando iconografía vectorial de Lucide.
+  ("Disponibles", "Quedan solo X" o "Agotado") mediante etiquetas cromáticas limpias, reservando
+  el indicador animado únicamente para la lectura en curso.
   Compatible con Dark Mode (RF-15, RNF-05).
   @satisfies RF-03, RF-14, RF-15, RNF-05
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-vue-next';
+import { Loader2 } from 'lucide-vue-next';
 
 export interface StockIndicatorProps {
     stock: number;
@@ -51,18 +52,6 @@ const clasesBadge = computed<string>(() => {
             return 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800';
     }
 });
-
-const clasesDot = computed<string>(() => {
-    switch (estado.value) {
-        case 'agotado':
-            return 'bg-rose-600 dark:bg-rose-400';
-        case 'bajo':
-            return 'bg-amber-600 dark:bg-amber-400';
-        case 'disponible':
-        default:
-            return 'bg-emerald-600 dark:bg-emerald-400';
-    }
-});
 </script>
 
 <template>
@@ -77,28 +66,6 @@ const clasesDot = computed<string>(() => {
             class="w-3.5 h-3.5 animate-spin shrink-0"
             aria-hidden="true"
         />
-        <template v-else>
-            <span
-                class="w-2 h-2 rounded-full border border-current shrink-0"
-                :class="clasesDot"
-                aria-hidden="true"
-            />
-            <CheckCircle2
-                v-if="estado === 'disponible'"
-                class="w-3.5 h-3.5 shrink-0"
-                aria-hidden="true"
-            />
-            <AlertTriangle
-                v-else-if="estado === 'bajo'"
-                class="w-3.5 h-3.5 shrink-0"
-                aria-hidden="true"
-            />
-            <XCircle
-                v-else
-                class="w-3.5 h-3.5 shrink-0"
-                aria-hidden="true"
-            />
-        </template>
         <span>{{ etiquetaTexto }}</span>
     </output>
 </template>

@@ -1,37 +1,52 @@
 <!--
   @file [slug].vue
-  @description Vista de detalle de producto (`/product/[slug]`) con estética comercial limpia.
-  Presenta galería 1:1 con miniaturas, verificación de stock en tiempo real (`useStock`, RF-03),
-  precio, descripción, botón de agregar a la Lista de Pedido, botón de compra directa por WhatsApp
-  (`WhatsAppButton`, RF-17), sistema de calificación por estrellas con desglose (`StarRating`, RF-06),
-  sección de comentarios moderados (`CommentForm`, RF-07), productos similares (`SimilarProducts`, RF-21)
-  y registro automático en "Vistos recientemente" (`useRecentlyViewed`, RF-22).
+  @description Vista de detalle de producto (`/product/[slug]`) optimizada Mobile-First.
+  Presenta galería 1:1 sincronizada con variantes (`coalesce(variante.imagen, padre.imagenPrincipal)`),
+  selector táctil `VariantSelector` (`radiogroup`), Buy Box prioritario above-the-fold antes de
+  descripción y etiquetas colapsables, deep-linking bidireccional `?variante=`, barra sticky móvil
+  (`< lg`) controlada por `IntersectionObserver`, verificación de stock en tiempo real por variante,
+  reseñas (`StarRating`, `CommentForm`), similares y vistos recientemente.
   Compatible con Dark Mode (RF-15, RNF-05).
   @satisfies RF-02, RF-03, RF-06, RF-07, RF-14, RF-15, RF-17, RF-20, RF-21, RF-22, RNF-05
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import {
     Check,
     CircleAlert,
     Image as ImageIcon,
-    Minus,
-    Plus,
     ShoppingBag,
     Tag,
 } from 'lucide-vue-next';
 import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import CommentForm, { type RatingUpdatedPayload } from '~/components/CommentForm.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
+import QuantityStepper from '~/components/QuantityStepper.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SimilarProducts from '~/components/SimilarProducts.vue';
 import StarRating from '~/components/StarRating.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
 import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
+import VariantSelector from '~/components/VariantSelector.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
-import { useAnalytics } from '~/composables/useAnalytics';
 import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
+import {
+    findBestInitialVariant,
+    getActiveVariants,
+    getVariantStock,
+    hasProductVariants,
+    resolveVariantImage,
+} from '~/composables/catalog/productVariants';
+import { useAnalytics } from '~/composables/useAnalytics';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
+import { useCartFeedback } from '~/composables/useCartFeedback';
 import {
     CATALOG_PRODUCTS_QUERY,
     PRODUCTO_GROQ_FIELDS,
@@ -41,6 +56,7 @@ import { useRecentlyViewed } from '~/composables/useRecentlyViewed';
 import { useSanityImage } from '~/composables/useSanityImage';
 import { useStock } from '~/composables/useStock';
 import { buildProductJsonLd } from '~/composables/useStructuredData';
+import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import {
     construirUrlWhatsApp,
     formatearPrecioMXN,
@@ -49,32 +65,37 @@ import type {
     Comentario,
     ConfiguracionGlobal,
     Producto,
+    ProductoVariante,
     SanityImage,
 } from '~/types/sanity';
+
+const MAX_VISIBLE_TAGS = 6;
 
 export interface ProductDetailPageProps {
     initialProducto?: Producto | null;
     initialComentarios?: Comentario[];
     initialConfig?: Partial<ConfiguracionGlobal> | null;
     initialCatalogo?: Producto[];
+    initialVariantKey?: string;
 }
 
-const props = withDefaults(defineProps<ProductDetailPageProps>(), {
-    initialProducto: undefined,
-    initialComentarios: undefined,
-    initialConfig: undefined,
-    initialCatalogo: undefined,
-});
+const {
+    initialProducto = undefined,
+    initialComentarios = undefined,
+    initialConfig = undefined,
+    initialCatalogo = undefined,
+    initialVariantKey = undefined,
+} = defineProps<ProductDetailPageProps>();
 
-const producto = ref<Producto | null>(props.initialProducto ?? null);
-const comentarios = ref<Comentario[]>(props.initialComentarios ?? []);
+const producto = ref<Producto | null>(initialProducto ?? null);
+const comentarios = ref<Comentario[]>(initialComentarios ?? []);
 const configGlobal = ref<Partial<ConfiguracionGlobal> | null>(
-    props.initialConfig ?? null
+    initialConfig ?? null
 );
-const catalogoProductos = ref<Producto[]>(props.initialCatalogo ?? []);
+const catalogoProductos = ref<Producto[]>(initialCatalogo ?? []);
 
 // Consulta en entorno Nuxt cuando no se inyectan props de prueba
-if (props.initialProducto === undefined) {
+if (initialProducto === undefined) {
     try {
         const route = useRoute();
         const slugParam = computed(() => String(route.params.slug ?? ''));
@@ -87,7 +108,6 @@ if (props.initialProducto === undefined) {
                     sanity.fetch<(Producto & { comentarios?: Comentario[] }) | null>(
                         `*[_type == "producto" && activo == true && slug.current == $slug][0]{
                             ${PRODUCTO_GROQ_FIELDS},
-                            imagenes,
                             "comentarios": *[_type == "comentario" && producto._ref == ^._id && estado == "aprobado"] | order(fechaCreacion desc){
                                 ${PUBLIC_COMMENTS_GROQ_FIELDS}
                             }
@@ -132,8 +152,23 @@ if (props.initialProducto === undefined) {
 }
 
 const { urlFor } = useSanityImage();
-const { addItem, openCart, reconcileWithCatalog } = useCart();
+const {
+    addItem,
+    openCart,
+    isOpen: isCartOpen,
+    getItemQuantity,
+    reconcileWithCatalog,
+} = useCart();
+const { isOpen: isQuickSelectOpen } = useVariantQuickSelect();
 const { addProduct: registrarVistoReciente } = useRecentlyViewed();
+const { trackProductView, trackRatingSubmitted } = useAnalytics();
+const {
+    recentlyAdded: recienAgregado,
+    stockLimitReached: limiteStockDetalle,
+    triggerAdded,
+    triggerStockLimit,
+    resetFeedback,
+} = useCartFeedback();
 
 watch(
     catalogoProductos,
@@ -149,21 +184,74 @@ const umbralStockBajo = computed<number>(
     () => configGlobal.value?.umbralStockBajo ?? 5
 );
 
-// Stock en tiempo real (RF-03)
+// Stock en tiempo real para simples y por variante (RF-03)
 const {
     stock: stockTiempoReal,
+    stockPorVariante,
     cargando: cargandoStock,
+    consultarStock,
 } = useStock(producto.value?._id ?? '', {
     initialStock: producto.value?.stock,
+    initialVariants: producto.value?.variantes,
     umbralStockBajo: umbralStockBajo.value,
-    autoFetch: props.initialProducto === undefined,
+    autoFetch: initialProducto === undefined,
 });
 
-const stockActual = computed<number>(
-    () => stockTiempoReal.value ?? producto.value?.stock ?? 0
+const tieneVariantes = computed<boolean>(() =>
+    hasProductVariants(producto.value)
 );
 
+const variantesActivas = computed<ProductoVariante[]>(() =>
+    getActiveVariants(producto.value)
+);
+
+// Inicialización determinista SSR-safe (sin leer route.query en setup)
+const selectedVariantKey = ref<string>(
+    findBestInitialVariant(producto.value, initialVariantKey ?? null)?._key ?? ''
+);
+
+const varianteActiva = computed<ProductoVariante | null>(() => {
+    if (!tieneVariantes.value) return null;
+    if (selectedVariantKey.value) {
+        const matched = variantesActivas.value.find(
+            (v) => v._key === selectedVariantKey.value
+        );
+        if (matched) return matched;
+    }
+    return findBestInitialVariant(producto.value, initialVariantKey ?? null);
+});
+
+const stockActual = computed<number>(() => {
+    if (tieneVariantes.value) {
+        return getVariantStock(varianteActiva.value, stockPorVariante.value);
+    }
+    return stockTiempoReal.value ?? producto.value?.stock ?? 0;
+});
+
 const agotado = computed<boolean>(() => stockActual.value <= 0);
+
+const cantidadEnCarrito = computed<number>(() => {
+    if (!producto.value) return 0;
+    return tieneVariantes.value
+        ? getItemQuantity(producto.value._id, varianteActiva.value?._key)
+        : getItemQuantity(producto.value._id);
+});
+
+const stockRestanteParaAgregar = computed<number>(() =>
+    Math.max(0, stockActual.value - cantidadEnCarrito.value)
+);
+
+const limiteCarritoDetalle = computed<boolean>(
+    () => !agotado.value && stockRestanteParaAgregar.value <= 0
+);
+
+const mostrarLimiteDetalle = computed<boolean>(
+    () => limiteStockDetalle.value || (limiteCarritoDetalle.value && !recienAgregado.value)
+);
+
+const botonDetalleDeshabilitado = computed<boolean>(
+    () => agotado.value || (limiteCarritoDetalle.value && !recienAgregado.value)
+);
 
 const subcategoriasProducto = computed(() =>
     producto.value ? getProductSubcategories(producto.value) : []
@@ -172,29 +260,58 @@ const subcategoriaPrincipal = computed(
     () => subcategoriasProducto.value[0] ?? null
 );
 
-// Galería de imágenes (principal + galería secundaria)
+const appendUniqueImage = (
+    lista: SanityImage[],
+    img: SanityImage | null | undefined
+): void => {
+    if (!img) return;
+    const refId = img.asset?._ref;
+    if (refId && lista.some((existente) => existente.asset?._ref === refId)) {
+        return;
+    }
+    lista.push(img);
+};
+
+// Galería 1:1 sincronizada: antepone foto propia de variante solo si difiere de la principal
 const galeriaImagenes = computed<SanityImage[]>(() => {
     if (!producto.value) return [];
     const lista: SanityImage[] = [];
-    if (producto.value.imagenPrincipal) {
-        lista.push(producto.value.imagenPrincipal);
+    const principalRef = producto.value.imagenPrincipal?.asset?._ref;
+    const variantImg = varianteActiva.value?.imagen;
+
+    if (variantImg?.asset?._ref && variantImg.asset._ref !== principalRef) {
+        appendUniqueImage(lista, variantImg);
     }
+    appendUniqueImage(lista, producto.value.imagenPrincipal);
     if (Array.isArray(producto.value.imagenes)) {
         for (const img of producto.value.imagenes) {
-            if (img && !lista.some((existente) => existente.asset?._ref === img.asset?._ref)) {
-                lista.push(img);
-            }
+            appendUniqueImage(lista, img);
         }
     }
     return lista;
 });
 
+const resolvedActiveImageRef = computed<string | null>(
+    () =>
+        resolveVariantImage(producto.value, varianteActiva.value)?.asset?._ref ??
+        null
+);
+
 const indiceImagenActiva = ref(0);
 const errorImagenActiva = ref(false);
 
+watch(resolvedActiveImageRef, (nextRef, prevRef) => {
+    if (nextRef !== prevRef) {
+        indiceImagenActiva.value = 0;
+        errorImagenActiva.value = false;
+    }
+});
+
 const imagenActivaUrl = computed<string | null>(() => {
     if (errorImagenActiva.value) return null;
-    const imagen = galeriaImagenes.value[indiceImagenActiva.value];
+    const imagen =
+        galeriaImagenes.value[indiceImagenActiva.value] ??
+        galeriaImagenes.value[0];
     if (!imagen) return null;
     return urlFor(imagen, { width: 800, height: 800, preset: 'detail' });
 });
@@ -203,65 +320,139 @@ const obtenerMiniaturaGaleria = (img: SanityImage): string | null => {
     return urlFor(img, { width: 140, height: 140, preset: 'thumb' });
 };
 
+const precioActivo = computed<number | undefined>(() =>
+    tieneVariantes.value ? varianteActiva.value?.precio : producto.value?.precio
+);
+
 const precioFormateado = computed<string>(() =>
-    formatearPrecioMXN(producto.value?.precio, 'Precio por cotizar')
+    formatearPrecioMXN(precioActivo.value, 'Precio por cotizar')
 );
 
 const cantidadSeleccionada = ref(1);
 
-const aumentarCantidad = (): void => {
-    const tope = Math.max(1, stockActual.value);
-    cantidadSeleccionada.value = Math.min(tope, cantidadSeleccionada.value + 1);
+watch(stockRestanteParaAgregar, (maxDisponible) => {
+    if (maxDisponible > 0 && cantidadSeleccionada.value > maxDisponible) {
+        cantidadSeleccionada.value = maxDisponible;
+    } else if (cantidadSeleccionada.value < 1) {
+        cantidadSeleccionada.value = 1;
+    }
+});
+
+const mostrarTodasEtiquetas = ref(false);
+const palabrasClaveTotales = computed<string[]>(
+    () => producto.value?.palabrasClave ?? []
+);
+const palabrasClaveVisibles = computed<string[]>(() =>
+    mostrarTodasEtiquetas.value
+        ? palabrasClaveTotales.value
+        : palabrasClaveTotales.value.slice(0, MAX_VISIBLE_TAGS)
+);
+const etiquetasOcultasCount = computed<number>(() =>
+    Math.max(0, palabrasClaveTotales.value.length - MAX_VISIBLE_TAGS)
+);
+
+const extractFirstQueryValue = (rawParam: unknown): string | null => {
+    if (typeof rawParam === 'string') {
+        return rawParam;
+    }
+    if (Array.isArray(rawParam) && typeof rawParam[0] === 'string') {
+        return rawParam[0];
+    }
+    return null;
 };
 
-const disminuirCantidad = (): void => {
-    cantidadSeleccionada.value = Math.max(1, cantidadSeleccionada.value - 1);
+const syncVariantFromRouteParam = (rawParam: unknown): void => {
+    if (!producto.value || !tieneVariantes.value) return;
+    const requested = extractFirstQueryValue(rawParam);
+    const best = findBestInitialVariant(producto.value, requested);
+    if (best && best._key !== selectedVariantKey.value) {
+        selectedVariantKey.value = best._key;
+    }
 };
 
-// Enlace directo de WhatsApp con mensaje parametrizado (RF-02, RF-17)
+const replaceVariantQueryParam = (variantKey: string): void => {
+    try {
+        const route = useRoute();
+        const router = useRouter();
+        if (!route || !router) return;
+        const nextQuery: Record<string, string | string[] | null | undefined> = {
+            ...(route.query as Record<string, string | string[] | null | undefined>),
+            variante: variantKey,
+        };
+        void router.replace({ query: nextQuery });
+    } catch {
+        // Fallback seguro fuera del runtime de Vue Router
+    }
+};
+
+const manejarSeleccionVariante = (nextKey: string): void => {
+    if (!nextKey || nextKey === selectedVariantKey.value) return;
+    selectedVariantKey.value = nextKey;
+    resetFeedback();
+    const maxDisponible = stockRestanteParaAgregar.value;
+    if (maxDisponible > 0 && cantidadSeleccionada.value > maxDisponible) {
+        cantidadSeleccionada.value = maxDisponible;
+    }
+    replaceVariantQueryParam(nextKey);
+};
+
+// Enlace directo de WhatsApp con variante y cantidad seleccionadas (RF-02, RF-17)
 const urlWhatsApp = computed<string>(() => {
     if (!producto.value) return '';
     return construirUrlWhatsApp(
         configGlobal.value?.numeroWhatsApp ?? '',
         producto.value.nombre,
         configGlobal.value?.mensajeWhatsApp,
-        producto.value.precio,
-        cantidadSeleccionada.value
+        precioActivo.value,
+        cantidadSeleccionada.value,
+        varianteActiva.value?.nombre
     );
 });
-
-// Agregar a la Lista de Pedido (RF-14)
-const recienAgregado = ref(false);
-const limiteStockDetalle = ref(false);
 
 const clasesBotonDetallePedido = computed<string>(() =>
     obtenerClasesBotonPedido(
         agotado.value,
         recienAgregado.value,
         'hard',
-        limiteStockDetalle.value
+        mostrarLimiteDetalle.value
     )
 );
 
+const estadoAnuncioCompra = computed<string>(() => {
+    if (mostrarLimiteDetalle.value) {
+        return 'Stock máximo alcanzado en tu carrito.';
+    }
+    if (recienAgregado.value) {
+        return 'Pieza agregada a tu carrito.';
+    }
+    return '';
+});
+
 const manejarAgregarLista = (): void => {
     if (!producto.value || agotado.value) return;
-    const exito = addItem(
-        { ...producto.value, stock: stockActual.value },
-        cantidadSeleccionada.value
-    );
+    if (
+        limiteCarritoDetalle.value ||
+        cantidadSeleccionada.value > stockRestanteParaAgregar.value
+    ) {
+        triggerStockLimit(2000);
+        return;
+    }
+
+    const exito = tieneVariantes.value && varianteActiva.value
+        ? addItem(producto.value, cantidadSeleccionada.value, {
+              ...varianteActiva.value,
+              stock: stockActual.value,
+          })
+        : addItem(
+              { ...producto.value, stock: stockActual.value },
+              cantidadSeleccionada.value
+          );
+
     if (exito) {
-        limiteStockDetalle.value = false;
-        recienAgregado.value = true;
+        triggerAdded(1200);
         openCart();
-        setTimeout(() => {
-            recienAgregado.value = false;
-        }, 1200);
     } else {
-        recienAgregado.value = false;
-        limiteStockDetalle.value = true;
-        setTimeout(() => {
-            limiteStockDetalle.value = false;
-        }, 2000);
+        triggerStockLimit(2000);
     }
 };
 
@@ -322,13 +513,88 @@ const manejarRatingActualizado = (evento: RatingUpdatedPayload | number): void =
     trackRatingSubmitted(producto.value._id, nuevoValor);
 };
 
-const { trackProductView, trackRatingSubmitted } = useAnalytics();
+// Barra sticky inferior exclusiva móvil (< lg) observando el Buy Box y el footer
+const buyBoxRef = useTemplateRef<HTMLElement>('buyBoxRef');
+const buyBoxOutOfView = ref(false);
+const footerInView = ref(false);
+let buyBoxObserver: IntersectionObserver | null = null;
+let footerObserver: IntersectionObserver | null = null;
+
+const mostrarBarraStickyMovil = computed<boolean>(
+    () =>
+        Boolean(producto.value) &&
+        buyBoxOutOfView.value &&
+        !footerInView.value &&
+        !isCartOpen.value &&
+        !isQuickSelectOpen.value &&
+        !agotado.value &&
+        !limiteCarritoDetalle.value
+);
+
+const etiquetaStickyMovil = computed<string>(() => {
+    if (tieneVariantes.value && varianteActiva.value) {
+        return varianteActiva.value.nombre;
+    }
+    return producto.value?.nombre ?? '';
+});
 
 onMounted(() => {
     if (producto.value) {
         registrarVistoReciente(producto.value);
         trackProductView(producto.value._id, producto.value.nombre);
     }
+
+    try {
+        const route = useRoute();
+        if (route?.query) {
+            syncVariantFromRouteParam(route.query.variante);
+            watch(
+                () => route.query.variante,
+                (nextQueryVar) => {
+                    syncVariantFromRouteParam(nextQueryVar);
+                }
+            );
+        }
+    } catch {
+        // Fallback seguro en pruebas unitarias sin router
+    }
+
+    if (typeof globalThis.IntersectionObserver === 'function') {
+        if (buyBoxRef.value) {
+            buyBoxObserver = new globalThis.IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (entry) {
+                        buyBoxOutOfView.value = !entry.isIntersecting;
+                    }
+                },
+                { threshold: 0.1 }
+            );
+            buyBoxObserver.observe(buyBoxRef.value);
+        }
+
+        const footerEl =
+            typeof document !== 'undefined' ? document.querySelector('footer') : null;
+        if (footerEl) {
+            footerObserver = new globalThis.IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (entry) {
+                        footerInView.value = entry.isIntersecting;
+                    }
+                },
+                { threshold: 0.05 }
+            );
+            footerObserver.observe(footerEl);
+        }
+    }
+});
+
+onBeforeUnmount(() => {
+    buyBoxObserver?.disconnect();
+    buyBoxObserver = null;
+    footerObserver?.disconnect();
+    footerObserver = null;
 });
 
 watch(
@@ -339,6 +605,12 @@ watch(
             trackProductView(producto.value._id, producto.value.nombre);
             indiceImagenActiva.value = 0;
             errorImagenActiva.value = false;
+            mostrarTodasEtiquetas.value = false;
+            selectedVariantKey.value =
+                findBestInitialVariant(producto.value, initialVariantKey ?? null)?._key ?? '';
+            if (initialProducto === undefined) {
+                void consultarStock(id);
+            }
         }
     }
 );
@@ -368,6 +640,15 @@ try {
             siteUrl,
             imageUrl: ogImageUrl.value,
             stockActual: stockActual.value,
+            stockPorVariante: stockPorVariante.value,
+            resolveImageUrl: (img) =>
+                img
+                    ? urlFor(img, {
+                          width: 1200,
+                          preset: 'og',
+                          absolute: true,
+                      })
+                    : null,
             comentarios: comentarios.value,
         });
     });
@@ -411,7 +692,11 @@ try {
 </script>
 
 <template>
-    <div class="space-y-10" data-testid="product-detail-page">
+    <div
+        class="space-y-8 sm:space-y-10"
+        :class="{ 'pb-24 lg:pb-0': mostrarBarraStickyMovil }"
+        data-testid="product-detail-page"
+    >
         <!-- Navegación de regreso y migas de pan jerárquicas (P0.0-B) -->
         <CatalogBreadcrumbNav
             :show-breadcrumbs="Boolean(producto)"
@@ -448,18 +733,23 @@ try {
         <!-- Vista principal del producto -->
         <div
             v-if="producto"
-            class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+            class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
             <!-- Columna izquierda: Galería 1:1 y miniaturas -->
-            <div class="lg:col-span-6 space-y-4">
+            <div class="lg:col-span-6 space-y-3 sm:space-y-4">
                 <div class="aspect-square w-full bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm overflow-hidden flex items-center justify-center transition-colors">
                     <ProtectedImage
                         v-if="imagenActivaUrl"
                         :src="imagenActivaUrl"
-                        :alt="producto.nombre"
+                        :alt="
+                            varianteActiva
+                                ? `${producto.nombre} (${varianteActiva.nombre})`
+                                : producto.nombre
+                        "
                         :width="800"
                         :height="800"
                         loading="eager"
+                        fetchpriority="high"
                         img-test-id="detail-main-image"
                         @error="errorImagenActiva = true"
                     />
@@ -478,15 +768,15 @@ try {
                 <!-- Tira de miniaturas si existen imágenes adicionales -->
                 <fieldset
                     v-if="galeriaImagenes.length > 1"
-                    class="grid grid-cols-5 gap-3 m-0 p-0 border-0 min-w-0"
+                    class="grid grid-cols-5 gap-2.5 sm:gap-3 m-0 p-0 border-0 min-w-0"
                     aria-label="Miniaturas del producto"
                     data-testid="detail-thumbnails"
                 >
                     <button
                         v-for="(img, idx) in galeriaImagenes"
-                        :key="idx"
+                        :key="img.asset?._ref ?? idx"
                         type="button"
-                        class="aspect-square bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario/40 cursor-pointer"
+                        class="min-h-[44px] aspect-square bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
                         :class="
                             idx === indiceImagenActiva
                                 ? 'ring-2 ring-brand-secundario border-brand-secundario shadow-sm'
@@ -509,10 +799,10 @@ try {
                 </fieldset>
             </div>
 
-            <!-- Columna derecha: Información, stock, compra y calificación -->
+            <!-- Columna derecha: Conversión above-the-fold antes que descripción y tags -->
             <div class="lg:col-span-6 space-y-6">
-                <div class="p-6 sm:p-7 bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm space-y-5 transition-colors">
-                    <!-- Categoría, subcategoría y badge de stock en tiempo real (RF-03) -->
+                <div class="p-5 sm:p-7 bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm space-y-5 transition-colors">
+                    <!-- 1. Categoría, subcategorías temáticas y StockIndicator en vivo -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-2">
                             <span
@@ -543,8 +833,8 @@ try {
                         />
                     </div>
 
-                    <!-- Título y precio -->
-                    <div class="space-y-2">
+                    <!-- 2. Título y precio exacto de la opción activa -->
+                    <div class="space-y-1.5">
                         <h1
                             class="font-display font-extrabold text-2xl sm:text-3xl text-zinc-900 dark:text-slate-100 leading-tight"
                             data-testid="detail-title"
@@ -552,83 +842,60 @@ try {
                             {{ producto.nombre }}
                         </h1>
 
-                        <p
-                            class="font-mono font-extrabold text-2xl text-brand-primario"
-                            data-testid="detail-price"
-                        >
-                            {{ precioFormateado }}
-                        </p>
-                    </div>
-
-                    <!-- Descripción completa -->
-                    <p
-                        v-if="producto.descripcion"
-                        class="font-sans text-sm sm:text-base text-zinc-600 dark:text-slate-300 leading-relaxed pt-3 border-t border-zinc-100 dark:border-slate-800"
-                        data-testid="detail-description"
-                    >
-                        {{ producto.descripcion }}
-                    </p>
-
-                    <!-- Etiquetas / palabras clave (RF-23) -->
-                    <div
-                        v-if="(producto.palabrasClave?.length ?? 0) > 0"
-                        class="flex flex-wrap gap-1.5 pt-1"
-                        aria-label="Palabras clave del producto"
-                    >
-                        <span
-                            v-for="tag in producto.palabrasClave"
-                            :key="tag"
-                            class="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700 font-sans text-xs text-zinc-600 dark:text-slate-300"
-                        >
-                            #{{ tag }}
-                        </span>
-                    </div>
-
-                    <!-- Selector de cantidad y botones de acción (Lista de Pedido + WhatsApp directo) -->
-                    <div class="pt-4 border-t border-zinc-200 dark:border-slate-800 space-y-3">
-                        <div
-                            v-if="!agotado"
-                            class="flex items-center justify-between gap-4"
-                        >
-                            <span class="font-sans text-xs font-semibold text-zinc-700 dark:text-slate-300">
-                                Cantidad:
+                        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <p
+                                class="font-mono font-extrabold text-2xl text-brand-primario"
+                                data-testid="detail-price"
+                            >
+                                {{ precioFormateado }}
+                            </p>
+                            <span
+                                v-if="varianteActiva"
+                                class="font-mono text-xs font-semibold text-zinc-500 dark:text-slate-400"
+                                data-testid="detail-selected-variant"
+                            >
+                                {{ varianteActiva.nombre }}
                             </span>
-                            <div class="inline-flex items-center rounded-lg border border-zinc-300 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 overflow-hidden">
-                                <button
-                                    type="button"
-                                    class="px-3 py-1.5 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 transition-colors cursor-pointer"
-                                    aria-label="Disminuir cantidad"
-                                    data-testid="detail-decrease-qty"
-                                    @click="disminuirCantidad"
-                                >
-                                    <Minus class="w-4 h-4" aria-hidden="true" />
-                                </button>
-                                <span
-                                    class="px-4 py-1 font-mono text-sm font-bold text-zinc-900 dark:text-slate-100 border-x border-zinc-300 dark:border-slate-700"
-                                    data-testid="detail-qty-value"
-                                >
-                                    {{ cantidadSeleccionada }}
-                                </span>
-                                <button
-                                    type="button"
-                                    :disabled="cantidadSeleccionada >= stockActual"
-                                    class="px-3 py-1.5 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
-                                    aria-label="Aumentar cantidad"
-                                    data-testid="detail-increase-qty"
-                                    @click="aumentarCantidad"
-                                >
-                                    <Plus class="w-4 h-4" aria-hidden="true" />
-                                </button>
-                            </div>
                         </div>
+                    </div>
 
-                        <!-- Botón Agregar a mi lista de pedido -->
+                    <!-- 3. Selector táctil de variantes (solo si el producto tiene variantes) -->
+                    <VariantSelector
+                        v-if="tieneVariantes && (producto.variantes?.length ?? 0) > 0"
+                        :model-value="varianteActiva?._key ?? ''"
+                        :variantes="producto.variantes ?? []"
+                        :stock-por-variante="stockPorVariante"
+                        @update:model-value="manejarSeleccionVariante"
+                    />
+
+                    <!-- 4. Buy Box: Cantidad, Carrito y WhatsApp directo -->
+                    <div
+                        ref="buyBoxRef"
+                        class="pt-4 border-t border-zinc-200 dark:border-slate-800 space-y-3"
+                        data-testid="detail-buy-box"
+                    >
+                        <QuantityStepper
+                            v-if="!agotado && !limiteCarritoDetalle"
+                            v-model="cantidadSeleccionada"
+                            :max="stockRestanteParaAgregar"
+                            test-id-prefix="detail"
+                        />
+
+                        <p
+                            v-if="!agotado && cantidadEnCarrito > 0 && stockRestanteParaAgregar > 0"
+                            class="font-sans text-xs font-medium text-zinc-600 dark:text-slate-300"
+                            data-testid="detail-cart-remaining"
+                        >
+                            Ya tienes {{ cantidadEnCarrito }} en tu carrito (puedes agregar hasta {{ stockRestanteParaAgregar }} más).
+                        </p>
+
+                        <!-- Botón Agregar al carrito -->
                         <button
                             type="button"
-                            :disabled="agotado"
-                            :aria-disabled="agotado"
+                            :disabled="botonDetalleDeshabilitado"
+                            :aria-disabled="botonDetalleDeshabilitado"
                             :class="[
-                                'min-h-[48px] w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-lg font-display font-bold text-base transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer',
+                                'min-h-[48px] w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-lg font-display font-bold text-base transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                                 clasesBotonDetallePedido,
                             ]"
                             data-testid="detail-add-to-order"
@@ -637,7 +904,7 @@ try {
                             <template v-if="agotado">
                                 <span>Agotado</span>
                             </template>
-                            <template v-else-if="limiteStockDetalle">
+                            <template v-else-if="mostrarLimiteDetalle">
                                 <CircleAlert class="w-5 h-5 shrink-0" aria-hidden="true" />
                                 <span>Stock máximo en carrito</span>
                             </template>
@@ -662,6 +929,60 @@ try {
                         />
 
                         <TermsNoticeLink context="product" />
+
+                        <output
+                            v-if="estadoAnuncioCompra"
+                            class="sr-only"
+                            aria-live="polite"
+                        >
+                            {{ estadoAnuncioCompra }}
+                        </output>
+                    </div>
+
+                    <!-- 5. Información secundaria debajo del Buy Box: Descripción y etiquetas colapsables -->
+                    <div
+                        v-if="producto.descripcion || palabrasClaveTotales.length > 0"
+                        class="pt-4 border-t border-zinc-100 dark:border-slate-800 space-y-3"
+                        data-testid="detail-secondary-info"
+                    >
+                        <p
+                            v-if="producto.descripcion"
+                            class="font-sans text-sm sm:text-base text-zinc-600 dark:text-slate-300 leading-relaxed"
+                            data-testid="detail-description"
+                        >
+                            {{ producto.descripcion }}
+                        </p>
+
+                        <section
+                            v-if="palabrasClaveTotales.length > 0"
+                            class="flex flex-wrap items-center gap-1.5"
+                            aria-label="Palabras clave del producto"
+                            data-testid="detail-tags-list"
+                        >
+                            <span
+                                v-for="tag in palabrasClaveVisibles"
+                                :key="tag"
+                                class="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700 font-sans text-xs text-zinc-600 dark:text-slate-300"
+                                data-testid="detail-tag-chip"
+                            >
+                                #{{ tag }}
+                            </span>
+
+                            <button
+                                v-if="etiquetasOcultasCount > 0"
+                                type="button"
+                                class="min-h-[44px] inline-flex items-center px-3 py-1 rounded-full bg-zinc-50 dark:bg-slate-800/70 hover:bg-zinc-200 dark:hover:bg-slate-700 border border-zinc-300 dark:border-slate-600 font-mono text-xs font-bold text-brand-secundario dark:text-sky-300 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                                :aria-expanded="mostrarTodasEtiquetas"
+                                data-testid="detail-tags-toggle"
+                                @click="mostrarTodasEtiquetas = !mostrarTodasEtiquetas"
+                            >
+                                {{
+                                    mostrarTodasEtiquetas
+                                        ? 'Ver menos'
+                                        : `+${etiquetasOcultasCount} etiquetas más`
+                                }}
+                            </button>
+                        </section>
                     </div>
                 </div>
 
@@ -700,6 +1021,8 @@ try {
             <CommentForm
                 :producto-id="producto._id"
                 :comentarios="comentarios"
+                :calificacion-promedio="producto.calificacionPromedio"
+                :rating-count="producto.ratingCount"
                 @rating-updated="manejarRatingActualizado"
             />
 
@@ -717,5 +1040,35 @@ try {
                 :umbral-stock-bajo="umbralStockBajo"
             />
         </template>
+
+        <!-- Barra sticky inferior exclusiva móvil (< lg) cuando el Buy Box sale del viewport y no tapa el footer -->
+        <Transition name="lp-sticky-bar">
+            <div
+                v-if="mostrarBarraStickyMovil"
+                class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+                data-testid="mobile-sticky-cta"
+            >
+                <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300 truncate">
+                            {{ etiquetaStickyMovil }}
+                        </p>
+                        <p class="font-mono font-extrabold text-base text-brand-primario leading-tight">
+                            {{ precioFormateado }}
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-primario text-white font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        data-testid="mobile-sticky-add-button"
+                        @click="manejarAgregarLista"
+                    >
+                        <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Agregar</span>
+                    </button>
+                </div>
+            </div>
+        </Transition>
     </div>
 </template>

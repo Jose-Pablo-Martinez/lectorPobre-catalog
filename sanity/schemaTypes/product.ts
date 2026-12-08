@@ -11,6 +11,7 @@
  */
 
 import { defineArrayMember, defineField, defineType } from 'sanity';
+import { SKU_FORMAT_RE } from './objects/productVariant';
 
 interface ReferenceLike {
     _ref?: string;
@@ -20,7 +21,7 @@ export interface SubcategoryFilterContext {
     document?: Record<string, unknown>;
 }
 
-export interface SubcategoryValidationContext {
+export interface SanityValidationContext {
     document?: Record<string, unknown>;
     getClient: (options: { apiVersion: string }) => {
         fetch: (
@@ -28,6 +29,53 @@ export interface SubcategoryValidationContext {
             params?: Record<string, unknown>
         ) => Promise<number>;
     };
+}
+
+export type SubcategoryValidationContext = SanityValidationContext;
+
+/**
+ * Indica si el documento de producto tiene variantes declaradas en `variantes[]`.
+ * Se usa para ocultar campos de producto simple (`sku`, `precio`, `stock` raíz)
+ * y evitar doble fuente de verdad en Sanity Studio.
+ */
+export function hasVariantsInDocument(doc?: Record<string, unknown>): boolean {
+    return Array.isArray(doc?.variantes) && doc.variantes.length > 0;
+}
+
+/**
+ * Valida asíncronamente contra Sanity que ninguno de los SKUs indicados esté
+ * registrado en otro producto (ni en `sku` raíz ni dentro de `variantes[]`),
+ * excluyendo el documento actual y su borrador (`drafts.`).
+ */
+export async function validateGlobalSkuUniqueness(
+    skus: readonly string[],
+    context: SanityValidationContext
+): Promise<true | string> {
+    const cleanSkus = Array.from(
+        new Set(skus.map((sku) => sku.trim()).filter((sku) => sku.length > 0))
+    );
+    if (cleanSkus.length === 0) {
+        return true;
+    }
+
+    const rawId =
+        typeof context.document?._id === 'string' ? context.document._id.trim() : '';
+    const publishedId = rawId.replace(/^drafts\./, '');
+    const draftId = publishedId ? `drafts.${publishedId}` : '';
+
+    const client = context.getClient({ apiVersion: '2024-01-01' });
+    const collisionCount = await client.fetch(
+        `count(*[
+            _type == "producto"
+            && !(_id in [$publishedId, $draftId])
+            && (sku in $skus || count(variantes[sku in $skus]) > 0)
+        ])`,
+        { publishedId, draftId, skus: cleanSkus }
+    );
+
+    return collisionCount > 0
+        ? 'Uno o más SKUs ya están registrados en otro producto del catálogo.'
+        : true;
 }
 
 function extractCategoryRef(document?: Record<string, unknown>): string {
@@ -136,7 +184,8 @@ export const product = defineType({
             name: 'subcategorias',
             title: 'Subcategorías (opcional)',
             type: 'array',
-            description: 'Puedes asignar una o varias subcategorías, siempre que todas pertenezcan a la misma categoría seleccionada. Independiente de las palabras clave.',
+            description:
+                'Colecciones o temáticas dentro de la categoría padre (ej. Lucha Libre, Locales, Ediciones Especiales). NO uses subcategorías para dimensiones vendibles como Tamaño o Acabado; para eso usa Variantes. Independiente de las palabras clave.',
             of: [
                 defineArrayMember({
                     type: 'reference',
@@ -157,18 +206,99 @@ export const product = defineType({
                     ),
         }),
         defineField({
+            name: 'sku',
+            title: 'SKU único (opcional)',
+            type: 'string',
+            description:
+                'Código único en mayúsculas, números, "-" o "_" (3–40 chars) para productos simples. Se oculta automáticamente si defines variantes.',
+            hidden: ({ document }) => hasVariantsInDocument(document),
+            validation: (Rule) =>
+                Rule.custom(async (value, context) => {
+                    const doc = context.document as Record<string, unknown> | undefined;
+                    if (hasVariantsInDocument(doc)) return true;
+                    if (value === undefined || value === null || value === '') {
+                        return true;
+                    }
+                    if (typeof value !== 'string' || !SKU_FORMAT_RE.test(value)) {
+                        return 'El SKU debe tener entre 3 y 40 caracteres en mayúsculas, números, "-" o "_".';
+                    }
+                    return validateGlobalSkuUniqueness(
+                        [value],
+                        context as SanityValidationContext
+                    );
+                }),
+        }),
+        defineField({
             name: 'stock',
             title: 'Stock disponible',
             type: 'number',
             // umbralStockBajo es una configuración global que determina
-            // cuándo se muestra la alerta de "pocas unidades" en el frontend
-            validation: Rule => Rule.required().min(0).integer()
+            // cuándo se muestra la alerta de "pocas unidades" en el frontend.
+            // Se oculta cuando el producto gestiona stock por variante.
+            hidden: ({ document }) => hasVariantsInDocument(document),
+            validation: (Rule) =>
+                Rule.custom((value, context) => {
+                    const doc = context.document as Record<string, unknown> | undefined;
+                    if (hasVariantsInDocument(doc)) return true;
+                    if (
+                        typeof value !== 'number' ||
+                        !Number.isInteger(value) ||
+                        value < 0 ||
+                        value > 99999
+                    ) {
+                        return 'El stock debe ser un número entero entre 0 y 99,999 para productos simples.';
+                    }
+                    return true;
+                }),
         }),
         defineField({
             name: 'precio',
             title: 'Precio (opcional)',
             type: 'number',
-            // Opcional: utilizado únicamente en la plantilla del mensaje de WhatsApp (RF-17). No es precio de checkout.
+            // Opcional: utilizado en catálogo y WhatsApp (RF-17). Oculto cuando hay variantes.
+            hidden: ({ document }) => hasVariantsInDocument(document),
+            validation: (Rule) =>
+                Rule.custom((value, context) => {
+                    const doc = context.document as Record<string, unknown> | undefined;
+                    if (hasVariantsInDocument(doc)) return true;
+                    if (value === undefined || value === null) return true;
+                    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+                        return 'El precio debe ser un número mayor o igual a 0.';
+                    }
+                    return true;
+                }),
+        }),
+        defineField({
+            name: 'variantes',
+            title: 'Variantes / Subproductos (opcional)',
+            type: 'array',
+            description:
+                'Combina opciones vendibles (Tamaño, Acabado, Herraje) con SKU, precio, stock e imagen propia opcional. Al agregar al menos una variante, los campos raíz de SKU, precio y stock se ocultan.',
+            of: [defineArrayMember({ type: 'productoVariante' })],
+            validation: (Rule) =>
+                Rule.custom(async (value, context) => {
+                    if (!Array.isArray(value) || value.length === 0) {
+                        return true;
+                    }
+                    const skus = value
+                        .map((item) => (item as { sku?: unknown } | null | undefined)?.sku)
+                        .filter(
+                            (sku): sku is string =>
+                                typeof sku === 'string' && sku.trim().length > 0
+                        )
+                        .map((sku) => sku.trim());
+
+                    if (new Set(skus).size !== skus.length) {
+                        return 'No puedes repetir el mismo SKU entre variantes del mismo producto.';
+                    }
+                    if (skus.length === 0) {
+                        return true;
+                    }
+                    return validateGlobalSkuUniqueness(
+                        skus,
+                        context as SanityValidationContext
+                    );
+                }),
         }),
         defineField({
             name: 'activo',

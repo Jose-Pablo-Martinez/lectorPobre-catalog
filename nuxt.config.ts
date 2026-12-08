@@ -4,6 +4,8 @@ import { registerProductPrerenderRoutes } from './server/utils/sitemap';
 export default defineNuxtConfig({
     compatibilityDate: '2024-04-03',
     devtools: { enabled: false },
+    // Evita errores de pre-transformación "#app-manifest" en Nuxt 3.21 + Vite 7 durante `nuxt dev` sin afectar el build SSG
+    experimental: { appManifest: false },
     modules: ['@nuxtjs/tailwindcss', '@nuxtjs/sanity'],
 
     css: ['~/assets/css/global.css'],

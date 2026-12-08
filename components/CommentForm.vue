@@ -7,18 +7,38 @@
   @satisfies RF-06, RF-07, RF-15, RNF-04, RNF-05
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import {
     AlertCircle,
     ArrowUpDown,
     CheckCircle2,
-    ChevronDown,
-    ChevronUp,
+    ChevronRight,
     MessageSquare,
     Send,
     Star,
 } from 'lucide-vue-next';
+import BaseSelect from '~/components/BaseSelect.vue';
+import CommentFilterBar from '~/components/CommentFilterBar.vue';
+import CommentItemCard from '~/components/CommentItemCard.vue';
+import CommentsModal from '~/components/CommentsModal.vue';
 import PrimaryButton from '~/components/PrimaryButton.vue';
+import {
+    COMMENT_PREVIEW_LIMIT,
+    COMMENT_SORT_OPTIONS,
+    countCommentsByRating,
+    filterAndSortComments,
+    getApprovedComments,
+    getEmptyFilterMessage,
+    type CommentRatingFilter,
+    type CommentSortOrder,
+} from '~/composables/comments/commentFilters';
 import { COMMENT_MAX_LENGTH, COMMENT_MIN_LENGTH } from '~/composables/useComment';
 import {
     getOrCreateUserId,
@@ -37,9 +57,11 @@ import type { Comentario } from '~/types/sanity';
 export interface CommentFormProps {
     productoId: string;
     comentarios?: Comentario[];
+    calificacionPromedio?: number | null;
+    ratingCount?: number | null;
     ratingFetcher?: (payload: RatingPayload) => Promise<ApiResponse>;
     commentFetcher?: (payload: CommentPayload) => Promise<ApiResponse>;
-    fetcher?: (payload: any) => Promise<ApiResponse>;
+    fetcher?: (payload: CommentPayload | RatingPayload) => Promise<ApiResponse>;
 }
 
 export interface RatingUpdatedPayload {
@@ -50,6 +72,8 @@ export interface RatingUpdatedPayload {
 
 const props = withDefaults(defineProps<CommentFormProps>(), {
     comentarios: () => [],
+    calificacionPromedio: null,
+    ratingCount: null,
     ratingFetcher: undefined,
     commentFetcher: undefined,
     fetcher: undefined,
@@ -99,10 +123,11 @@ onBeforeUnmount(() => {
     if (timeoutComentario) clearTimeout(timeoutComentario);
 });
 
-// Filtrado, orden y paginación de comentarios
-const orden = ref<'recientes' | 'antiguos'>('recientes');
-const filtroEstrella = ref<number | null>(null);
-const mostrarTodos = ref<boolean>(false);
+// Filtrado, orden y modal de comentarios completos
+const orden = ref<CommentSortOrder>('recientes');
+const filtroEstrella = ref<CommentRatingFilter>(null);
+const modalComentariosAbierto = ref<boolean>(false);
+const toggleCommentsButtonRef = useTemplateRef<HTMLButtonElement>('toggleCommentsButtonRef');
 
 const caracteresRestantes = computed(
     () => COMMENT_MAX_LENGTH - textoComentario.value.length
@@ -153,42 +178,28 @@ watch(
 );
 
 // Comentarios aprobados globales
-const comentariosAprobados = computed<Comentario[]>(() => {
-    return comentariosLocales.value.filter(
-        (c) => !c.estado || c.estado === 'aprobado'
-    );
-});
+const comentariosAprobados = computed<Comentario[]>(() =>
+    getApprovedComments(comentariosLocales.value)
+);
 
-// Conteo por estrella para los botones de filtro
-const conteoPorNivel = computed(() => {
-    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    for (const c of comentariosAprobados.value) {
-        if (typeof c.calificacion === 'number' && c.calificacion >= 1 && c.calificacion <= 5) {
-            counts[c.calificacion] = (counts[c.calificacion] ?? 0) + 1;
-        }
-    }
-    return counts;
-});
+// Conteo por estrella y comentarios sin estrellas para los botones de filtro
+const conteoPorRating = computed(() =>
+    countCommentsByRating(comentariosAprobados.value)
+);
 
 // Comentarios ordenados y filtrados
-const comentariosFiltrados = computed<Comentario[]>(() => {
-    let lista = comentariosAprobados.value;
-    if (filtroEstrella.value !== null) {
-        lista = lista.filter((c) => c.calificacion === filtroEstrella.value);
-    }
-    return [...lista].sort((a, b) => {
-        const fechaA = new Date(a.fechaCreacion ?? a._createdAt ?? 0).getTime();
-        const fechaB = new Date(b.fechaCreacion ?? b._createdAt ?? 0).getTime();
-        return orden.value === 'recientes' ? fechaB - fechaA : fechaA - fechaB;
-    });
-});
+const comentariosFiltrados = computed<Comentario[]>(() =>
+    filterAndSortComments(
+        comentariosAprobados.value,
+        filtroEstrella.value,
+        orden.value
+    )
+);
 
-const comentariosVisibles = computed<Comentario[]>(() => {
-    if (mostrarTodos.value) {
-        return comentariosFiltrados.value;
-    }
-    return comentariosFiltrados.value.slice(0, 4);
-});
+// Vista previa limitada en línea; el listado completo se consulta en CommentsModal
+const comentariosVisibles = computed<Comentario[]>(() =>
+    comentariosFiltrados.value.slice(0, COMMENT_PREVIEW_LIMIT)
+);
 
 // Dirty checking y estado dinámico del botón
 const tieneEstrellas = computed(
@@ -254,19 +265,6 @@ const estrellaFormActiva = (indice: number): boolean => {
         return indice <= hoverEstrella.value;
     }
     return indice <= estrellaSeleccionada.value;
-};
-
-const formatearFecha = (iso?: string): string => {
-    if (!iso) return '';
-    try {
-        return new Intl.DateTimeFormat('es-MX', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        }).format(new Date(iso));
-    } catch {
-        return '';
-    }
 };
 
 const ejecutarFetchRating = async (
@@ -474,11 +472,11 @@ const manejarSubmit = async (): Promise<void> => {
         aria-labelledby="comments-heading"
         data-testid="comment-section"
     >
-        <!-- Encabezado y selector de orden -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Encabezado y selector de orden Mobile-First -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-center gap-2">
                 <MessageSquare
-                    class="w-5 h-5 text-brand-secundario"
+                    class="w-5 h-5 text-brand-secundario shrink-0"
                     aria-hidden="true"
                 />
                 <h2
@@ -491,109 +489,46 @@ const manejarSubmit = async (): Promise<void> => {
 
             <div
                 v-if="comentariosAprobados.length > 1"
-                class="flex items-center gap-2 font-sans text-xs"
+                class="flex items-center justify-between sm:justify-end gap-2 font-sans text-xs"
             >
-                <ArrowUpDown
-                    class="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400"
-                    aria-hidden="true"
-                />
-                <label for="comment-sort" class="font-semibold text-zinc-600 dark:text-slate-300">
-                    Ordenar:
-                </label>
-                <select
+                <span class="inline-flex items-center gap-1.5 font-semibold text-zinc-600 dark:text-slate-300 shrink-0">
+                    <ArrowUpDown
+                        class="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400"
+                        aria-hidden="true"
+                    />
+                    <span>Ordenar:</span>
+                </span>
+                <BaseSelect
                     id="comment-sort"
                     v-model="orden"
-                    class="px-3 py-1.5 bg-white dark:bg-slate-800 rounded-lg border border-zinc-300 dark:border-slate-700 font-sans text-xs font-medium text-zinc-700 dark:text-slate-200 shadow-sm focus:border-brand-secundario focus:ring-2 focus:ring-brand-secundario/20 focus:outline-none"
-                    data-testid="comment-sort-select"
-                >
-                    <option value="recientes">Más recientes primero</option>
-                    <option value="antiguos">Más antiguos primero</option>
-                </select>
+                    :options="COMMENT_SORT_OPTIONS"
+                    label="Ordenar comentarios"
+                    aria-label="Ordenar comentarios"
+                    test-id-prefix="comment-sort"
+                />
             </div>
         </div>
 
-        <!-- Filtros por nivel de estrellas -->
-        <div
+        <!-- Filtros táctiles por calificación (desplazamiento horizontal en móvil) -->
+        <CommentFilterBar
             v-if="comentariosAprobados.length > 0"
-            class="flex flex-wrap items-center gap-2"
-            data-testid="rating-filter-bar"
-            aria-label="Filtrar comentarios por calificación"
-        >
-            <button
-                type="button"
-                class="px-3 py-1 rounded-full font-sans text-xs font-semibold transition-colors cursor-pointer"
-                :class="
-                    filtroEstrella === null
-                        ? 'bg-brand-secundario text-white shadow-sm'
-                        : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700'
-                "
-                data-testid="filter-star-all"
-                @click="filtroEstrella = null"
-            >
-                Todos ({{ comentariosAprobados.length }})
-            </button>
-            <button
-                v-for="estrella in [5, 4, 3, 2, 1]"
-                :key="estrella"
-                type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-sans text-xs font-semibold transition-colors cursor-pointer"
-                :class="
-                    filtroEstrella === estrella
-                        ? 'bg-brand-secundario text-white shadow-sm'
-                        : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700'
-                "
-                :data-testid="`filter-star-${estrella}`"
-                @click="filtroEstrella = estrella"
-            >
-                <span>{{ estrella }}</span>
-                <Star class="w-3 h-3 fill-brand-acento text-amber-500 dark:text-amber-400" aria-hidden="true" />
-                <span>({{ conteoPorNivel[estrella] ?? 0 }})</span>
-            </button>
-        </div>
+            v-model="filtroEstrella"
+            :total-count="comentariosAprobados.length"
+            :counts="conteoPorRating"
+            test-id-prefix="filter-star"
+        />
 
-        <!-- Lista de comentarios aprobados con scroll/paginación si hay más de 4 -->
+        <!-- Vista previa en línea (máximo 4 comentarios sin scroll interno) -->
         <div
             v-if="comentariosVisibles.length > 0"
             class="space-y-3"
-            :class="{ 'max-h-[500px] overflow-y-auto pr-1': mostrarTodos && comentariosFiltrados.length > 4 }"
             data-testid="approved-comments-list"
         >
-            <article
+            <CommentItemCard
                 v-for="com in comentariosVisibles"
                 :key="com._id"
-                class="p-4 bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm space-y-1.5 overflow-hidden transition-colors"
-                data-testid="comment-item"
-            >
-                <!-- Calificación de la reseña si está disponible -->
-                <div
-                    v-if="com.calificacion"
-                    class="inline-flex items-center gap-0.5 mb-1"
-                    :aria-label="`${com.calificacion} de 5 estrellas`"
-                    data-testid="comment-stars"
-                >
-                    <Star
-                        v-for="s in 5"
-                        :key="s"
-                        class="w-3.5 h-3.5"
-                        :class="
-                            s <= com.calificacion
-                                ? 'fill-brand-acento text-amber-500 dark:text-amber-400'
-                                : 'fill-transparent text-zinc-300 dark:text-slate-600'
-                        "
-                        aria-hidden="true"
-                    />
-                </div>
-
-                <p class="font-sans text-sm text-zinc-800 dark:text-slate-100 leading-relaxed break-words [overflow-wrap:anywhere] whitespace-pre-line">
-                    {{ com.texto }}
-                </p>
-                <span
-                    v-if="com.fechaCreacion ?? com._createdAt"
-                    class="block font-sans text-xs text-zinc-500 dark:text-slate-400"
-                >
-                    {{ formatearFecha(com.fechaCreacion ?? com._createdAt) }}
-                </span>
-            </article>
+                :comment="com"
+            />
         </div>
 
         <!-- Mensaje cuando no hay comentarios para el filtro o en general -->
@@ -602,35 +537,36 @@ const manejarSubmit = async (): Promise<void> => {
             class="p-4 bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm font-sans text-sm text-zinc-600 dark:text-slate-300 transition-colors"
             data-testid="no-comments-message"
         >
-            <template v-if="filtroEstrella !== null">
-                No hay comentarios con {{ filtroEstrella }} estrellas aún.
-            </template>
-            <template v-else>
-                Aún no hay comentarios publicados para esta pieza. Sé la primera persona en dejar tu opinión.
-            </template>
+            {{ getEmptyFilterMessage(filtroEstrella) }}
         </p>
 
-        <!-- Botón expandir/contraer comentarios (Máximo 4 iniciales) -->
+        <!-- Botón táctil visible únicamente cuando hay más de 4 comentarios activos en la vista -->
         <div
-            v-if="comentariosFiltrados.length > 4"
+            v-if="comentariosFiltrados.length > COMMENT_PREVIEW_LIMIT"
             class="flex justify-center"
         >
             <button
+                ref="toggleCommentsButtonRef"
                 type="button"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 font-sans text-xs font-semibold text-zinc-700 dark:text-slate-200 transition-colors cursor-pointer"
+                class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-zinc-50 dark:hover:bg-slate-700 border-2 border-brand-texto dark:border-slate-600 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] font-sans text-xs font-bold text-brand-texto dark:text-slate-100 transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                 data-testid="toggle-comments-button"
-                @click="mostrarTodos = !mostrarTodos"
+                @click="modalComentariosAbierto = true"
             >
-                <template v-if="!mostrarTodos">
-                    <span>Ver todos los comentarios ({{ comentariosFiltrados.length }})</span>
-                    <ChevronDown class="w-4 h-4" aria-hidden="true" />
-                </template>
-                <template v-else>
-                    <span>Ver menos</span>
-                    <ChevronUp class="w-4 h-4" aria-hidden="true" />
-                </template>
+                <span>Ver todos los comentarios ({{ comentariosFiltrados.length }})</span>
+                <ChevronRight class="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
         </div>
+
+        <!-- Modal responsivo completo con resumen discreto por estrellas, filtros y ordenamiento -->
+        <CommentsModal
+            v-model:open="modalComentariosAbierto"
+            v-model:filter="filtroEstrella"
+            v-model:sort="orden"
+            :comments="comentariosAprobados"
+            :calificacion-promedio="props.calificacionPromedio"
+            :rating-count="props.ratingCount"
+            :trigger-element="toggleCommentsButtonRef"
+        />
 
         <!-- Formulario unificado para dejar calificación y comentario -->
         <form
@@ -664,7 +600,7 @@ const manejarSubmit = async (): Promise<void> => {
                         v-for="n in 5"
                         :key="n"
                         type="button"
-                        class="p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario/40 transition-transform hover:scale-110 cursor-pointer"
+                        class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario/40 transition-transform hover:scale-110 cursor-pointer touch-manipulation"
                         :aria-label="`Calificar con ${n} de 5 estrellas`"
                         :data-testid="`star-select-button-${n}`"
                         @mouseenter="hoverEstrella = n"

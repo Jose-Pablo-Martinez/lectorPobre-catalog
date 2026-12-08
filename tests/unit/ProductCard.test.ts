@@ -73,7 +73,7 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         expect(addBtn.text()).toBe('Agotado');
     });
 
-    it('muestra retroalimentación "Stock máximo en carrito" cuando ya se alcanzó todo el stock disponible', async () => {
+    it('muestra retroalimentación "Stock máximo en carrito" y bloquea cuando ya se alcanzó todo el stock disponible', async () => {
         const wrapper = mount(ProductCard, {
             props: {
                 producto: {
@@ -90,8 +90,23 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         await addBtn.trigger('click');
         expect(addBtn.text()).toContain('Agregado a mi carrito');
 
-        // Segundo clic ya no puede agregar más y muestra retroalimentación de límite de stock
+        // Segundo clic ya no puede agregar más, muestra límite y deshabilita el CTA
         await addBtn.trigger('click');
         expect(addBtn.text()).toContain('Stock máximo en carrito');
+        expect(addBtn.attributes('disabled')).toBeDefined();
+
+        // Una nueva tarjeta del mismo producto nace deshabilitada con el límite ya reflejado
+        const secondCard = mount(ProductCard, {
+            props: {
+                producto: {
+                    ...BASE_PRODUCTO,
+                    _id: 'prod-card-stock-1',
+                    stock: 1,
+                },
+            },
+        });
+        const secondBtn = secondCard.find('[data-testid="add-to-order-button"]');
+        expect(secondBtn.text()).toContain('Stock máximo en carrito');
+        expect(secondBtn.attributes('disabled')).toBeDefined();
     });
 });

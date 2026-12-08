@@ -22,6 +22,8 @@ export interface ProtectedImageProps {
     imgClass?: string;
     /** Identificador `data-testid` opcional para el elemento `<img>`. */
     imgTestId?: string;
+    /** Sugerencia de prioridad de descarga para LCP (`high`, `low`, `auto`). */
+    fetchpriority?: 'high' | 'low' | 'auto';
 }
 
 withDefaults(defineProps<ProtectedImageProps>(), {
@@ -31,6 +33,7 @@ withDefaults(defineProps<ProtectedImageProps>(), {
     decoding: 'async',
     imgClass: 'w-full h-full object-cover',
     imgTestId: undefined,
+    fetchpriority: undefined,
 });
 
 const emit = defineEmits<{
@@ -53,6 +56,7 @@ const emit = defineEmits<{
             :height="height"
             :loading="loading"
             :decoding="decoding"
+            :fetchpriority="fetchpriority"
             :data-testid="imgTestId"
             draggable="false"
             class="pointer-events-none select-none"

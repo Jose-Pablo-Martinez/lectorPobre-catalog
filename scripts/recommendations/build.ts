@@ -12,7 +12,10 @@ import { createClient } from '@sanity/client';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SYNONYM_GROUPS } from '../../composables/search/normalize';
+import {
+    buildSearchableVariantMetadata,
+    DEFAULT_SYNONYM_GROUPS,
+} from '../../composables/search/normalize';
 import { verificarIntegridadNumeroWhatsApp } from '../../composables/useWhatsApp';
 import type {
     SearchableCategory,
@@ -105,6 +108,70 @@ export const FALLBACK_BUILD_PRODUCTS: ProductDocument[] = [
         calificacionPromedio: 5.0,
         activo: true,
     },
+    {
+        _id: 'seed-prod-sticker-luchador',
+        nombre: 'Sticker de Psycho Clown',
+        slug: 'sticker-de-psycho-clown',
+        descripcion:
+            'Sticker resistente de Psycho Clown inspirado en la lucha libre mexicana, disponible en distintos tamaños y acabados.',
+        categoria: 'Stickers',
+        palabrasClave: ['psycho clown', 'lucha libre', 'mascara', 'vinilo'],
+        stock: 0,
+        precioMin: 15,
+        precioMax: 25,
+        variantes: [
+            {
+                _key: 'chico-normal',
+                sku: 'STK-PSY-CN',
+                nombre: 'Chico · Normal',
+                atributos: [
+                    { nombre: 'Tamaño', valor: 'Chico' },
+                    { nombre: 'Acabado', valor: 'Normal' },
+                ],
+                precio: 10,
+                stock: 0,
+                activo: true,
+            },
+            {
+                _key: 'chico-holo',
+                sku: 'STK-PSY-CH',
+                nombre: 'Chico · Holográfico',
+                atributos: [
+                    { nombre: 'Tamaño', valor: 'Chico' },
+                    { nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 15,
+                stock: 5,
+                activo: true,
+            },
+            {
+                _key: 'grande-normal',
+                sku: 'STK-PSY-GN',
+                nombre: 'Grande · Normal',
+                atributos: [
+                    { nombre: 'Tamaño', valor: 'Grande' },
+                    { nombre: 'Acabado', valor: 'Normal' },
+                ],
+                precio: 20,
+                stock: 3,
+                activo: true,
+            },
+            {
+                _key: 'grande-holo',
+                sku: 'STK-PSY-GH',
+                nombre: 'Grande · Holográfico',
+                atributos: [
+                    { nombre: 'Tamaño', valor: 'Grande' },
+                    { nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 25,
+                stock: 2,
+                activo: true,
+            },
+        ],
+        calificacionPromedio: 4.9,
+        activo: true,
+    },
 ];
 
 export const FALLBACK_BUILD_CATEGORIES: SearchableCategory[] = [
@@ -137,6 +204,37 @@ function writeJsonArtifact(outputPath: string | undefined, data: unknown): void 
     writeFileSync(outputPath, JSON.stringify(data, null, 2), 'utf8');
 }
 
+function enrichProductPriceBounds(product: ProductDocument): ProductDocument {
+    if (!Array.isArray(product.variantes) || product.variantes.length === 0) {
+        const precioVal =
+            typeof product.precio === 'number' && Number.isFinite(product.precio)
+                ? product.precio
+                : null;
+        return {
+            ...product,
+            precioMin: product.precioMin ?? precioVal,
+            precioMax: product.precioMax ?? precioVal,
+        };
+    }
+
+    const activas = product.variantes.filter((v) => v && v.activo !== false);
+    const conStock = activas.filter((v) => typeof v.stock === 'number' && v.stock > 0);
+    const pool = conStock.length > 0 ? conStock : activas;
+    const precios = pool
+        .map((v) => v.precio)
+        .filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p >= 0);
+
+    if (precios.length === 0) {
+        return { ...product, precioMin: null, precioMax: null };
+    }
+
+    return {
+        ...product,
+        precioMin: Math.min(...precios),
+        precioMax: Math.max(...precios),
+    };
+}
+
 /**
  * Ejecuta el pipeline por etapas (`stages: PipelineStage[]`) de forma determinista.
  * Añadir `ClusteringStage` en el futuro solo requiere inyectar una etapa adicional en `stages`.
@@ -147,7 +245,9 @@ function writeJsonArtifact(outputPath: string | undefined, data: unknown): void 
 export async function runRecommendationPipeline(
     options: RunPipelineOptions
 ): Promise<RunPipelineResult> {
-    const activeProducts = options.products.filter((p) => p.activo !== false);
+    const activeProducts = options.products
+        .filter((p) => p.activo !== false)
+        .map(enrichProductPriceBounds);
     const synonyms =
         (options.synonyms?.length ?? 0) > 0
             ? (options.synonyms ?? DEFAULT_SYNONYM_GROUPS)
@@ -182,6 +282,7 @@ export async function runRecommendationPipeline(
         descripcion: p.descripcion,
         categoria: p.categoria,
         palabrasClave: p.palabrasClave,
+        ...buildSearchableVariantMetadata(p.variantes, p.sku),
     }));
 
     const searchIndex: SearchIndexPayload = {
@@ -271,6 +372,16 @@ async function fetchCatalogFromSanity(): Promise<{
                 palabrasClave,
                 precio,
                 stock,
+                sku,
+                variantes[]{
+                    _key,
+                    sku,
+                    nombre,
+                    atributos[]{ nombre, valor },
+                    precio,
+                    stock,
+                    activo
+                },
                 "calificacionPromedio": select(ratingCount > 0 => round(ratingSum / ratingCount, 1), null),
                 activo
             },

@@ -40,3 +40,9 @@ product-vectors.json
 .env*
 !.env.example
 !sanity/.env.development
+
+# Respaldos de bases de datos
+*.tar
+*.tar.*
+backups/
+sanity/backups

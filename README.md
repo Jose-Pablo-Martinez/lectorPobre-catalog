@@ -12,7 +12,7 @@
 
 **LectorPobre** is a product catalog web platform for an independent art and craft studio specializing in **handmade and semi-artisanal items (custom-designed keychains, art prints, stickers, pins, and accessories made by the owner and lead artist. Note: It is NOT a bookstore / bookshop)**. It is built using a **Jamstack architecture**: a statically generated frontend with Nuxt.js (SSG), content managed through Sanity.io (Headless CMS), serverless backend logic written in Go deployed as Vercel Functions, and global delivery via Vercel's CDN.
 
-The platform allows customers to browse products by category and multi-select combinable subcategories (`AND`), search the catalog with fuzzy tolerance (`Ctrl K`), filter by price range using custom numeric steppers, sort dynamically, inspect stock availability in real time, toggle Light/Dark Mode, save pieces in a local quote/order drawer (`CartDrawer`), rate and comment on products, read institutional/legal pages (`/info`, `/terminos`), and contact the store directly through WhatsApp. In **Release 1** (currently **v1.7.2**), content is managed through Sanity Studio without writing code. A dedicated **Control Panel** hosted on its own domain with complete management features, metrics, CSV stock sync, and automated OWASP security scanning is planned for **Release 2** (see [`docs/panelControlImplementacion.md`](docs/panelControlImplementacion.md)).
+The platform allows customers to browse products by category and multi-select combinable subcategories (`AND`), search the catalog with fuzzy tolerance (`Ctrl K`), filter by price range using custom numeric steppers, sort dynamically, inspect stock availability in real time, toggle Light/Dark Mode, save pieces in a local quote/order drawer (`CartDrawer`), rate and comment on products, read institutional/legal pages (`/info`, `/terminos`), and contact the store directly through WhatsApp. In **Release 1**, content is managed through Sanity Studio without writing code (supporting both simple products and product variants/subproducts). A dedicated **Control Panel** hosted on its own domain with full management features, metrics, CSV stock sync, Meta Commerce catalog integration, and automated OWASP security scanning is planned for **Release 2**.
 
 > **Deployment & Latency Note:** Deployments are hosted on Vercel. Public updates to comments and star ratings have an edge-propagation delay of approximately 2 minutes for other visitors due to technical design choices (Jamstack SSG and Sanity API CDN caching) driven by the project's limited budget constraints.
 
@@ -108,7 +108,7 @@ When the store admin publishes a change in **Sanity Studio**, a webhook triggers
 - **Go** 1.22+ — [go.dev](https://go.dev)
 - **pnpm** 9.x+ — Windows: `iwr https://get.pnpm.io/install.ps1 -useb | iex` / macOS: `brew install pnpm`
 - **Vercel CLI** — `pnpm add -g vercel`
-- A configured [Sanity.io](https://sanity.io) project (see [`docs/implementationPlan.md`](docs/implementationPlan.md) §0.3 and [`sanity/README.md`](sanity/README.md))
+- A configured [Sanity.io](https://sanity.io) project (see [`sanity/README.md`](sanity/README.md))
 
 #### Installation
 
@@ -278,15 +278,13 @@ Full technical documentation is available in the [`docs/`](docs/) folder and [`s
 
 | Document | Description |
 |---|---|
-| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Software Requirements Specification (SRS v1.3) |
-| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Detailed technical architecture |
+| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Software Requirements Specification (SRS v1.4) |
+| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Detailed technical architecture (v2.3) |
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Technology stack rationale |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Coding standards and style guide |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Branching, commits and PR workflow guide |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.2) test plan |
-| [`implementationPlan.md`](docs/implementationPlan.md) | Phased implementation plan (Release 1: Public Store) |
-| [`panelControlImplementacion.md`](docs/panelControlImplementacion.md) | Phased implementation plan (Release 2: Control Panel & CSV stock sync v2.1) |
-| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.3) test plan |
+| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | Fuzzy search & content-based recommendations ADR |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guide to add K-Means clustering over `product-vectors.json` |
 | [`contextoIADisenio.md`](docs/contextoIADisenio.md) | Visual design direction ("Neo-Pop Limpio con Carácter de Taller") |
@@ -324,7 +322,7 @@ The current server-less, zero-dedicated-database architecture (SSG + client-side
 
 **LectorPobre** es una plataforma web de **catálogo de productos de arte y manualidades** para un estudio independiente (artículos hechos a mano y semiartesanales: llaveros de diseño propio, prints de ilustración, stickers, pines y accesorios; **no es una librería**). Está construida con **arquitectura Jamstack**: un frontend generado estáticamente con Nuxt.js (SSG), contenido gestionado a través de Sanity.io (Headless CMS), lógica de backend serverless escrita en Go desplegada como Vercel Functions, y distribución global a través de la CDN de Vercel.
 
-La plataforma permite a los clientes explorar productos por categoría y subcategorías combinables (`AND`), buscar en el catálogo con tolerancia a errores (`Ctrl K`), filtrar por rango de precios con selectores numéricos propios y ordenación dinámica, ver la disponibilidad de stock en tiempo real, alternar entre Modo Claro/Oscuro, armar una lista de pedido/cotización local (`CartDrawer`), calificar y comentar productos, consultar páginas informativas/legales (`/info`, `/terminos`) y contactar directamente a la tienda por WhatsApp. En el **Release 1** (actualmente **v1.7.2**), la gestión de contenido se realiza mediante Sanity Studio sin código. En el **Release 2**, se entregará un **Panel de Control propio** alojado en un dominio independiente con funcionalidades de gestión, métricas, sincronización masiva de stock vía CSV y escaneo automatizado de seguridad OWASP (ver [`docs/panelControlImplementacion.md`](docs/panelControlImplementacion.md)).
+La plataforma permite a los clientes explorar productos por categoría y subcategorías combinables (`AND`), buscar en el catálogo con tolerancia a errores (`Ctrl K`), filtrar por rango de precios con selectores numéricos propios y ordenación dinámica, ver la disponibilidad de stock en tiempo real, alternar entre Modo Claro/Oscuro, armar una lista de pedido/cotización local (`CartDrawer`), calificar y comentar productos, consultar páginas informativas/legales (`/info`, `/terminos`) y contactar directamente a la tienda por WhatsApp. En el **Release 1**, la gestión de contenido se realiza mediante Sanity Studio sin código (con soporte para productos simples y variantes/subproductos). En el **Release 2**, se entregará un **Panel de Control propio** alojado en un dominio independiente con funcionalidades completas de gestión, métricas, sincronización de stock vía CSV, integración con Meta Commerce y escaneo automatizado de seguridad OWASP.
 
 > **Nota sobre despliegue y actualización de datos:** Los despliegues se realizan en Vercel. La actualización de comentarios y estrellas para otros usuarios presenta un retraso de aproximadamente 2 minutos debido a restricciones técnicas de diseño (arquitectura Jamstack SSG y caché CDN de Sanity) asociadas al presupuesto limitado del proyecto.
 
@@ -420,7 +418,7 @@ Cuando el administrador de la tienda publica un cambio en **Sanity Studio**, un 
 - **Go** 1.22+ — [go.dev](https://go.dev)
 - **pnpm** 9.x+ — Windows: `iwr https://get.pnpm.io/install.ps1 -useb | iex` / macOS: `brew install pnpm`
 - **Vercel CLI** — `pnpm add -g vercel`
-- Un proyecto de [Sanity.io](https://sanity.io) configurado (ver [`docs/implementationPlan.md`](docs/implementationPlan.md) §0.3 y [`sanity/README.md`](sanity/README.md))
+- Un proyecto de [Sanity.io](https://sanity.io) configurado (ver [`sanity/README.md`](sanity/README.md))
 
 #### Pasos
 
@@ -590,15 +588,13 @@ La documentación técnica completa se encuentra en la carpeta [`docs/`](docs/) 
 
 | Documento | Descripción |
 |---|---|
-| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Especificación de Requisitos del Sistema (ERS v1.3) |
-| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Arquitectura técnica detallada |
+| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Especificación de Requisitos del Sistema (ERS v1.4) |
+| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Arquitectura técnica detallada (v2.3) |
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Justificación del stack tecnológico |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Estándares de código y guía de estilo |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Guía de ramas, commits y flujo de Pull Requests |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.2) |
-| [`implementationPlan.md`](docs/implementationPlan.md) | Plan de implementación por fases (Release 1: Tienda Pública) |
-| [`panelControlImplementacion.md`](docs/panelControlImplementacion.md) | Plan de implementación por fases (Release 2: Panel de Control y CSV v2.1) |
-| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.3) |
+| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | ADR de búsqueda difusa y recomendaciones basadas en contenido |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guía para añadir clustering K-Means sobre `product-vectors.json` |
 | [`contextoIADisenio.md`](docs/contextoIADisenio.md) | Dirección visual ("Neo-Pop Limpio con Carácter de Taller") |

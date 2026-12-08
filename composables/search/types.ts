@@ -24,6 +24,10 @@ export interface SearchableProduct {
   categoriaSlug?: string;
   /** Etiquetas y palabras clave de búsqueda definidas en Sanity (peso 0.25). */
   palabrasClave?: string[];
+  /** Etiquetas y atributos resumidos de variantes para búsqueda difusa. */
+  variantesResumen?: string[];
+  /** Códigos SKU del producto o sus variantes para coincidencia exacta o prefijo. */
+  skus?: string[];
 }
 
 /**

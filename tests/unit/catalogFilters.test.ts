@@ -252,4 +252,78 @@ describe('P0.0-C: Ordenación Dinámica y Filtros de Precio (catalogFilters.ts)'
         const oversized = Array.from({ length: 15 }, (_, i) => `slug-${i}`).join(',');
         expect(parseSubcategoryFilterParam(oversized)).toHaveLength(MAX_SUBCATEGORY_FILTERS);
     });
+
+    it('UT-VAR-02: filtra por rango de precios y ordena precio_asc/precio_desc sobre mezcla de simples y variantes', () => {
+        const simple65 = crearProducto('simple-65', 'Pin Simple', 65);
+        const variantesMix: Producto = {
+            ...crearProducto('var-mix', 'Sticker Luchador', undefined),
+            stock: 0,
+            variantes: [
+                {
+                    _key: 'cn',
+                    sku: 'STK-CN',
+                    nombre: 'Chico Normal',
+                    precio: 10,
+                    stock: 0,
+                    activo: true,
+                },
+                {
+                    _key: 'ch',
+                    sku: 'STK-CH',
+                    nombre: 'Chico Holo',
+                    precio: 45,
+                    stock: 4,
+                    activo: true,
+                },
+                {
+                    _key: 'gh',
+                    sku: 'STK-GH',
+                    nombre: 'Grande Holo',
+                    precio: 150,
+                    stock: 2,
+                    activo: true,
+                },
+            ],
+        };
+        const variantesInactivas: Producto = {
+            ...crearProducto('var-off', 'Sticker Inactivo', undefined),
+            variantes: [
+                {
+                    _key: 'off',
+                    sku: 'STK-OFF',
+                    nombre: 'Oculto',
+                    precio: 30,
+                    stock: 5,
+                    activo: false,
+                },
+            ],
+        };
+
+        // En < $50: var-mix cumple porque Chico Holo ($45) tiene stock > 0
+        expect(matchesPriceFilter(variantesMix, resolverRangoPrecio('lt50'))).toBe(true);
+        // En [100, 200]: var-mix cumple porque Grande Holo ($150) está en el rango
+        expect(
+            matchesPriceFilter(variantesMix, resolverRangoPrecio('custom', '100', '200'))
+        ).toBe(true);
+        // En [0, 30]: var-mix NO cumple porque Chico Normal ($10) está agotado y las disponibles valen $45 y $150
+        expect(
+            matchesPriceFilter(variantesMix, resolverRangoPrecio('custom', '0', '30'))
+        ).toBe(false);
+        // Variantes todas inactivas no cumplen filtro de precio
+        expect(matchesPriceFilter(variantesInactivas, resolverRangoPrecio('lt50'))).toBe(false);
+
+        const lista = [variantesInactivas, simple65, variantesMix];
+        // precio_asc usa minPrice ($45 para var-mix, $65 para simple65, null al final)
+        expect(ordenarProductos(lista, 'precio_asc').map((p) => p._id)).toEqual([
+            'var-mix',
+            'simple-65',
+            'var-off',
+        ]);
+        // precio_desc usa maxPrice ($150 para var-mix, $65 para simple65, null al final)
+        expect(ordenarProductos(lista, 'precio_desc').map((p) => p._id)).toEqual([
+            'var-mix',
+            'simple-65',
+            'var-off',
+        ]);
+    });
 });

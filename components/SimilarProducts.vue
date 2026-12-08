@@ -10,6 +10,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { Layers } from 'lucide-vue-next';
 import ProductCard from '~/components/ProductCard.vue';
+import { getProductTotalStock } from '~/composables/catalog/productVariants';
 import type { RecommendationOutput } from '~/scripts/recommendations/types';
 import type { Producto } from '~/types/sanity';
 
@@ -103,8 +104,8 @@ const productosSimilares = computed<Producto[]>(() => {
     }
 
     // Despriorizar agotados (RF-03): primero con stock > 0, luego agotados
-    const conStock = candidatos.filter((p) => p.stock > 0);
-    const agotados = candidatos.filter((p) => p.stock <= 0);
+    const conStock = candidatos.filter((p) => getProductTotalStock(p) > 0);
+    const agotados = candidatos.filter((p) => getProductTotalStock(p) <= 0);
 
     return [...conStock, ...agotados].slice(0, props.maxItems);
 });

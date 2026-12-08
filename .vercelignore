@@ -1,3 +1,13 @@
 # Excluir stubs de autenticación de Fase 2 en despliegues de Fase 1 (V-12)
 api/auth
 
+# Excluir instrucciones y skills locales de agentes IA del bundle de despliegue
+AGENTS.md
+.agents
+
+# Excluir respaldos locales de datasets de Sanity
+backups
+sanity/backups
+*.tar
+*.tar.*
+

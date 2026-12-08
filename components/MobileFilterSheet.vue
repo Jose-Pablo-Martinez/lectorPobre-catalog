@@ -72,26 +72,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <dialog
-        v-if="open"
-        open
-        class="fixed inset-0 z-50 flex items-end justify-center w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
-        aria-modal="true"
-        aria-labelledby="mobile-filter-sheet-title"
-        data-testid="mobile-filter-sheet"
-    >
-        <button
-            type="button"
-            tabindex="-1"
-            aria-label="Cerrar panel de filtros"
-            class="fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px] cursor-default"
-            data-testid="mobile-filter-sheet-backdrop"
-            @click="emit('close')"
-        />
-
-        <aside
-            class="relative z-10 w-full max-w-full min-w-0 max-h-[88vh] bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden"
+    <Transition name="lp-sheet">
+        <dialog
+            v-if="open"
+            open
+            class="fixed inset-0 z-50 flex items-end justify-center w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
+            aria-modal="true"
+            aria-labelledby="mobile-filter-sheet-title"
+            data-testid="mobile-filter-sheet"
         >
+            <button
+                type="button"
+                tabindex="-1"
+                aria-label="Cerrar panel de filtros"
+                class="lp-overlay-backdrop fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px] cursor-default"
+                data-testid="mobile-filter-sheet-backdrop"
+                @click="emit('close')"
+            ></button>
+
+            <aside
+                class="lp-sheet-panel relative z-10 w-full max-w-full min-w-0 max-h-[88vh] bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden"
+            >
             <!-- Cabecera del Bottom Sheet -->
             <header class="px-4 pt-2.5 pb-3 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
                 <div
@@ -262,5 +263,6 @@ onBeforeUnmount(() => {
                 </button>
             </footer>
         </aside>
-    </dialog>
+        </dialog>
+    </Transition>
 </template>
