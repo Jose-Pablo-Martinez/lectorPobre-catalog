@@ -465,5 +465,81 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             wrapper.unmount();
             expect(disconnectSpy).toHaveBeenCalledTimes(1);
         });
+
+        it('descuenta piezas ya agregadas al carrito del stepper y oculta barra sticky móvil al entrar el footer en viewport', async () => {
+            const { addItem } = useCart();
+            // Ya hay 2 piezas de chico-holo (stock total 4) en carrito -> solo debe permitir 2 más
+            addItem(DETALLE_VARIANTES, 2, DETALLE_VARIANTES.variantes![1]!);
+
+            const footerEl = document.createElement('footer');
+            document.body.appendChild(footerEl);
+
+            const callbacks: Array<(entries: IntersectionObserverEntry[]) => void> = [];
+            const disconnectSpy = vi.fn();
+
+            vi.stubGlobal(
+                'IntersectionObserver',
+                class {
+                    constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+                        callbacks.push(cb);
+                    }
+                    observe = vi.fn();
+                    disconnect = disconnectSpy;
+                    unobserve = vi.fn();
+                }
+            );
+
+            try {
+                const wrapper = mount(ProductDetailPage, {
+                    props: {
+                        initialProducto: {
+                            ...DETALLE_VARIANTES,
+                            imagenPrincipal: undefined,
+                            imagenes: [],
+                        },
+                        initialConfig: {
+                            numeroWhatsApp: '5219991234567',
+                            umbralStockBajo: 5,
+                        },
+                        initialComentarios: [],
+                        initialCatalogo: [DETALLE_VARIANTES],
+                    },
+                    attachTo: document.body,
+                });
+
+                expect(wrapper.find('[data-testid="detail-cart-remaining"]').text()).toContain(
+                    'Ya tienes 2 en tu carrito (puedes agregar hasta 2 más)'
+                );
+
+                // Stepper topado a 2 restantes
+                await wrapper.find('[data-testid="detail-increase-qty"]').trigger('click');
+                await wrapper.find('[data-testid="detail-increase-qty"]').trigger('click');
+                expect(wrapper.find('[data-testid="detail-qty-value"]').text()).toBe('2');
+
+                // Al cambiar a variante con imagen propia cuando el padre no tiene imagenPrincipal, la muestra
+                expect(wrapper.find('[data-testid="detail-image-placeholder"]').exists()).toBe(true);
+                await wrapper.find('[data-testid="variant-option-0-1"] input[type="radio"]').setValue(true);
+                await wrapper.find('[data-testid="variant-option-1-1"] input[type="radio"]').setValue(true);
+                await flushPromises();
+                expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
+                    'holo'
+                );
+
+                // Buy Box sale -> sticky visible; footer entra -> sticky se oculta para no tapar Términos/Redes
+                expect(callbacks).toHaveLength(2);
+                callbacks[0]!([{ isIntersecting: false } as IntersectionObserverEntry]);
+                await flushPromises();
+                expect(wrapper.find('[data-testid="mobile-sticky-cta"]').exists()).toBe(true);
+
+                callbacks[1]!([{ isIntersecting: true } as IntersectionObserverEntry]);
+                await flushPromises();
+                expect(wrapper.find('[data-testid="mobile-sticky-cta"]').exists()).toBe(false);
+
+                wrapper.unmount();
+                expect(disconnectSpy).toHaveBeenCalledTimes(2);
+            } finally {
+                footerEl.remove();
+            }
+        });
     });
 });

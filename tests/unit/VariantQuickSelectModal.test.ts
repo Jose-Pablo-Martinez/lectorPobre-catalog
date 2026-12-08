@@ -203,12 +203,12 @@ describe('IT-VAR-01: ProductCard con variantes y VariantQuickSelectModal global'
         wrapper.unmount();
     });
 
-    it('VariantQuickSelectModal muestra alerta de stock máximo y cierra al pulsar backdrop o enlace de ficha', async () => {
-        const { addItem } = useCart();
-        const { openQuickSelect } = useVariantQuickSelect();
+    it('VariantQuickSelectModal limita stepper al stock restante en carrito, bloquea al máximo y cierra al pulsar backdrop o enlace', async () => {
+        const { addItem, clearCart } = useCart();
+        const { openQuickSelect, closeQuickSelect } = useVariantQuickSelect();
 
-        // Llenar stock de chico-holo (4) en el carrito antes de abrir el modal
-        addItem(PRODUCTO_CON_VARIANTES, 4, PRODUCTO_CON_VARIANTES.variantes![1]!);
+        // Escenario parcial: chico-holo tiene stock 4 y ya hay 2 en carrito -> solo deja sumar hasta 2
+        addItem(PRODUCTO_CON_VARIANTES, 2, PRODUCTO_CON_VARIANTES.variantes![1]!);
 
         const modalWrapper = mount(VariantQuickSelectModal, {
             attachTo: document.body,
@@ -217,10 +217,29 @@ describe('IT-VAR-01: ProductCard con variantes y VariantQuickSelectModal global'
         openQuickSelect(PRODUCTO_CON_VARIANTES);
         await flushPromises();
 
-        await modalWrapper.find('[data-testid="quick-select-add"]').trigger('click');
+        expect(
+            modalWrapper.find('[data-testid="quick-select-cart-remaining"]').text()
+        ).toContain('Ya tienes 2 en tu carrito (puedes agregar hasta 2 más)');
+
+        await modalWrapper.find('[data-testid="quick-select-increase-qty"]').trigger('click');
+        await modalWrapper.find('[data-testid="quick-select-increase-qty"]').trigger('click');
+        expect(modalWrapper.find('[data-testid="quick-select-qty-value"]').text()).toBe('2');
+
+        closeQuickSelect({ restoreFocus: false });
+        clearCart();
+
+        // Escenario al límite: 4 de 4 en carrito -> deshabilita stepper y botón con alerta
+        addItem(PRODUCTO_CON_VARIANTES, 4, PRODUCTO_CON_VARIANTES.variantes![1]!);
+        openQuickSelect(PRODUCTO_CON_VARIANTES);
+        await flushPromises();
+
+        expect(modalWrapper.find('[data-testid="quick-select-increase-qty"]').exists()).toBe(false);
         expect(
             modalWrapper.find('[data-testid="quick-select-limit-msg"]').exists()
         ).toBe(true);
+        const addBtn = modalWrapper.find('[data-testid="quick-select-add"]');
+        expect(addBtn.attributes('disabled')).toBeDefined();
+        expect(addBtn.text()).toContain('Stock máximo en carrito');
 
         // Backdrop cierra modal
         await modalWrapper.find('[data-testid="quick-select-backdrop"]').trigger('click');
