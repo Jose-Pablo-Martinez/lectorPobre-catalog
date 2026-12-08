@@ -220,5 +220,31 @@ describe('ProtectedImage.vue y proxy /media', () => {
             if (origComplete) Object.defineProperty(proto, 'complete', origComplete);
             if (origNaturalWidth) Object.defineProperty(proto, 'naturalWidth', origNaturalWidth);
         }
+
+        // 7. Imagen LCP (fetchpriority="high"): no bloquea el primer pintado con opacity-0, pero sí transiciona al cambiar src
+        const lcpWrapper = mount(ProtectedImage, {
+            props: {
+                src: '/media?t=lcp1&p=detail',
+                alt: 'Imagen principal LCP',
+                fetchpriority: 'high',
+                loading: 'eager',
+                imgTestId: 'lcp-img',
+            },
+        });
+        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        expect(lcpWrapper.find('[data-testid="lcp-img"]').classes()).toContain('opacity-100');
+
+        await lcpWrapper.find('[data-testid="lcp-img"]').trigger('load');
+        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+
+        await lcpWrapper.setProps({ src: '/media?t=lcp2&p=detail' });
+        await nextTick();
+        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        expect(lcpWrapper.find('[data-testid="lcp-img"]').classes()).toContain('opacity-0');
+
+        await lcpWrapper.find('[data-testid="lcp-img"]').trigger('load');
+        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+        expect(lcpWrapper.find('[data-testid="lcp-img"]').classes()).toContain('opacity-100');
+        lcpWrapper.unmount();
     });
 });
