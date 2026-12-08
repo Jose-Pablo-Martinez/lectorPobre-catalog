@@ -151,15 +151,13 @@ if (initialProducto === undefined) {
             { immediate: true, flush: 'sync' }
         );
 
-        if (pending) {
-            watch(
-                () => pending.value,
-                (isPending) => {
-                    pendingDetalle.value = isPending;
-                },
-                { immediate: true, flush: 'sync' }
-            );
-        }
+        watch(
+            () => pending.value,
+            (isPending) => {
+                pendingDetalle.value = isPending;
+            },
+            { immediate: true, flush: 'sync' }
+        );
     } catch {
         // Fallback seguro en entorno de pruebas unitarias
     }
