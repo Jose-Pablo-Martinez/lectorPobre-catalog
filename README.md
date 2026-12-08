@@ -176,7 +176,11 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, HMAC verification (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Sanity write client using private token (client.go)
 │
-├── components/                  # Reusable Vue 3 components (35 SFCs)
+├── components/                  # Reusable Vue 3 components (42 SFCs)
+│   ├── FeaturedProductCard.vue  # Featured "Me lo dijo un periquito..." card with explainability tooltip (RF-21)
+│   ├── DesktopStickySearchBar.vue # Desktop smart sticky quick-search & filter bar (RF-04, RF-18)
+│   ├── CatalogPagination.vue    # Touch-friendly Neo-Pop catalog pagination controls (>= 44px) (RF-19)
+│   ├── CatalogEmptyState.vue    # Empty catalog state with quick subcategory reset & ProductCard suggestions
 │   ├── CatalogSearchToolbar.vue # Unified desktop/mobile search bar (Ctrl+K), sort & filter controls
 │   ├── MobileFilterSheet.vue    # Touch-friendly bottom sheet for category, sort & price filters
 │   ├── MobileFloatingFilterBar.vue # Smart sticky mobile search/filter bar on scroll-up
@@ -188,6 +192,9 @@ lectorpobre/
 │   ├── ProductCard.vue          # Product tile with ProtectedImage, "Desde $X" pricing & quick actions (RF-01)
 │   ├── ProductCardSkeleton.vue  # Structural mirror skeleton for catalog loading (RF-01, RNF-02)
 │   ├── ProductDetailSkeleton.vue # Split-layout skeleton preventing false 404 on slow nav (RF-02, RNF-02)
+│   ├── ProductGallery.vue       # Product detail 1:1 LCP gallery & 140x140 thumbnails keeping active variant index (RF-02)
+│   ├── ProductSecondaryInfo.vue # Collapsible description & keyword tags below product Buy Box (RF-02, RF-23)
+│   ├── ProductMobileStickyBar.vue # Mobile-only sticky add-to-cart bar respecting safe-area-inset-bottom (RF-02)
 │   ├── ProtectedImage.vue       # Image wrapper with /api/media proxy, shield & cache-safe shimmer skeleton
 │   ├── VariantSelector.vue      # Accessible WAI-ARIA radiogroup chips for multidimensional/flat variants
 │   ├── VariantQuickSelectModal.vue # Global bottom-sheet/modal quick variant selector from catalog cards
@@ -197,7 +204,7 @@ lectorpobre/
 │   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / Info & Legal cards
 │
 ├── composables/                 # Vue 3 business logic (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (pure review filtering, sorting & compact summary helpers)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
 │   ├── ui/                      # focusTrap.ts (shared WAI-ARIA dialog focus management)
@@ -291,7 +298,7 @@ Full technical documentation is available in the [`docs/`](docs/) folder and [`s
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Technology stack rationale |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Coding standards and style guide |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Branching, commits and PR workflow guide |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.4) test plan |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.5) test plan |
 | [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | Fuzzy search & content-based recommendations ADR |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guide to add K-Means clustering over `product-vectors.json` |
@@ -494,7 +501,11 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, verificación HMAC (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Cliente de escritura Sanity (usa token privado) (client.go)
 │
-├── components/                  # Componentes Vue 3 reutilizables (35 SFCs)
+├── components/                  # Componentes Vue 3 reutilizables (42 SFCs)
+│   ├── FeaturedProductCard.vue  # Tarjeta destacada "Me lo dijo un periquito..." con tooltip explicativo (RF-21)
+│   ├── DesktopStickySearchBar.vue # Barra fija inteligente de búsqueda y filtros en escritorio (RF-04, RF-18)
+│   ├── CatalogPagination.vue    # Controles táctiles Neo-Pop de paginación (>= 44px) (RF-19)
+│   ├── CatalogEmptyState.vue    # Estado vacío con limpieza rápida de subcategorías y tarjetas sugeridas ProductCard
 │   ├── CatalogSearchToolbar.vue # Barra de búsqueda (Ctrl+K), orden y filtros en desktop/móvil
 │   ├── MobileFilterSheet.vue    # Bottom sheet táctil de filtros (categorías, orden y presupuesto)
 │   ├── MobileFloatingFilterBar.vue # Barra flotante inteligente en scroll ascendente (móvil)
@@ -506,6 +517,9 @@ lectorpobre/
 │   ├── ProductCard.vue          # Tarjeta de producto con ProtectedImage, "Desde $X" y acciones rápidas (RF-01)
 │   ├── ProductCardSkeleton.vue  # Skeleton estructural espejo para carga del catálogo (RF-01, RNF-02)
 │   ├── ProductDetailSkeleton.vue # Skeleton Split Layout que evita falsos 404 en navegación lenta (RF-02, RNF-02)
+│   ├── ProductGallery.vue       # Galería 1:1 LCP y miniaturas 140x140 preservando índice activo por variante (RF-02)
+│   ├── ProductSecondaryInfo.vue # Descripción y etiquetas #palabrasClave colapsables bajo el Buy Box (RF-02, RF-23)
+│   ├── ProductMobileStickyBar.vue # Barra sticky inferior móvil respetando safe-area-inset-bottom (RF-02)
 │   ├── ProtectedImage.vue       # Envoltorio de imagen con proxy /api/media, escudo y shimmer cache-safe
 │   ├── VariantSelector.vue      # Chips táctiles WAI-ARIA radiogroup para variantes planas/multidimensionales
 │   ├── VariantQuickSelectModal.vue # Modal rápido global (Bottom Sheet móvil) desde tarjetas del catálogo
@@ -515,7 +529,7 @@ lectorpobre/
 │   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / tarjetas Info y Legal
 │
 ├── composables/                 # Lógica de negocio Vue 3 (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (utilidades puras de filtrado, orden y resumen de reseñas)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
 │   ├── ui/                      # focusTrap.ts (gestión compartida de foco WAI-ARIA en modales)
@@ -609,7 +623,7 @@ La documentación técnica completa se encuentra en la carpeta [`docs/`](docs/) 
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Justificación del stack tecnológico |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Estándares de código y guía de estilo |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Guía de ramas, commits y flujo de Pull Requests |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.4) |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.5) |
 | [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | ADR de búsqueda difusa y recomendaciones basadas en contenido |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guía para añadir clustering K-Means sobre `product-vectors.json` |

@@ -1,7 +1,7 @@
 # Plan de Verificación y Validación (V&V) — LectorPobre
 
-> **Versión:** 1.4 (alineado con `ERS v1.5`, `v1.9.0` Variantes ya en producción y `v1.9.1` Skeletons de carga progresiva en redes lentas; suite Go `api/*` y `pkg/*` incl. proxy `/media`, 32 archivos Vitest / 201 pruebas unitarias, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
-> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
+> **Versión:** 1.5 (alineado con `ERS v1.5`, `v1.9.0` Variantes ya en producción, `v1.9.1` Skeletons de carga progresiva y `v1.9.2` Refactorización Modular de `pages/index.vue` y `pages/product/[slug].vue`; suite Go `api/*` y `pkg/*` incl. proxy `/media`, 34 archivos Vitest / 229 pruebas unitarias, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
+> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `planImplementacion_v1.9.2_refactor_paginas.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
 > **Estándar de referencia:** IEEE 829 (Documentación de testing) · ISO/IEC 25010 (Calidad de software)
 > **Stack bajo prueba:** Nuxt.js 3.13+ · Vue 3.5+ · Tailwind CSS 3.4 · Go 1.22+ · Sanity.io v3 · Vercel · pnpm 9+ · Vitest 5 (`happy-dom`, `@vitest/coverage-v8`) · Playwright 1.63+ · SonarQube Cloud · Gitleaks
 
@@ -259,6 +259,14 @@ Herramienta: Vitest + `@vue/test-utils` (`happy-dom`) + mock de `$fetch`
 | `UT-SKEL-02` | `Skeletons estructurales de catálogo y detalle` (`CatalogSkeletons.test.ts`, `v1.9.1`) | `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue` | Render estructural Mobile/Desktop y `prefers-reduced-motion` | `<section aria-busy="true">`, `<output class="sr-only">`, `aspect-square`, `lg:col-span-6`, `motion-safe:animate-pulse`, `Dark Mode`, cero emojis | RF-01, RF-02, RNF-02, RNF-05 |
 | `UT-SKEL-03` | `Estado pending en ficha evita falso 404` (`ProductDetail.test.ts`, `v1.9.1`) | `pages/product/[slug].vue`, `ProductDetailSkeleton.vue` | `initialProducto: null` con `initialPending: true` vs `false` y resolución async | Muestra `product-detail-skeleton` durante carga lenta; `product-not-found` únicamente al resolver nulo | RF-02, RNF-02, RNF-05 |
 | `CommentsModal` | `Modal responsivo de reseñas, filtros y ordenamiento` (`CommentsModal.test.ts`) | `CommentsModal.vue`, `CommentFilterBar.vue`, `commentFilters.ts`, `focusTrap.ts` | Filtros por estrella/sin estrellas, `BaseSelect`, focus trap, `Escape` y retorno de foco | Modal prioriza comentarios, oculta botón expandir con `<= 4` activos y conserva foco accesible | RF-06, RF-07, RNF-05 |
+| `UT-REF-01` | `FeaturedProductCard destacado, carrito y tooltip` (`CatalogPageComponents.test.ts`, `v1.9.2`) | `FeaturedProductCard.vue` | Producto simple, stock máximo, variantes (`useVariantQuickSelect`), agotado, fallback `@error`/reset `_id` y tooltip | Badge, precio `"Desde"`, `ProtectedImage` LCP, `aria-live`, apertura de selector rápido y tooltip accesible | RF-01, RF-14, RF-17, RF-21, RNF-02, RNF-05 |
+| `UT-REF-02` | `DesktopStickySearchBar búsqueda rápida` (`CatalogPageComponents.test.ts`, `v1.9.2`) | `DesktopStickySearchBar.vue` | Estado oculto/visible, consulta activa, contador de filtros y chips activos | Emite `focusSearch`, `openFilters`, `resetAll` y muestra controles condicionales | RF-04, RF-18, RNF-02, RNF-05 |
+| `UT-REF-03` | `CatalogPagination límites y navegación` (`CatalogPageComponents.test.ts`, `v1.9.2`) | `CatalogPagination.vue` | `totalPages <= 1`, primera página y última página | Oculta barra con `<= 1` página, deshabilita extremos y emite `update:currentPage` (`min-h-[44px]`) | RF-19, RNF-05 |
+| `UT-REF-04` | `CatalogEmptyState limpieza y sugerencias` (`CatalogPageComponents.test.ts`, `v1.9.2`) | `CatalogEmptyState.vue` | `<= 1` vs `> 1` subcategorías y productos sugeridos | Limpia múltiples subcategorías (`clearSubcategories`) y renderiza tarjetas reales `ProductCard` | RF-04, RF-18, RNF-05 |
+| `UT-REF-05` | `applyOptimisticRatingUpdate inmutable` (`ProductDetailComponents.test.ts`, `v1.9.2`) | `composables/catalog/productRatingState.ts` | Alta nueva desde `0`, desglose consistente, fallback promedio y modificación de reseña (`count = 0` y `count > 0`) | Recalcula promedio y contadores `1..5` sin mutar entrada ni generar negativos | RF-06 |
+| `UT-REF-06` | `ProductGallery miniaturas, variante y fallback` (`ProductDetailComponents.test.ts`, `v1.9.2`) | `ProductGallery.vue` | Galería con 3 fotos, cambio de variante con misma ref vs cambio de `activeImageRef`/`productId`, `@error` y `images: []` | Preserva miniatura seleccionada al no cambiar ref visual, reinicia al cambiar producto/ref y recupera placeholder | RF-02, RF-12, RNF-02, RNF-05 |
+| `UT-REF-07` | `ProductSecondaryInfo descripción y tags` (`ProductDetailComponents.test.ts`, `v1.9.2`) | `ProductSecondaryInfo.vue` | Vacío, `> 6` etiquetas, expansión/colapso y cambio de props | Oculta sección vacía, alterna `aria-expanded` (`min-h-[44px]`) y reinicia al cambiar props | RF-02, RF-23, RNF-05 |
+| `UT-REF-08` | `ProductMobileStickyBar CTA móvil` (`ProductDetailComponents.test.ts`, `v1.9.2`) | `ProductMobileStickyBar.vue` | `visible: false` vs `true` con etiqueta y precio | Muestra resumen táctil (`min-h-[44px]`) y emite `add` al presionar | RF-02, RF-14, RNF-02, RNF-05 |
 
 ---
 
@@ -673,12 +681,12 @@ jobs:
 
 | Requisito | Pruebas Unitarias | Pruebas Integración | Pruebas Sistema | Pruebas Aceptación |
 |---|---|---|---|---|
-| RF-01 (Catálogo) | UT-VUE-10, UT-VUE-22, `infoAndTerms.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02` | IT-15, IT-16, `IT-VAR-01` | ST-01, ST-28, `ST-VAR-01` | UAT-01, `UAT-VAR-01` |
-| RF-02 (Detalle producto) | UT-VUE-10, `ProductDetail.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03` | IT-17, `IT-VAR-02` | ST-03, `ST-VAR-01`, `ST-VAR-02` | UAT-02, `UAT-VAR-01` |
+| RF-01 (Catálogo) | UT-VUE-10, UT-VUE-22, `infoAndTerms.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-REF-01` | IT-15, IT-16, `IT-VAR-01` | ST-01, ST-28, `ST-VAR-01` | UAT-01, `UAT-VAR-01` |
+| RF-02 (Detalle producto) | UT-VUE-10, `ProductDetail.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03`, `UT-REF-06`, `UT-REF-07`, `UT-REF-08` | IT-17, `IT-VAR-02` | ST-03, `ST-VAR-01`, `ST-VAR-02` | UAT-02, `UAT-VAR-01` |
 | RF-03 (Stock real) | UT-VUE-01 a 04, UT-VUE-14, 15, `UT-VAR-04` | IT-07, `IT-SANITY-05` | ST-06, ST-07, ST-08, `ST-VAR-01` | UAT-03 |
-| RF-04 (Categorías, subcategorías, orden y precio) | `useCatalog.test.ts`, `catalogFilters.test.ts`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*` | IT-SANITY-02 | ST-02, `PC-ST-CAT-01`, `PC-ST-MSUB-01` | UAT-04 |
+| RF-04 (Categorías, subcategorías, orden y precio) | `useCatalog.test.ts`, `catalogFilters.test.ts`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `UT-REF-02`, `UT-REF-04` | IT-SANITY-02 | ST-02, `PC-ST-CAT-01`, `PC-ST-MSUB-01` | UAT-04 |
 | RF-05 (Redes sociales) | UT-VUE-16, `layout.test.ts` | IT-SANITY-04 | ST-16, ST-17 | UAT-16 |
-| RF-06 (Calificación) | UT-GO-05 a 07, UT-GO-15, 16, UT-GO-30, UT-VUE-08, 09, 12, `CommentsModal.test.ts` | IT-02, IT-10, IT-SANITY-02 | ST-11, ST-12 | UAT-08 |
+| RF-06 (Calificación) | UT-GO-05 a 07, UT-GO-15, 16, UT-GO-30, UT-VUE-08, 09, 12, `CommentsModal.test.ts`, `UT-REF-05` | IT-02, IT-10, IT-SANITY-02 | ST-11, ST-12 | UAT-08 |
 | RF-07 (Comentarios) | UT-GO-01 a 04, UT-GO-11 a 14, UT-GO-30, UT-VUE-05 a 07, 17, `CommentsModal.test.ts` | IT-01, IT-08, IT-09, IT-SANITY-02 | ST-09, ST-10, ST-13 | UAT-09 |
 | RF-08 (Login admin) | `PC-UT-01..03` *(Release 2)* | — | ST-19, ST-20 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-09 (Logout admin) | `PC-UT-04` *(Release 2)* | `PC-IT-01` *(Release 2)* | ST-21 *(Release 2)* | UAT-11 *(Release 2)* |
@@ -690,22 +698,22 @@ jobs:
 | RF-15 (Paleta y Dark Mode) | `palette.test.ts`, `useTheme.test.ts`, `layout.test.ts` | IT-SANITY-04 | ST-29 | UAT-15 |
 | RF-16 (Variantes y patrón) | `variant.test.ts`, `design-tokens.test.ts` | IT-SANITY-04 | — | UAT-15 |
 | RF-17 (WhatsApp y carrito) | UT-TS-01, 02, UT-VUE-11, `infoAndTerms.test.ts` | — | ST-14, ST-15, ST-27, ST-28 | UAT-10 |
-| RF-18 (Búsqueda difusa) | UT-GO-08 a 10, 17, `search.test.ts` (`UT-BUS-01..10`) | IT-05, IT-06, IT-11 | ST-05, `PC-ST-SRCH-01` | UAT-05 |
-| RF-19 (Paginación) | `useCatalog.test.ts` | IT-SANITY-04 | ST-04 | UAT-06 |
+| RF-18 (Búsqueda difusa) | UT-GO-08 a 10, 17, `search.test.ts` (`UT-BUS-01..10`), `UT-REF-02`, `UT-REF-04` | IT-05, IT-06, IT-11 | ST-05, `PC-ST-SRCH-01` | UAT-05 |
+| RF-19 (Paginación) | `useCatalog.test.ts`, `UT-REF-03` | IT-SANITY-04 | ST-04 | UAT-06 |
 | RF-20 (SEO/OG/Sitemap) | `sitemap.test.ts`, `structuredData.test.ts` | IT-16 | ST-22, ST-23, ST-24, ST-28 | UAT-07 |
-| RF-21 (Similares y destacado) | `recommendations.test.ts` (`UT-REC-01..12`), `recentlyViewed.test.ts` | — | ST-30 | — |
+| RF-21 (Similares y destacado) | `recommendations.test.ts` (`UT-REC-01..12`), `recentlyViewed.test.ts`, `UT-REF-01` | — | ST-30 | — |
 | RF-22 (Vistos recientemente) | `recentlyViewed.test.ts` (`UT-VUE-18..21`) | — | ST-30 | — |
-| RF-23 (Palabras clave y sinónimos) | `search.test.ts`, `recommendations.test.ts` | IT-SANITY-03, IT-SANITY-04 | ST-05 | — |
+| RF-23 (Palabras clave y sinónimos) | `search.test.ts`, `recommendations.test.ts`, `UT-REF-07` | IT-SANITY-03, IT-SANITY-04 | ST-05 | — |
 | RNF-01 (Sin auth usuarios) | — | — | ST-25, ST-26 | — |
-| RNF-02 (Rendimiento UI) | UT-GO-27, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03` | — | NF-01 a NF-06 | — |
+| RNF-02 (Rendimiento UI) | UT-GO-27, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03`, `UT-REF-01`, `UT-REF-02`, `UT-REF-06`, `UT-REF-08` | — | NF-01 a NF-06 | — |
 | RNF-03 (Stock tiempo real) | UT-VUE-01 a 04 | IT-07 | ST-06, ST-07 | UAT-03 |
 | RNF-04 (Seguridad y `/media`) | UT-GO-18 a 30, UT-VUE-22 | IT-03, IT-04, IT-06 | ST-12, ST-20, SEC-01 a SEC-12 | — |
-| RNF-05 (Responsividad) | UT-VUE-13, UT-VUE-23, `UT-SKEL-02`, `UT-SKEL-03`, `CommentsModal.test.ts` | — | NF-07 a NF-14 | — |
+| RNF-05 (Responsividad) | UT-VUE-13, UT-VUE-23, `UT-SKEL-02`, `UT-SKEL-03`, `CommentsModal.test.ts`, `UT-REF-01..04`, `UT-REF-06..08` | — | NF-07 a NF-14 | — |
 | RNF-06 (Analítica Plausible) | `useAnalytics.test.ts` | — | NF-15 a NF-17 | — |
 | RNF-07 (Costo $0 / perf búsqueda) | `search.test.ts`, `recommendations.test.ts` (`NF-BUS-03`) | — | NF-04, ST-05 | — |
 | RNF-08 (Extensibilidad adaptadores) | `search.test.ts`, `recommendations.test.ts` | — | — | — |
 
 ---
 
-*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.5 (`v1.9.0` Variantes + `v1.9.1` Skeletons) · Reutilizable para Release 2 (Panel de Control)*
+*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.5 (`v1.9.0` Variantes + `v1.9.1` Skeletons + `v1.9.2` Refactorización Modular) · Reutilizable para Release 2 (Panel de Control)*
 *Este plan debe revisarse cuando se agreguen requisitos al ERS o cambien las decisiones de arquitectura.*
