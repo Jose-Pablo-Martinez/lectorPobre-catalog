@@ -82,6 +82,41 @@ export interface ProductoSubcategoriaRef {
     categoriaPadreSlug?: string;
 }
 
+/**
+ * Par clave-valor que describe una dimensión física vendible de una variante
+ * (por ejemplo `Tamaño: Grande` o `Acabado: Holográfico`).
+ */
+export interface VarianteAtributo {
+    _key?: string;
+    nombre: string;
+    valor: string;
+}
+
+/**
+ * Subproducto o variante vendible embebida en un documento `producto`.
+ * Hereda automáticamente `producto.imagenPrincipal` cuando `imagen` es omitida.
+ *
+ * @satisfies RF-01, RF-02, RF-11, RF-12, RF-14
+ */
+export interface ProductoVariante {
+    /** Clave inmutable autogenerada por Sanity en arreglos de objetos. */
+    _key: string;
+    /** Código único global para sincronización CSV POS y Meta Commerce. */
+    sku: string;
+    /** Etiqueta legible (ej. "Grande · Holográfico"). */
+    nombre: string;
+    /** Pares atributo/valor para renderizar selectores agrupados en UI. */
+    atributos?: VarianteAtributo[];
+    /** Precio de venta unitario en MXN. */
+    precio: number;
+    /** Existencias actuales de esta variante. */
+    stock: number;
+    /** Si es false, se oculta esta variante en el catálogo público. */
+    activo?: boolean;
+    /** Imagen propia opcional; si falta, hereda `producto.imagenPrincipal`. */
+    imagen?: SanityImage;
+}
+
 export interface Producto extends SanityDocument {
     _type: 'producto';
     /** Nombre comercial del producto. Requerido. Máximo 120 caracteres. */
@@ -104,10 +139,14 @@ export interface Producto extends SanityDocument {
     };
     /** Subcategorías jerárquicas opcionales vinculadas a la misma categoría padre (`v1.5.0`). */
     subcategorias?: Array<ProductoSubcategoriaRef | null> | null;
+    /** SKU opcional para productos simples (oculto cuando `variantes.length > 0`). */
+    sku?: string;
     /** Unidades disponibles en stock. 0 = botón de contacto deshabilitado. RF-14. */
     stock: number;
-    /** Precio opcional utilizado únicamente en la plantilla del mensaje de WhatsApp. RF-17. */
+    /** Precio opcional utilizado en catálogo y WhatsApp. RF-17. */
     precio?: number;
+    /** Variantes/subproductos opcionales. Vacío u omitido = producto simple. */
+    variantes?: ProductoVariante[];
     /** Si es false, el producto se oculta de todas las consultas públicas del catálogo. RF-13. */
     activo: boolean;
     /**
