@@ -103,17 +103,16 @@ El administrador puede alternar entre 5 paletas desde Sanity Studio con rebuild 
   - [Icono SVG `Package`] *"Sin pedido mínimo — Compra desde 1 pieza"*
   - [Icono SVG `MessageCircle`] *"Atención y pedidos inmediatos por WhatsApp"*
 
-### D. Grilla y Tarjeta de Producto (`TarjetaProducto.vue`):
-- Proporción 1:1 en fondo blanco neutro para resaltar brillos y herrajes (argolla de estrella, corazón, oro o plata).
-- **Badges Flotantes de Texto Puro:** Esquina superior izquierda (*"NUEVO"*, *"OFERTA"*, *"ÚLTIMAS PIEZAS"*) en Rosa Mexicano o Amarillo Cempasúchil.
-- **Botón de Favorito:** Icono SVG de corazón (Lucide `Heart`) flotante en la esquina superior derecha.
-- **Información del producto:**
-  - Categoría en tipografía pequeña (ej. *Llaveros de Acrílico*).
-  - Título en 2 líneas legibles en tipografía moderna Outfit.
-  - Indicador de stock en tiempo real: Píldora con punto indicador SVG o CSS (*"En Stock"*, *"Últimas 3 piezas"*, *"Agotado"*).
-  - Calificación con iconos SVG de estrella rellena dorada (Lucide `Star`).
-  - Precio actual en negrita y precio de lista tachado si tiene descuento.
-  - **Acciones:** Botón *"Ver detalles"* y botón con icono SVG `Plus` para *"Agregar al pedido"*.
+### D. Grilla y Tarjeta de Producto (`ProductCard.vue`) — Actualizado para `v1.9.0`:
+- Proporción 1:1 en fondo blanco neutro para resaltar brillos, acabados y herrajes (argolla de estrella, corazón, oro o plata).
+- **Badges Flotantes de Texto Puro:** Esquina superior izquierda (*"NUEVO"*, *"OFERTA"*, *"AGOTADO"* solo si todas las variantes activas suman `0`) en Rosa Mexicano o Amarillo Cempasúchil.
+- **Botón de Favorito / Calificación:** Indicador SVG de calificación promedio (`LucideStar`) compacto sin obstruir la ilustración.
+- **Información del producto (regla anti-saturación en grid móvil 2 columnas):**
+  - Categoría en tipografía pequeña (ej. *Stickers* o *Llaveros de Acrílico*).
+  - Título en 2 líneas legibles en tipografía moderna Outfit (ej. *Sticker de Psycho Clown*).
+  - Micro-indicador discreto de opciones cuando tiene variantes (ej. `"4 opciones"` con icono SVG `Layers` en 1 línea sutil; **prohibido** incrustar selectores dobles de Tamaño + Acabado dentro de las tarjetas del grid).
+  - Precio actual en negrita monoespaciada (`$XX.XX MXN` en simples/uniformes o **`Desde $XX.XX MXN`** cuando hay variantes con distinto precio).
+  - **Acciones:** En producto simple, botón táctil directo *"Agregar al carrito"* en **1 toque** (`min-h-[44px]`). En producto con variantes, botón *"Elegir opción"* que abre un **Modal / Bottom Sheet global único** (`VariantQuickSelectModal.vue`) reutilizando `VariantSelector.vue` + selector de cantidad + enlace *"Ver ficha completa"*.
 
 ### E. Barra Lateral de Filtros (Filtros por Material y Acabado):
 - Acordeón lateral desplegable (Desktop) o modal de filtros (Móvil):
@@ -126,6 +125,17 @@ El administrador puede alternar entre 5 paletas desde Sanity Studio con rebuild 
   - *¿Cómo se realiza el pago?* (Transferencia bancaria directa o efectivo al entregar).
   - *¿De qué material son los llaveros?* (Acrílico importado de 4mm, doble cara con recubrimiento de resina epóxica anti-rayaduras).
   - *¿Hacen entregas locales y envíos?*
+
+### G. Vista de Detalle de Producto (`pages/product/[slug].vue`) y Selector de Variantes (`VariantSelector.vue`) — `v1.9.0`:
+- **Jerarquía Mobile-First (priorización de conversión y poco ruido visual):**
+  1. Migas de pan limpias + botón `"Volver al catálogo"`.
+  2. Galería 1:1 sincronizada en tiempo real con la variante elegida (`coalesce(variante.imagen, producto.imagenPrincipal)` sin parpadeos) + tira de miniaturas.
+  3. Cabecera del panel de compra: Categoría + Subcategorías temáticas + `StockIndicator` en vivo de la variante activa.
+  4. Título en `Outfit` + Precio exacto de la variante activa en Rosa Mexicano monoespaciado.
+  5. **`VariantSelector.vue`:** **cero `<select>` nativos**; botones táctiles visibles (`min-h-[44px]`) agrupados por dimensión (`Tamaño`, `Acabado`, `Herraje`) con `role="radiogroup"`, icono SVG `Check` en la opción activa y variantes agotadas visibles pero atenuadas/tachadas con etiqueta `"Agotado"`.
+  6. **Buy Box inmediato:** Stepper de cantidad + `"Agregar al carrito"` + `"Comprar por WhatsApp"` (especificando variante) + `TermsNoticeLink`.
+  7. **Bloque secundario debajo del Buy Box:** Descripción completa y etiquetas `#palabrasClave` en estilo discreto acotadas a 6 iniciales con botón expansible `"+N más"`.
+  8. **Barra Sticky Inferior Exclusiva Móvil (`< lg`):** visible únicamente tras hacer scroll fuera del Buy Box (respetando `safe-area-inset-bottom` y oculta cuando `CartDrawer` o `VariantQuickSelectModal` están abiertos). En desktop (`>= lg`) se conserva el Split Layout 50/50 limpio sin barra inferior.
 
 ---
 

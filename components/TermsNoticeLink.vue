@@ -45,14 +45,14 @@ const handleLinkClick = (): void => {
                 }}
             </span>
             {{ ' ' }}
-            <a
-                href="/terminos"
+            <NuxtLink
+                to="/terminos"
                 class="font-semibold text-brand-secundario dark:text-sky-300 underline underline-offset-2 hover:text-brand-primario dark:hover:text-pink-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded"
                 data-testid="terms-notice-link"
                 @click="handleLinkClick"
             >
                 Ver Términos y Condiciones
-            </a>
+            </NuxtLink>
         </p>
     </div>
 </template>

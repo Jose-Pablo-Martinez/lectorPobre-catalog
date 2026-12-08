@@ -12,7 +12,7 @@
 
 **LectorPobre** is a product catalog web platform for an independent art and craft studio specializing in **handmade and semi-artisanal items (custom-designed keychains, art prints, stickers, pins, and accessories made by the owner and lead artist. Note: It is NOT a bookstore / bookshop)**. It is built using a **Jamstack architecture**: a statically generated frontend with Nuxt.js (SSG), content managed through Sanity.io (Headless CMS), serverless backend logic written in Go deployed as Vercel Functions, and global delivery via Vercel's CDN.
 
-The platform allows customers to browse products by category and multi-select combinable subcategories (`AND`), search the catalog with fuzzy tolerance (`Ctrl K`), filter by price range using custom numeric steppers, sort dynamically, inspect stock availability in real time, toggle Light/Dark Mode, save pieces in a local quote/order drawer (`CartDrawer`), rate and comment on products, read institutional/legal pages (`/info`, `/terminos`), and contact the store directly through WhatsApp. In **Release 1** (currently **v1.7.2**), content is managed through Sanity Studio without writing code. A dedicated **Control Panel** hosted on its own domain with complete management features, metrics, CSV stock sync, and automated OWASP security scanning is planned for **Release 2** (see [`docs/panelControlImplementacion.md`](docs/panelControlImplementacion.md)).
+The platform allows customers to browse products by category and multi-select combinable subcategories (`AND`), search the catalog with fuzzy tolerance (`Ctrl K`), filter by price range using custom numeric steppers, sort dynamically, choose product variants/subproducts via tactile `VariantSelector` chips or the global quick-select modal (`VariantQuickSelectModal`, with `?variante=` deep-linking and `ProductGroup` JSON-LD), inspect stock availability in real time per option, enjoy progressive loading skeletons (`ProductCardSkeleton`, `ProductDetailSkeleton`, cache-safe shimmer in `ProtectedImage`, and global `<NuxtLoadingIndicator />`) on slow networks, toggle Light/Dark Mode, save multi-variant lines in a local quote/order drawer (`CartDrawer`), rate and browse customer comments in `CommentsModal`, read institutional/legal pages (`/info`, `/terminos`), and contact the store directly through WhatsApp. In **Release 1**, content is managed through Sanity Studio without writing code (supporting both simple products and embedded product variants). A dedicated **Control Panel** hosted on its own domain with full management features, metrics, CSV stock sync, Meta Commerce catalog integration, and automated OWASP security scanning is planned for **Release 2**.
 
 > **Deployment & Latency Note:** Deployments are hosted on Vercel. Public updates to comments and star ratings have an edge-propagation delay of approximately 2 minutes for other visitors due to technical design choices (Jamstack SSG and Sanity API CDN caching) driven by the project's limited budget constraints.
 
@@ -108,7 +108,7 @@ When the store admin publishes a change in **Sanity Studio**, a webhook triggers
 - **Go** 1.22+ — [go.dev](https://go.dev)
 - **pnpm** 9.x+ — Windows: `iwr https://get.pnpm.io/install.ps1 -useb | iex` / macOS: `brew install pnpm`
 - **Vercel CLI** — `pnpm add -g vercel`
-- A configured [Sanity.io](https://sanity.io) project (see [`docs/implementationPlan.md`](docs/implementationPlan.md) §0.3 and [`sanity/README.md`](sanity/README.md))
+- A configured [Sanity.io](https://sanity.io) project (see [`sanity/README.md`](sanity/README.md))
 
 #### Installation
 
@@ -176,28 +176,42 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, HMAC verification (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Sanity write client using private token (client.go)
 │
-├── components/                  # Reusable Vue 3 components (27 SFCs)
+├── components/                  # Reusable Vue 3 components (42 SFCs)
+│   ├── FeaturedProductCard.vue  # Featured "Me lo dijo un periquito..." card with explainability tooltip (RF-21)
+│   ├── DesktopStickySearchBar.vue # Desktop smart sticky quick-search & filter bar (RF-04, RF-18)
+│   ├── CatalogPagination.vue    # Touch-friendly Neo-Pop catalog pagination controls (>= 44px) (RF-19)
+│   ├── CatalogEmptyState.vue    # Empty catalog state with quick subcategory reset & ProductCard suggestions
 │   ├── CatalogSearchToolbar.vue # Unified desktop/mobile search bar (Ctrl+K), sort & filter controls
 │   ├── MobileFilterSheet.vue    # Touch-friendly bottom sheet for category, sort & price filters
 │   ├── MobileFloatingFilterBar.vue # Smart sticky mobile search/filter bar on scroll-up
 │   ├── ActiveFilterChips.vue    # Removable summary pills for active filters/sort/query
 │   ├── NumericStepperInput.vue  # Custom Neo-Pop stepper numeric input (replaces native spinner)
+│   ├── QuantityStepper.vue      # Touch-friendly quantity stepper bounded by available cart/variant stock
 │   ├── PriceFilterPanel.vue     # Price bounds & preset pills panel
 │   ├── BaseSelect.vue           # Accessible custom select dropdown
-│   ├── ProductCard.vue          # Product tile with ProtectedImage & quick actions (RF-01)
-│   ├── ProtectedImage.vue       # Image wrapper with /api/media proxy & basic hotlink deterrence
-│   ├── CartDrawer.vue           # Local quote/order list drawer with WhatsApp checkout (RF-17)
+│   ├── ProductCard.vue          # Product tile with ProtectedImage, "Desde $X" pricing & quick actions (RF-01)
+│   ├── ProductCardSkeleton.vue  # Structural mirror skeleton for catalog loading (RF-01, RNF-02)
+│   ├── ProductDetailSkeleton.vue # Split-layout skeleton preventing false 404 on slow nav (RF-02, RNF-02)
+│   ├── ProductGallery.vue       # Product detail 1:1 LCP gallery & 140x140 thumbnails keeping active variant index (RF-02)
+│   ├── ProductSecondaryInfo.vue # Collapsible description & keyword tags below product Buy Box (RF-02, RF-23)
+│   ├── ProductMobileStickyBar.vue # Mobile-only sticky add-to-cart bar respecting safe-area-inset-bottom (RF-02)
+│   ├── ProtectedImage.vue       # Image wrapper with /api/media proxy, shield & cache-safe shimmer skeleton
+│   ├── VariantSelector.vue      # Accessible WAI-ARIA radiogroup chips for multidimensional/flat variants
+│   ├── VariantQuickSelectModal.vue # Global bottom-sheet/modal quick variant selector from catalog cards
+│   ├── CartDrawer.vue           # Multi-variant local quote/order list drawer with WhatsApp checkout (RF-17)
 │   ├── SubcategoryChipsList.vue # Combinable AND subcategory chip selector
-│   ├── StarRating.vue / CommentForm.vue / SimilarProducts.vue / RecentlyViewed.vue / ...
-│   └── WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / Info & Legal cards
+│   ├── StarRating.vue / CommentForm.vue / CommentsModal.vue / CommentFilterBar.vue / CommentItemCard.vue
+│   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / Info & Legal cards
 │
 ├── composables/                 # Vue 3 business logic (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
+│   ├── comments/                # commentFilters.ts (pure review filtering, sorting & compact summary helpers)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
+│   ├── ui/                      # focusTrap.ts (shared WAI-ARIA dialog focus management)
 │   ├── content/                 # storeInfoContent.ts, legalTermsContent.ts
 │   ├── useCatalog.ts            # Catalog fetch, filtering, search & sorting (RF-01, RF-04, RF-18)
-│   ├── useCart.ts / useWhatsApp.ts / useTheme.ts / useStock.ts / useRating.ts / useComment.ts
-│   └── useSanityImage.ts / useSafeUrl.ts / useStructuredData.ts / useAnalytics.ts / useRecentlyViewed.ts
+│   ├── useCart.ts / useCartFeedback.ts / useVariantQuickSelect.ts / useWhatsApp.ts / useTheme.ts / useStock.ts
+│   └── useRating.ts / useComment.ts / useSanityImage.ts / useSafeUrl.ts / useStructuredData.ts / useAnalytics.ts / useRecentlyViewed.ts
 │
 ├── plugins/                     # Nuxt startup plugins (Sanity theme palette & visual variant)
 │   ├── palette.ts               # Injects Sanity custom palette & Dark Mode CSS variables (RF-15)
@@ -209,7 +223,8 @@ lectorpobre/
 │
 ├── scripts/                     # Build & developer automation scripts
 │   ├── recommendations/build.ts # Precomputes TF-IDF content-based product recommendations at build time
-│   ├── setup-env.mjs / setup-vercel-go.mjs / seed-staging.mjs
+│   ├── migrations/consolidate-variants.mjs # Idempotent Sanity migration & 301 redirects manifest
+│   └── setup-env.mjs / setup-vercel-go.mjs / seed-staging.mjs
 │
 ├── pages/                       # File-based routes (Nuxt auto-routing)
 │   ├── index.vue                # Main catalog page (RF-01, RF-04, RF-18, RF-19)
@@ -232,7 +247,7 @@ lectorpobre/
 ├── sanity/                      # Sanity Studio v3 configuration & schemas
 │   ├── README.md                # Studio documentation & TypeGen workflow
 │   ├── sanity.config.ts
-│   └── schemaTypes/             # Content schemas (product, category, subcategory, comment, rating, globalConfig)
+│   └── schemaTypes/             # product, category, subcategory, comment, rating, globalConfig + objects/ (productVariant, variantAttribute)
 │
 ├── assets/css/global.css        # CSS custom properties, utility helpers and Neo-Pop design tokens
 ├── go.mod                       # Root Go module (github.com/tu-org/lectorpobre)
@@ -278,15 +293,13 @@ Full technical documentation is available in the [`docs/`](docs/) folder and [`s
 
 | Document | Description |
 |---|---|
-| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Software Requirements Specification (SRS v1.3) |
-| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Detailed technical architecture |
+| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Software Requirements Specification (SRS v1.5) |
+| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Detailed technical architecture (v2.3) |
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Technology stack rationale |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Coding standards and style guide |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Branching, commits and PR workflow guide |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.2) test plan |
-| [`implementationPlan.md`](docs/implementationPlan.md) | Phased implementation plan (Release 1: Public Store) |
-| [`panelControlImplementacion.md`](docs/panelControlImplementacion.md) | Phased implementation plan (Release 2: Control Panel & CSV stock sync v2.1) |
-| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.5) test plan |
+| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | Fuzzy search & content-based recommendations ADR |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guide to add K-Means clustering over `product-vectors.json` |
 | [`contextoIADisenio.md`](docs/contextoIADisenio.md) | Visual design direction ("Neo-Pop Limpio con Carácter de Taller") |
@@ -324,7 +337,7 @@ The current server-less, zero-dedicated-database architecture (SSG + client-side
 
 **LectorPobre** es una plataforma web de **catálogo de productos de arte y manualidades** para un estudio independiente (artículos hechos a mano y semiartesanales: llaveros de diseño propio, prints de ilustración, stickers, pines y accesorios; **no es una librería**). Está construida con **arquitectura Jamstack**: un frontend generado estáticamente con Nuxt.js (SSG), contenido gestionado a través de Sanity.io (Headless CMS), lógica de backend serverless escrita en Go desplegada como Vercel Functions, y distribución global a través de la CDN de Vercel.
 
-La plataforma permite a los clientes explorar productos por categoría y subcategorías combinables (`AND`), buscar en el catálogo con tolerancia a errores (`Ctrl K`), filtrar por rango de precios con selectores numéricos propios y ordenación dinámica, ver la disponibilidad de stock en tiempo real, alternar entre Modo Claro/Oscuro, armar una lista de pedido/cotización local (`CartDrawer`), calificar y comentar productos, consultar páginas informativas/legales (`/info`, `/terminos`) y contactar directamente a la tienda por WhatsApp. En el **Release 1** (actualmente **v1.7.2**), la gestión de contenido se realiza mediante Sanity Studio sin código. En el **Release 2**, se entregará un **Panel de Control propio** alojado en un dominio independiente con funcionalidades de gestión, métricas, sincronización masiva de stock vía CSV y escaneo automatizado de seguridad OWASP (ver [`docs/panelControlImplementacion.md`](docs/panelControlImplementacion.md)).
+La plataforma permite a los clientes explorar productos por categoría y subcategorías combinables (`AND`), buscar en el catálogo con tolerancia a errores (`Ctrl K`), filtrar por rango de precios con selectores numéricos propios y ordenación dinámica, elegir variantes/subproductos mediante el selector táctil `VariantSelector` o el modal rápido global (`VariantQuickSelectModal`, con deep-link `?variante=` y JSON-LD `ProductGroup`), ver la disponibilidad de stock en tiempo real por opción, disfrutar de skeletons de carga progresiva (`ProductCardSkeleton`, `ProductDetailSkeleton`, shimmer cache-safe en `ProtectedImage` e indicador global `<NuxtLoadingIndicator />`) en redes lentas, alternar entre Modo Claro/Oscuro, armar una lista de pedido/cotización multi-variante (`CartDrawer`), calificar y consultar reseñas en `CommentsModal`, leer páginas informativas/legales (`/info`, `/terminos`) y contactar directamente a la tienda por WhatsApp. En el **Release 1**, la gestión de contenido se realiza mediante Sanity Studio sin código (con soporte para productos simples y variantes/subproductos embebidos). En el **Release 2**, se entregará un **Panel de Control propio** alojado en un dominio independiente con funcionalidades completas de gestión, métricas, sincronización de stock vía CSV, integración con Meta Commerce y escaneo automatizado de seguridad OWASP.
 
 > **Nota sobre despliegue y actualización de datos:** Los despliegues se realizan en Vercel. La actualización de comentarios y estrellas para otros usuarios presenta un retraso de aproximadamente 2 minutos debido a restricciones técnicas de diseño (arquitectura Jamstack SSG y caché CDN de Sanity) asociadas al presupuesto limitado del proyecto.
 
@@ -420,7 +433,7 @@ Cuando el administrador de la tienda publica un cambio en **Sanity Studio**, un 
 - **Go** 1.22+ — [go.dev](https://go.dev)
 - **pnpm** 9.x+ — Windows: `iwr https://get.pnpm.io/install.ps1 -useb | iex` / macOS: `brew install pnpm`
 - **Vercel CLI** — `pnpm add -g vercel`
-- Un proyecto de [Sanity.io](https://sanity.io) configurado (ver [`docs/implementationPlan.md`](docs/implementationPlan.md) §0.3 y [`sanity/README.md`](sanity/README.md))
+- Un proyecto de [Sanity.io](https://sanity.io) configurado (ver [`sanity/README.md`](sanity/README.md))
 
 #### Pasos
 
@@ -488,28 +501,42 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, verificación HMAC (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Cliente de escritura Sanity (usa token privado) (client.go)
 │
-├── components/                  # Componentes Vue 3 reutilizables (27 SFCs)
+├── components/                  # Componentes Vue 3 reutilizables (42 SFCs)
+│   ├── FeaturedProductCard.vue  # Tarjeta destacada "Me lo dijo un periquito..." con tooltip explicativo (RF-21)
+│   ├── DesktopStickySearchBar.vue # Barra fija inteligente de búsqueda y filtros en escritorio (RF-04, RF-18)
+│   ├── CatalogPagination.vue    # Controles táctiles Neo-Pop de paginación (>= 44px) (RF-19)
+│   ├── CatalogEmptyState.vue    # Estado vacío con limpieza rápida de subcategorías y tarjetas sugeridas ProductCard
 │   ├── CatalogSearchToolbar.vue # Barra de búsqueda (Ctrl+K), orden y filtros en desktop/móvil
 │   ├── MobileFilterSheet.vue    # Bottom sheet táctil de filtros (categorías, orden y presupuesto)
 │   ├── MobileFloatingFilterBar.vue # Barra flotante inteligente en scroll ascendente (móvil)
 │   ├── ActiveFilterChips.vue    # Chips removibles de filtros, orden y búsqueda activos
 │   ├── NumericStepperInput.vue  # Selector numérico propio Neo-Pop (reemplaza spinner nativo)
+│   ├── QuantityStepper.vue      # Stepper táctil de cantidad acotado por stock disponible y carrito
 │   ├── PriceFilterPanel.vue     # Panel de rango de precios y chips rápidos de presupuesto
 │   ├── BaseSelect.vue           # Selector desplegable accesible personalizado
-│   ├── ProductCard.vue          # Tarjeta de producto con ProtectedImage y acciones rápidas (RF-01)
-│   ├── ProtectedImage.vue       # Envoltorio de imagen con proxy /api/media y disuasión básica
-│   ├── CartDrawer.vue           # Lista de pedido / carrito de cotización local vía WhatsApp (RF-17)
+│   ├── ProductCard.vue          # Tarjeta de producto con ProtectedImage, "Desde $X" y acciones rápidas (RF-01)
+│   ├── ProductCardSkeleton.vue  # Skeleton estructural espejo para carga del catálogo (RF-01, RNF-02)
+│   ├── ProductDetailSkeleton.vue # Skeleton Split Layout que evita falsos 404 en navegación lenta (RF-02, RNF-02)
+│   ├── ProductGallery.vue       # Galería 1:1 LCP y miniaturas 140x140 preservando índice activo por variante (RF-02)
+│   ├── ProductSecondaryInfo.vue # Descripción y etiquetas #palabrasClave colapsables bajo el Buy Box (RF-02, RF-23)
+│   ├── ProductMobileStickyBar.vue # Barra sticky inferior móvil respetando safe-area-inset-bottom (RF-02)
+│   ├── ProtectedImage.vue       # Envoltorio de imagen con proxy /api/media, escudo y shimmer cache-safe
+│   ├── VariantSelector.vue      # Chips táctiles WAI-ARIA radiogroup para variantes planas/multidimensionales
+│   ├── VariantQuickSelectModal.vue # Modal rápido global (Bottom Sheet móvil) desde tarjetas del catálogo
+│   ├── CartDrawer.vue           # Lista de pedido multi-variante vía WhatsApp (RF-17)
 │   ├── SubcategoryChipsList.vue # Selector combinable AND de subcategorías
-│   ├── StarRating.vue / CommentForm.vue / SimilarProducts.vue / RecentlyViewed.vue / ...
-│   └── WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / tarjetas Info y Legal
+│   ├── StarRating.vue / CommentForm.vue / CommentsModal.vue / CommentFilterBar.vue / CommentItemCard.vue
+│   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / tarjetas Info y Legal
 │
 ├── composables/                 # Lógica de negocio Vue 3 (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
+│   ├── comments/                # commentFilters.ts (utilidades puras de filtrado, orden y resumen de reseñas)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
+│   ├── ui/                      # focusTrap.ts (gestión compartida de foco WAI-ARIA en modales)
 │   ├── content/                 # storeInfoContent.ts, legalTermsContent.ts
 │   ├── useCatalog.ts            # Consulta, filtrado, búsqueda y ordenación (RF-01, RF-04, RF-18)
-│   ├── useCart.ts / useWhatsApp.ts / useTheme.ts / useStock.ts / useRating.ts / useComment.ts
-│   └── useSanityImage.ts / useSafeUrl.ts / useStructuredData.ts / useAnalytics.ts / useRecentlyViewed.ts
+│   ├── useCart.ts / useCartFeedback.ts / useVariantQuickSelect.ts / useWhatsApp.ts / useTheme.ts / useStock.ts
+│   └── useRating.ts / useComment.ts / useSanityImage.ts / useSafeUrl.ts / useStructuredData.ts / useAnalytics.ts / useRecentlyViewed.ts
 │
 ├── plugins/                     # Plugins de arranque Nuxt (paleta Sanity y variante visual)
 │   ├── palette.ts               # Inyecta paleta personalizada Sanity y variables Dark Mode (RF-15)
@@ -521,7 +548,8 @@ lectorpobre/
 │
 ├── scripts/                     # Scripts de build y automatización
 │   ├── recommendations/build.ts # Precalcula recomendaciones TF-IDF en tiempo de compilación
-│   ├── setup-env.mjs / setup-vercel-go.mjs / seed-staging.mjs
+│   ├── migrations/consolidate-variants.mjs # Migración idempotente de variantes Sanity y manifiesto 301
+│   └── setup-env.mjs / setup-vercel-go.mjs / seed-staging.mjs
 │
 ├── pages/                       # Rutas basadas en archivos (enrutamiento automático de Nuxt)
 │   ├── index.vue                # Página principal del catálogo (RF-01, RF-04, RF-18, RF-19)
@@ -544,7 +572,7 @@ lectorpobre/
 ├── sanity/                      # Configuración de Sanity Studio v3 y schemas
 │   ├── README.md                # Documentación del Studio y flujo TypeGen
 │   ├── sanity.config.ts
-│   └── schemaTypes/             # Schemas de contenido (product, category, subcategory, comment, rating, globalConfig)
+│   └── schemaTypes/             # product, category, subcategory, comment, rating, globalConfig + objects/ (productVariant, variantAttribute)
 │
 ├── assets/css/global.css        # Custom properties CSS, utilidades y tokens Neo-Pop
 ├── go.mod                       # Módulo Go raíz (github.com/tu-org/lectorpobre)
@@ -590,15 +618,13 @@ La documentación técnica completa se encuentra en la carpeta [`docs/`](docs/) 
 
 | Documento | Descripción |
 |---|---|
-| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Especificación de Requisitos del Sistema (ERS v1.3) |
-| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Arquitectura técnica detallada |
+| [`ERS_LectorPobre.md`](docs/ERS_LectorPobre.md) | Especificación de Requisitos del Sistema (ERS v1.5) |
+| [`Arquitectura_Tecnica_Detallada_LectorPobre.md`](docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) | Arquitectura técnica detallada (v2.3) |
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Justificación del stack tecnológico |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Estándares de código y guía de estilo |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Guía de ramas, commits y flujo de Pull Requests |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.2) |
-| [`implementationPlan.md`](docs/implementationPlan.md) | Plan de implementación por fases (Release 1: Tienda Pública) |
-| [`panelControlImplementacion.md`](docs/panelControlImplementacion.md) | Plan de implementación por fases (Release 2: Panel de Control y CSV v2.1) |
-| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.5) |
+| [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | ADR de búsqueda difusa y recomendaciones basadas en contenido |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guía para añadir clustering K-Means sobre `product-vectors.json` |
 | [`contextoIADisenio.md`](docs/contextoIADisenio.md) | Dirección visual ("Neo-Pop Limpio con Carácter de Taller") |

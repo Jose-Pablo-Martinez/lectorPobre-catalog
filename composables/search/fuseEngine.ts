@@ -31,13 +31,16 @@ import type {
 
 interface IndexedProduct extends SearchableProduct {
     nombreNorm: string;
+    variantesNorm: string;
     palabrasClaveNorm: string;
     categoriaNorm: string;
     descripcionNorm: string;
     nombreWords: string[];
+    variantesWords: string[];
     palabrasClaveWords: string[];
     categoriaWords: string[];
     descripcionWords: string[];
+    skusNorm: string[];
 }
 
 export interface FuseEngineOptions {
@@ -53,9 +56,17 @@ export interface FuseEngineOptions {
 
 const MIN_RELEVANCE_SCORE = 0.5;
 const FIELD_WEIGHTS: ReadonlyArray<
-    readonly ['nombreWords' | 'palabrasClaveWords' | 'categoriaWords' | 'descripcionWords', number]
+    readonly [
+        | 'nombreWords'
+        | 'variantesWords'
+        | 'palabrasClaveWords'
+        | 'categoriaWords'
+        | 'descripcionWords',
+        number,
+    ]
 > = [
     ['nombreWords', 1.0],
+    ['variantesWords', 0.88],
     ['palabrasClaveWords', 0.86],
     ['categoriaWords', 0.78],
     ['descripcionWords', 0.56],
@@ -127,16 +138,38 @@ export class FuseSearchEngine implements SearchEngine {
             const expandedKeywords = expandSynonyms(rawKeywords, this.synonymMap);
             const palabrasClaveNorm = expandedKeywords.join(' ');
 
+            const rawVariantSource = [
+                ...(product.variantesResumen ?? []),
+                ...(product.skus ?? []),
+            ].join(' ');
+            const variantWords = Array.from(
+                new Set([
+                    ...splitNormalizedWords(rawVariantSource),
+                    ...expandSynonyms(tokenize(rawVariantSource, true), this.synonymMap),
+                ])
+            );
+            const variantesNorm = variantWords.join(' ');
+            const skusNorm = Array.from(
+                new Set(
+                    (product.skus ?? [])
+                        .map((sku) => sku.trim().toUpperCase())
+                        .filter((sku) => sku.length > 0)
+                )
+            );
+
             return {
                 ...product,
                 nombreNorm,
+                variantesNorm,
                 palabrasClaveNorm,
                 categoriaNorm,
                 descripcionNorm,
                 nombreWords: splitNormalizedWords(product.nombre),
+                variantesWords: variantWords,
                 palabrasClaveWords: splitNormalizedWords(palabrasClaveNorm),
                 categoriaWords: splitNormalizedWords(product.categoria),
                 descripcionWords: splitNormalizedWords(product.descripcion ?? ''),
+                skusNorm,
             };
         });
 
@@ -146,10 +179,11 @@ export class FuseSearchEngine implements SearchEngine {
             threshold: this.threshold,
             minMatchCharLength: 2,
             keys: [
-                { name: 'nombreNorm', weight: 0.5 },
-                { name: 'palabrasClaveNorm', weight: 0.25 },
-                { name: 'categoriaNorm', weight: 0.15 },
-                { name: 'descripcionNorm', weight: 0.1 },
+                { name: 'nombreNorm', weight: 0.45 },
+                { name: 'variantesNorm', weight: 0.2 },
+                { name: 'palabrasClaveNorm', weight: 0.2 },
+                { name: 'categoriaNorm', weight: 0.1 },
+                { name: 'descripcionNorm', weight: 0.05 },
             ],
         });
     }
@@ -197,16 +231,19 @@ export class FuseSearchEngine implements SearchEngine {
 
         const entityGroups = groups.filter((g) => !g.isGeneric);
         const genericGroups = groups.filter((g) => g.isGeneric);
+        const querySku = query.trim().toUpperCase();
         const results: SearchResult[] = [];
 
         for (const item of this.indexedProducts) {
-            const score = this.scoreProductForGroups(
+            const skuScore = this.scoreSkuMatch(item, querySku);
+            const groupScore = this.scoreProductForGroups(
                 item,
                 normalizedQuery,
                 groups,
                 entityGroups,
                 genericGroups
             );
+            const score = Math.max(skuScore, groupScore);
             if (score > 0) {
                 results.push({ id: item._id, score });
             }
@@ -215,6 +252,22 @@ export class FuseSearchEngine implements SearchEngine {
         const sorted = [...results];
         sorted.sort((a, b) => b.score - a.score);
         return sorted.slice(0, limit);
+    }
+
+    private scoreSkuMatch(item: IndexedProduct, querySku: string): number {
+        if (!querySku || querySku.includes(' ') || item.skusNorm.length === 0) {
+            return 0;
+        }
+        if (item.skusNorm.includes(querySku)) {
+            return 1;
+        }
+        if (
+            querySku.length >= 3 &&
+            item.skusNorm.some((sku) => sku.startsWith(querySku))
+        ) {
+            return 0.95;
+        }
+        return 0;
     }
 
     private evaluateGroupMatch(

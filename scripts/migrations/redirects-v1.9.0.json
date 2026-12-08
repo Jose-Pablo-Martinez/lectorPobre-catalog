@@ -1,0 +1,442 @@
+[
+  {
+    "source": "/product/sticker-g-de-blue-demon-mascara",
+    "destination": "/product/sticker-de-blue-demon-mascara?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-dr-wagner",
+    "destination": "/product/sticker-de-dr-wagner?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-dragon-lee",
+    "destination": "/product/sticker-de-dragon-lee?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-esfinge",
+    "destination": "/product/sticker-de-esfinge?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-faby-apache",
+    "destination": "/product/sticker-de-faby-apache?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-kemalito",
+    "destination": "/product/sticker-de-kemalito?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-kemonito",
+    "destination": "/product/sticker-de-kemonito?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-l-a-park",
+    "destination": "/product/sticker-de-l-a-park?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-los-perros-del-mal",
+    "destination": "/product/sticker-de-los-perros-del-mal?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-mascara-dorada",
+    "destination": "/product/sticker-de-mascara-dorada?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-mistico",
+    "destination": "/product/sticker-de-mistico?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-mr-iguana",
+    "destination": "/product/sticker-de-mr-iguana?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-pagano",
+    "destination": "/product/sticker-de-pagano?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-penta",
+    "destination": "/product/sticker-de-penta?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-psycho-clown",
+    "destination": "/product/sticker-de-psycho-clown?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-rayo-de-plata",
+    "destination": "/product/sticker-de-rayo-de-plata?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-sephirot",
+    "destination": "/product/sticker-de-sephirot?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-shanghai-blanco",
+    "destination": "/product/sticker-de-shanghai-kid?variante=blanco-grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-shanghai-rojo",
+    "destination": "/product/sticker-de-shanghai-kid?variante=rojo-grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-soberano-jr",
+    "destination": "/product/sticker-de-soberano-jr?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-g-de-tinieblas",
+    "destination": "/product/sticker-de-tinieblas?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-bandido",
+    "destination": "/product/sticker-de-bandido?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-blue-demon-mascara",
+    "destination": "/product/sticker-de-blue-demon-mascara?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-dr-wagner",
+    "destination": "/product/sticker-de-dr-wagner?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-dragon-lee",
+    "destination": "/product/sticker-de-dragon-lee?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-esfinge",
+    "destination": "/product/sticker-de-esfinge?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-faby-apache",
+    "destination": "/product/sticker-de-faby-apache?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-kemalito",
+    "destination": "/product/sticker-de-kemalito?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-kemonito",
+    "destination": "/product/sticker-de-kemonito?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-l-a-park",
+    "destination": "/product/sticker-de-l-a-park?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-los-perros-del-mal",
+    "destination": "/product/sticker-de-los-perros-del-mal?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-mascara-dorada",
+    "destination": "/product/sticker-de-mascara-dorada?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-mistico",
+    "destination": "/product/sticker-de-mistico?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-mr-iguana",
+    "destination": "/product/sticker-de-mr-iguana?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-pagano",
+    "destination": "/product/sticker-de-pagano?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-penta",
+    "destination": "/product/sticker-de-penta?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-psycho-clown",
+    "destination": "/product/sticker-de-psycho-clown?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-rayo-de-plata",
+    "destination": "/product/sticker-de-rayo-de-plata?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-sephirot",
+    "destination": "/product/sticker-de-sephirot?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-shanghai-blanco",
+    "destination": "/product/sticker-de-shanghai-kid?variante=blanco-grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-shanghai-rojo",
+    "destination": "/product/sticker-de-shanghai-kid?variante=rojo-grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-soberano-jr",
+    "destination": "/product/sticker-de-soberano-jr?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-gh-de-tinieblas",
+    "destination": "/product/sticker-de-tinieblas?variante=grande-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-grande-de-bandido",
+    "destination": "/product/sticker-de-bandido?variante=grande-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-bandido",
+    "destination": "/product/sticker-de-bandido?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-blue-demon-mascara",
+    "destination": "/product/sticker-de-blue-demon-mascara?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-dr-wagner",
+    "destination": "/product/sticker-de-dr-wagner?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-dragon-lee",
+    "destination": "/product/sticker-de-dragon-lee?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-esfinge",
+    "destination": "/product/sticker-de-esfinge?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-faby-apache",
+    "destination": "/product/sticker-de-faby-apache?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-kemalito",
+    "destination": "/product/sticker-de-kemalito?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-kemonito",
+    "destination": "/product/sticker-de-kemonito?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-l-a-park",
+    "destination": "/product/sticker-de-l-a-park?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-los-perros-del-mal",
+    "destination": "/product/sticker-de-los-perros-del-mal?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-mascara-dorada",
+    "destination": "/product/sticker-de-mascara-dorada?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-mistico",
+    "destination": "/product/sticker-de-mistico?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-mr-iguana",
+    "destination": "/product/sticker-de-mr-iguana?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-pagano",
+    "destination": "/product/sticker-de-pagano?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-penta",
+    "destination": "/product/sticker-de-penta?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-psycho-clown",
+    "destination": "/product/sticker-de-psycho-clown?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-rayo-de-plata",
+    "destination": "/product/sticker-de-rayo-de-plata?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-sephirot",
+    "destination": "/product/sticker-de-sephirot?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-shanghai-blanco",
+    "destination": "/product/sticker-de-shanghai-kid?variante=blanco-pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-shanghai-rojo",
+    "destination": "/product/sticker-de-shanghai-kid?variante=rojo-pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-soberano-jr",
+    "destination": "/product/sticker-de-soberano-jr?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-p-de-tinieblas",
+    "destination": "/product/sticker-de-tinieblas?variante=pequeno-clasico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-bandido",
+    "destination": "/product/sticker-de-bandido?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-blue-demon-mascara",
+    "destination": "/product/sticker-de-blue-demon-mascara?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-dr-wagner",
+    "destination": "/product/sticker-de-dr-wagner?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-dragon-lee",
+    "destination": "/product/sticker-de-dragon-lee?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-esfinge",
+    "destination": "/product/sticker-de-esfinge?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-faby-apache",
+    "destination": "/product/sticker-de-faby-apache?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-kemalito",
+    "destination": "/product/sticker-de-kemalito?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-kemonito",
+    "destination": "/product/sticker-de-kemonito?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-l-a-park",
+    "destination": "/product/sticker-de-l-a-park?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-los-perros-del-mal",
+    "destination": "/product/sticker-de-los-perros-del-mal?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-mascara-dorada",
+    "destination": "/product/sticker-de-mascara-dorada?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-mistico",
+    "destination": "/product/sticker-de-mistico?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-mr-iguana",
+    "destination": "/product/sticker-de-mr-iguana?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-pagano",
+    "destination": "/product/sticker-de-pagano?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-penta",
+    "destination": "/product/sticker-de-penta?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-psycho-clown",
+    "destination": "/product/sticker-de-psycho-clown?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-rayo-de-plata",
+    "destination": "/product/sticker-de-rayo-de-plata?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-sephirot",
+    "destination": "/product/sticker-de-sephirot?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-shanghai-blanco",
+    "destination": "/product/sticker-de-shanghai-kid?variante=blanco-pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-shanghai-rojo",
+    "destination": "/product/sticker-de-shanghai-kid?variante=rojo-pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-soberano-jr",
+    "destination": "/product/sticker-de-soberano-jr?variante=pequeno-holografico",
+    "permanent": true
+  },
+  {
+    "source": "/product/sticker-ph-de-tinieblas",
+    "destination": "/product/sticker-de-tinieblas?variante=pequeno-holografico",
+    "permanent": true
+  }
+]

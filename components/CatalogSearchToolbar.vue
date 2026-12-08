@@ -351,13 +351,13 @@ defineExpose({
                     v-for="(sug, index) in sugerenciasConfirmadas"
                     :key="`saved-${sug.type}-${sug.label}-${index}`"
                 >
-                    <a
+                    <NuxtLink
                         v-if="sug.type === 'producto' && sug.slug"
-                        :href="`/product/${encodeURIComponent(sug.slug)}`"
+                        :to="`/product/${encodeURIComponent(sug.slug)}`"
                         class="min-h-[40px] sm:min-h-[32px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 sm:py-1 text-xs font-medium bg-zinc-100 dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-200 hover:text-zinc-950 border border-zinc-300 dark:border-slate-700 transition-colors touch-manipulation"
                     >
                         <span class="truncate max-w-[calc(100vw-5rem)] sm:max-w-[220px]">{{ sug.label }}</span>
-                    </a>
+                    </NuxtLink>
                     <button
                         v-else
                         type="button"

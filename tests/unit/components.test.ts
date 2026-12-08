@@ -35,29 +35,33 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         closeCart();
     });
 
-    it('UT-VUE-08: StockIndicator muestra Disponibles, Quedan solo X, Agotado y Verificando disponibilidad', () => {
+    it('UT-VUE-08: StockIndicator muestra Disponibles, Quedan solo X, Agotado y Verificando disponibilidad sin iconos decorativos', () => {
         const loadingWrapper = mount(StockIndicator, {
             props: { stock: 10, cargando: true },
         });
         expect(loadingWrapper.find('[data-testid="stock-cargando"]').exists()).toBe(true);
+        expect(loadingWrapper.find('svg').exists()).toBe(true);
         expect(loadingWrapper.text()).toContain('Verificando disponibilidad');
 
         const okWrapper = mount(StockIndicator, {
             props: { stock: 12, umbralStockBajo: 5, mostrarUnidades: true },
         });
         expect(okWrapper.find('[data-testid="stock-disponible"]').exists()).toBe(true);
+        expect(okWrapper.find('svg').exists()).toBe(false);
         expect(okWrapper.text()).toContain('Disponibles');
 
         const lowWrapper = mount(StockIndicator, {
             props: { stock: 3, umbralStockBajo: 5, mostrarUnidades: true },
         });
         expect(lowWrapper.find('[data-testid="stock-bajo"]').exists()).toBe(true);
+        expect(lowWrapper.find('svg').exists()).toBe(false);
         expect(lowWrapper.text()).toContain('Quedan solo 3');
 
         const zeroWrapper = mount(StockIndicator, {
             props: { stock: 0, umbralStockBajo: 5 },
         });
         expect(zeroWrapper.find('[data-testid="stock-agotado"]').exists()).toBe(true);
+        expect(zeroWrapper.find('svg').exists()).toBe(false);
         expect(zeroWrapper.text()).toBe('Agotado');
     });
 
@@ -261,24 +265,30 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
             },
         });
 
-        // Inicialmente muestra máximo 4 comentarios y botón de toggle
+        // Inicialmente muestra máximo 4 comentarios y botón para abrir modal completo
         expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(4);
         expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(true);
 
-        // Expandir todos los comentarios
+        // Abrir el modal completo de comentarios muestra todos (5) y permite cerrarlo
         await wrapper.find('[data-testid="toggle-comments-button"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(5);
+        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        expect(wrapper.findAll('[data-testid="modal-comment-item"]')).toHaveLength(5);
+        await wrapper.find('[data-testid="comments-modal-close"]').trigger('click');
+        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(false);
 
-        // Filtrar por 4 estrellas (solo hay 1)
+        // Filtrar por 4 estrellas (solo hay 1): no debe mostrar el botón "Ver todos los comentarios" (<= 4)
         await wrapper.find('[data-testid="filter-star-4"]').trigger('click');
         expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(1);
+        expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(false);
 
-        // Resetear a todos
+        // Resetear a todos (5 activos > 4): vuelve a mostrar el botón y vista previa máxima de 4 inline
         await wrapper.find('[data-testid="filter-star-all"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(5);
+        expect(wrapper.findAll('[data-testid="comment-item"]')).toHaveLength(4);
+        expect(wrapper.find('[data-testid="toggle-comments-button"]').exists()).toBe(true);
 
-        // Ordenar por antiguos
-        await wrapper.find('[data-testid="comment-sort-select"]').setValue('antiguos');
+        // Ordenar por antiguos mediante BaseSelect
+        await wrapper.find('[data-testid="comment-sort-trigger"]').trigger('click');
+        await wrapper.find('[data-testid="comment-sort-option-antiguos"]').trigger('click');
         expect(wrapper.findAll('[data-testid="comment-item"]')[0]?.text()).toContain(
             'Primer comentario aprobado.'
         );

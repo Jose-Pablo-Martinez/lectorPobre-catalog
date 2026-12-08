@@ -1,8 +1,8 @@
 # Base de Datos No Relacional en LectorPobre — Explicación y Verificación de Esquemas
 
-> **Versión:** 1.0
-> **Documentos base:** `Arquitectura_Tecnica_Detallada_LectorPobre.md` · `ERS_LectorPobre.md` · `implementationPlan.md` (§2.1)
-> **Propósito:** Explicar, sin dar por hecho experiencia previa con bases de datos NoSQL, cómo funciona el modelo de datos de Sanity.io y verificar que los esquemas definidos en la Fase 2 del plan de implementación son correctos respecto a la arquitectura y al ERS.
+> **Versión:** 2.0 *(Actualizada a `v1.9.0`: añade esquema `subcategoria` vigente, objetos embebidos `productoVariante` y `varianteAtributo` para variantes/subproductos, herencia de imagen `coalesce`, `sku` único global y desglose por estrellas `rating1Count`–`rating5Count`)*
+> **Documentos base:** `Arquitectura_Tecnica_Detallada_LectorPobre.md` · `ERS_LectorPobre.md` · `implementationPlan.md` (§2.1) · `planImplementacion_v1.9.0_variantes.md`
+> **Propósito:** Explicar, sin dar por hecho experiencia previa con bases de datos NoSQL, cómo funciona el modelo de datos de Sanity.io y verificar que los esquemas vigentes (incluyendo variantes/subproductos en `v1.9.0`) son consistentes con la arquitectura y el ERS.
 
 ---
 
@@ -66,40 +66,56 @@ Dentro de un dataset, **todos los documentos conviven juntos**, sin importar su 
 
 ---
 
-## 3. Los 5 esquemas definidos para LectorPobre
+## 3. Los esquemas definidos para LectorPobre (`v1.9.0`)
 
-Cada esquema (`sanity/schemas/*.ts`) define los campos que **puede** tener un tipo de documento. A continuación, cada uno con su trazabilidad al ERS.
+Cada esquema (`sanity/schemaTypes/*.ts` y `sanity/schemaTypes/objects/*.ts`) define los campos que **puede** tener un documento u objeto embebido. A continuación, cada uno con su trazabilidad al ERS.
 
-### 3.1 `producto`
+### 3.1 `producto` (entidad padre + soporte híbrido de variantes)
 
-Satisface RF-01 (catálogo), RF-02 (detalle), RF-11 (edición), RF-12 (imagen), RF-13 (crear/eliminar), RF-14 (stock).
+Satisface RF-01 (catálogo), RF-02 (detalle), RF-11 (edición), RF-12 (imagen), RF-13 (crear/eliminar), RF-14 (stock), RF-18/RF-23 (búsqueda).
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `nombre` | `string` | Requerido |
-| `slug` | `slug` | URL amigable, generado desde `nombre` — usado en `pages/producto/[slug].vue` |
+| `nombre` | `string` | Requerido (`2..120` caracteres) |
+| `slug` | `slug` | URL amigable, generado desde `nombre` — usado en `pages/product/[slug].vue` |
 | `descripcion` | `text` | — |
-| `imagenPrincipal` | `image` | Con `hotspot` (recorte inteligente) |
-| `imagenes` | `array` de `image` | Galería |
+| `imagenPrincipal` | `image` | Con `hotspot` (recorte inteligente); sirve además como fallback para variantes sin foto propia |
+| `imagenes` | `array` de `image` | Galería general del diseño |
 | `categoria` | **`reference`** a `categoria` | Relación "muchos productos → una categoría" |
-| `stock` | `number` | Requerido, entero ≥ 0 (RF-03, RF-14) |
-| `precio` | `number` | Opcional — usado en el mensaje de WhatsApp |
-| `activo` | `boolean` | Controla si aparece en el catálogo público |
-| `ratingSum` | `number`, `readOnly`, inicial `0` | Contador atómico — suma de todos los valores de `calificacion` recibidos (ver §6) |
-| `ratingCount` | `number`, `readOnly`, inicial `0` | Contador atómico — cantidad total de calificaciones recibidas (ver §6) |
+| `subcategorias` | `array` de **`reference`** a `subcategoria` | Clasificación temática/colección múltiple dentro de la misma `categoria` (validada en Studio) |
+| `sku` | `string` | Opcional en productos simples (`^[A-Z0-9_-]{3,40}$`, único global); **oculto** si `variantes.length > 0` |
+| `stock` | `number` | Entero `0..99999` requerido en productos simples; **oculto** si `variantes.length > 0` |
+| `precio` | `number` | Precio MXN para productos simples; **oculto** si `variantes.length > 0` |
+| `variantes` | `array` de `productoVariante` | **Nuevo en `v1.9.0`:** vacío en productos simples; con 1+ subproductos cuando un diseño tiene tamaños, acabados o herrajes distintos |
+| `activo` | `boolean` | Controla si el producto aparece en el catálogo público |
+| `palabrasClave` | `array` de `string` | Etiquetas libres para Fuse.js y TF-IDF (RF-23) |
+| `ratingSum`, `ratingCount`, `rating1Count`–`rating5Count` | `number`, `readOnly`, inicial `0` | Contadores atómicos actualizados vía `patch.inc` por el handler Go (ver §6) |
 
-> **Nota de nomenclatura:** `ratingSum` y `ratingCount` se nombran en inglés (a diferencia del resto de campos del esquema, en español) porque son campos nuevos, no provenientes del PDF original de requisitos, y por tanto siguen la convención de `DEVELOPMENT_GUIDELINES.md` §5.1/§4.1 para identificadores de nueva creación en el proyecto. El promedio visible al usuario (`calificacionPromedio`) **no se guarda como campo** — se deriva de estos dos contadores en tiempo de consulta (ver §6).
+#### Objetos embebidos de variantes (`sanity/schemaTypes/objects/`)
 
-### 3.2 `categoria`
+* **`productoVariante` (`productVariant.ts`):**
+  * `sku` (`string`, obligatorio, `^[A-Z0-9_-]{3,40}$`, unicidad global validada en GROQ).
+  * `nombre` (`string`, obligatorio, ej. `"Grande · Holográfico"`).
+  * `atributos` (`array` de `varianteAtributo`: pares `{ nombre, valor }`, ej. `Tamaño: Grande`, `Acabado: Holográfico`).
+  * `precio` (`number >= 0`, obligatorio) y `stock` (`integer 0..99999`, obligatorio).
+  * `activo` (`boolean`, inicial `true`).
+  * `imagen` (`image` con `hotspot`, **opcional**): si se omite, el frontend, Meta Commerce y el POS heredan `producto.imagenPrincipal` mediante `coalesce(variante.imagen, ^.imagenPrincipal)`.
+* **`varianteAtributo` (`variantAttribute.ts`):** `{ nombre, valor }` genérico reutilizable para stickers, llaveros, prints o pines.
+
+> **¿Por qué `variantes[]` son objetos embebidos mientras que `comentario`/`calificacion` son documentos con `reference`?**
+> - Un producto tiene un número **pequeño y acotado** de variantes (ej. 2 a 8 opciones), que pertenecen exclusivamente a ese diseño y rara vez reciben escrituras concurrentes de usuarios públicos: embeberlas en `producto` da edición en 1 sola pantalla en Studio, atomicidad de lectura en 1 consulta GROQ y `_key` inmutable automático.
+> - En cambio, `comentario` y `calificacion` tienen cardinalidad potencialmente **ilimitada** y escrituras públicas concurrentes desde Go (ver §4.3), por lo que deben vivir como documentos separados con `reference`.
+
+> **Nota de nomenclatura:** `ratingSum`, `ratingCount` y `rating1Count`–`rating5Count` se nombran en inglés siguiendo la convención de `DEVELOPMENT_GUIDELINES.md` para campos internos añadidos sobre el esquema base. El promedio visible al usuario (`calificacionPromedio`) **no se guarda como campo** — se deriva de estos contadores en tiempo de consulta (ver §6).
+
+### 3.2 `categoria` y `subcategoria`
 
 Satisface RF-04.
 
-| Campo | Tipo | Notas |
+| Esquema / Campo | Tipo | Notas |
 |---|---|---|
-| `nombre` | `string` | Requerido |
-| `slug` | `slug` | — |
-| `descripcion` | `text` | — |
-| `orden` | `number` | Controla el orden de despliegue en el filtro de categorías |
+| `categoria`: `nombre`, `slug`, `descripcion`, `orden` | `string`, `slug`, `text`, `number` | Categorías principales ordenadas por `orden` |
+| `subcategoria`: `nombre`, `slug`, `categoriaPadre` (`reference`), `descripcion`, `orden` | `string`, `slug`, `reference`, `text`, `number` | Subcategorías temáticas jerárquicas dependientes de una `categoria` padre |
 
 ### 3.3 `comentario`
 
@@ -172,7 +188,11 @@ Para traer los datos reales de la categoría (el equivalente a un `JOIN`), la co
 *[_type == "producto" && activo == true]
 | order(_createdAt desc)
 {
-  _id, nombre, slug, descripcion, imagenPrincipal, categoria->{nombre,slug}, stock,
+  _id, nombre, slug, descripcion, imagenPrincipal, sku,
+  categoria->{nombre,slug},
+  "subcategorias": subcategorias[]->{_id, nombre, slug, "categoriaPadreSlug": categoriaPadre->slug.current},
+  stock, precio,
+  variantes[]{ _key, sku, nombre, atributos[]{ _key, nombre, valor }, precio, stock, activo, imagen },
   "calificacionPromedio": select(ratingCount > 0 => round(ratingSum / ratingCount, 1), null)
 }
 ```

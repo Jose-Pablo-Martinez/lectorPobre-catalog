@@ -1,10 +1,20 @@
 <!--
   @file ProtectedImage.vue
-  @description Contenedor de imagen protegido con capa escudo transparente y bloqueo de eventos
-  contextuales/arrastre para disuadir la descarga o copia casual en móvil y escritorio.
-  @satisfies RF-01, RF-02, RNF-04, RNF-05
+  @description Contenedor de imagen protegido con capa escudo transparente, bloqueo de eventos
+  contextuales/arrastre y shimmer skeleton cache-safe (`opacity-0` -> `opacity-100`) para evitar
+  rectángulos vacíos en redes lentas manteniendo `CLS = 0`.
+  @satisfies RF-01, RF-02, RNF-02, RNF-04, RNF-05
 -->
 <script setup lang="ts">
+import {
+    computed,
+    nextTick,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
+
 export interface ProtectedImageProps {
     /** URL de origen de la imagen (preferentemente proxied vía `/media`). */
     src: string;
@@ -22,21 +32,78 @@ export interface ProtectedImageProps {
     imgClass?: string;
     /** Identificador `data-testid` opcional para el elemento `<img>`. */
     imgTestId?: string;
+    /** Sugerencia de prioridad de descarga para LCP (`high`, `low`, `auto`). */
+    fetchpriority?: 'high' | 'low' | 'auto';
+    /** Controla si se muestra el shimmer mientras descarga la imagen (`true` por defecto). */
+    showSkeleton?: boolean;
 }
 
-withDefaults(defineProps<ProtectedImageProps>(), {
-    width: undefined,
-    height: undefined,
-    loading: 'lazy',
-    decoding: 'async',
-    imgClass: 'w-full h-full object-cover',
-    imgTestId: undefined,
-});
+const {
+    src,
+    alt,
+    width = undefined,
+    height = undefined,
+    loading = 'lazy',
+    decoding = 'async',
+    imgClass = 'w-full h-full object-cover',
+    imgTestId = undefined,
+    fetchpriority = undefined,
+    showSkeleton = true,
+} = defineProps<ProtectedImageProps>();
 
 const emit = defineEmits<{
     /** Propaga el evento de error de carga de la imagen para activar fallbacks. */
     error: [event: Event];
 }>();
+
+const imgEl = useTemplateRef<HTMLImageElement>('imgEl');
+const isLoaded = ref<boolean>(false);
+const hasError = ref<boolean>(false);
+const hasSwappedSrc = ref<boolean>(false);
+
+const isSkeletonVisible = computed<boolean>(
+    () => showSkeleton && !isLoaded.value && !hasError.value
+);
+
+// En el primer pintado LCP (`fetchpriority="high"`) nunca ocultamos la imagen con `opacity-0`
+// para no retrasar Largest Contentful Paint antes de la hidratación; en lazy o cambio de variante sí transiciona.
+const shouldHideImage = computed<boolean>(
+    () => isSkeletonVisible.value && (fetchpriority !== 'high' || hasSwappedSrc.value)
+);
+
+/**
+ * Sincroniza el estado cuando el navegador ya tiene la imagen en caché al montar o cambiar `src`.
+ */
+const syncImageLoadedState = (): void => {
+    if (imgEl.value?.complete && imgEl.value.naturalWidth > 0) {
+        isLoaded.value = true;
+    }
+};
+
+const handleLoad = (): void => {
+    isLoaded.value = true;
+};
+
+const handleError = (event: Event): void => {
+    hasError.value = true;
+    isLoaded.value = true;
+    emit('error', event);
+};
+
+onMounted(() => {
+    syncImageLoadedState();
+});
+
+watch(
+    () => src,
+    async () => {
+        hasSwappedSrc.value = true;
+        hasError.value = false;
+        isLoaded.value = false;
+        await nextTick();
+        syncImageLoadedState();
+    }
+);
 </script>
 
 <template>
@@ -46,23 +113,33 @@ const emit = defineEmits<{
         @contextmenu.prevent
         @dragstart.prevent
     >
+        <div
+            v-if="isSkeletonVisible"
+            class="absolute inset-0 z-0 bg-zinc-200/80 dark:bg-slate-800/80 motion-safe:animate-pulse"
+            aria-hidden="true"
+            data-testid="protected-image-skeleton"
+        />
+
         <img
+            ref="imgEl"
             :src="src"
             :alt="alt"
             :width="width"
             :height="height"
             :loading="loading"
             :decoding="decoding"
+            :fetchpriority="fetchpriority"
             :data-testid="imgTestId"
             draggable="false"
-            class="pointer-events-none select-none"
-            :class="imgClass"
+            class="relative z-[1] pointer-events-none select-none transition-[opacity,transform] duration-200 motion-reduce:transition-none"
+            :class="[imgClass, shouldHideImage ? 'opacity-0' : 'opacity-100']"
             @contextmenu.prevent
             @dragstart.prevent
-            @error="emit('error', $event)"
+            @load="handleLoad"
+            @error="handleError"
         />
         <div
-            class="absolute inset-0 z-[1] bg-transparent protected-image-surface"
+            class="absolute inset-0 z-[2] bg-transparent protected-image-surface"
             aria-hidden="true"
             data-testid="protected-image-shield"
             @contextmenu.prevent

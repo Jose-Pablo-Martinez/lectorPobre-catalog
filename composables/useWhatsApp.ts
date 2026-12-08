@@ -13,6 +13,8 @@ export interface WhatsAppOrderItem {
     nombre: string;
     cantidad: number;
     precio?: number;
+    varianteLabel?: string;
+    sku?: string;
 }
 
 const DEFAULT_TEMPLATE = [
@@ -23,10 +25,23 @@ const DEFAULT_TEMPLATE = [
     '¿Me podrían confirmar si la tienen disponible y las opciones de entrega en Mérida? ¡Gracias!',
 ].join('\n');
 const NOMBRE_TOKEN_REGEX = /\{\{\s{0,5}nombre\s{0,5}\}\}/gi;
+const VARIANTE_TOKEN_REGEX = /\{\{\s{0,5}variante\s{0,5}\}\}/gi;
 const PRECIO_TOKEN_REGEX = /\{\{\s{0,5}precio\s{0,5}\}\}/gi;
 const CANTIDAD_TOKEN_REGEX = /\{\{\s{0,5}cantidad\s{0,5}\}\}/gi;
 const MIN_WHATSAPP_DIGITS = 10;
 const MAX_WHATSAPP_DIGITS = 15;
+
+/**
+ * Formatea el nombre visible de un producto adjuntando su variante entre paréntesis
+ * cuando existe (p. ej. `"Sticker Psycho Clown (Grande · Holográfico)"`).
+ */
+export function formatWhatsAppProductLabel(
+    nombre: string,
+    varianteLabel?: string
+): string {
+    const cleanVariant = varianteLabel?.trim() ?? '';
+    return cleanVariant.length > 0 ? `${nombre} (${cleanVariant})` : nombre;
+}
 
 /**
  * Formatea un monto numérico como moneda mexicana (`$XX.XX MXN`) o devuelve el texto de respaldo.
@@ -114,7 +129,8 @@ export function construirUrlWhatsApp(
     nombreProducto: string,
     plantilla?: string,
     precio?: number,
-    cantidad = 1
+    cantidad = 1,
+    varianteLabel?: string
 ): string {
     const cleanPhone = sanitizarNumeroWhatsApp(numero);
     const trimmedTemplate = plantilla?.trim() ?? '';
@@ -128,14 +144,22 @@ export function construirUrlWhatsApp(
     const precioFormateado = formatearPrecioMXN(precio, 'Precio por confirmar');
     const contieneTokenNombre = NOMBRE_TOKEN_REGEX.test(baseTemplate);
     NOMBRE_TOKEN_REGEX.lastIndex = 0;
+    const contieneTokenVariante = VARIANTE_TOKEN_REGEX.test(baseTemplate);
+    VARIANTE_TOKEN_REGEX.lastIndex = 0;
+
+    const cleanVariant = varianteLabel?.trim() ?? '';
+    const displayName = contieneTokenVariante
+        ? nombreProducto
+        : formatWhatsAppProductLabel(nombreProducto, cleanVariant);
 
     let mensaje = baseTemplate
-        .replaceAll(NOMBRE_TOKEN_REGEX, () => nombreProducto)
+        .replaceAll(NOMBRE_TOKEN_REGEX, () => displayName)
+        .replaceAll(VARIANTE_TOKEN_REGEX, () => cleanVariant)
         .replaceAll(PRECIO_TOKEN_REGEX, () => precioFormateado)
         .replaceAll(CANTIDAD_TOKEN_REGEX, () => String(safeCantidad));
 
-    if (!contieneTokenNombre && nombreProducto) {
-        mensaje = `${mensaje}: ${nombreProducto}`;
+    if (!contieneTokenNombre && displayName) {
+        mensaje = `${mensaje}: ${displayName}`;
     }
 
     return `https://wa.me/${cleanPhone}?text=${codificarParaWhatsApp(mensaje)}`;
@@ -164,11 +188,12 @@ export function construirUrlWhatsAppCarrito(
     }
 
     const lineasProductos = items.map((item) => {
+        const etiqueta = formatWhatsAppProductLabel(item.nombre, item.varianteLabel);
         if (typeof item.precio === 'number' && item.precio > 0) {
             const subtotal = item.precio * item.cantidad;
-            return `- ${item.cantidad}x ${item.nombre} — ${formatearPrecioMXN(subtotal)}`;
+            return `- ${item.cantidad}x ${etiqueta} — ${formatearPrecioMXN(subtotal)}`;
         }
-        return `- ${item.cantidad}x ${item.nombre} — Precio por confirmar`;
+        return `- ${item.cantidad}x ${etiqueta} — Precio por confirmar`;
     });
 
     const bloques = [

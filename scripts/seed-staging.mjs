@@ -7,9 +7,9 @@
  * What it creates (in order, respecting references):
  *  1. Configuración Global (singleton)
  *  2. Categorías  (3)
- *  3. Productos   (6 — 2 per category, mix of stock levels)
- *  4. Comentarios (4 — different estado values for moderation testing)
- *  5. Calificaciones (4 — triggers ratingSum/ratingCount patch on products)
+ *  3. Productos   (10 — 6 simples + 4 con variantes: 2D, 3D, plano uniforme y multi-variante agotado)
+ *  4. Comentarios (5 — diferentes estados para moderación, incluyendo producto con variantes)
+ *  5. Calificaciones (5 — triggers ratingSum/ratingCount patch on products)
  *
  * What it does NOT create:
  *  - Images (imagenPrincipal / imagenes): binary assets must be uploaded
@@ -117,7 +117,7 @@ async function upsert(doc) {
  * @param {string} productId - The product document _id.
  * @param {number} valor - Rating value (1–5).
  */
-async function patchRating(productId, valor) {
+async function patchRatingAggregate(productId, stats) {
     await client
         .patch(productId)
         .setIfMissing({
@@ -129,11 +129,7 @@ async function patchRating(productId, valor) {
             rating4Count: 0,
             rating5Count: 0,
         })
-        .inc({
-            ratingSum: valor,
-            ratingCount: 1,
-            [`rating${valor}Count`]: 1,
-        })
+        .inc(stats)
         .commit();
 }
 
@@ -226,8 +222,8 @@ const categorias = [
     },
 ];
 
+await Promise.all(categorias.map((cat) => upsert(cat)));
 for (const cat of categorias) {
-    await upsert(cat);
     ok(`Categoría: ${cat.nombre}`);
 }
 
@@ -355,18 +351,200 @@ const productos = [
         rating4Count: 0,
         rating5Count: 0,
     },
+    // ── Producto con variantes 2D (v1.9.0) ──
+    {
+        _id:         'seed-prod-sticker-psycho-clown',
+        _type:       'producto',
+        nombre:      'Sticker de Psycho Clown',
+        slug:        { _type: 'slug', current: 'sticker-de-psycho-clown' },
+        descripcion: 'Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de "Psycho Clown", el "Totalmente Payaso" y estandarte de la Potencia Mundial de la Lucha Libre.',
+        categoria:   { _type: 'reference', _ref: 'seed-cat-stickers' },
+        activo:      true,
+        palabrasClave: ['psycho clown', 'lucha libre', 'mascara', 'sticker', 'holografico', 'clasico'],
+        variantes: [
+            {
+                _key: 'pequeno-clasico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-P',
+                nombre: 'Pequeño · Clásico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Pequeño' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Clásico' },
+                ],
+                precio: 4,
+                stock: 0,
+                activo: true,
+            },
+            {
+                _key: 'pequeno-holografico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-PH',
+                nombre: 'Pequeño · Holográfico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Pequeño' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 5,
+                stock: 8,
+                activo: true,
+            },
+            {
+                _key: 'grande-clasico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-G',
+                nombre: 'Grande · Clásico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Grande' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Clásico' },
+                ],
+                precio: 10,
+                stock: 4,
+                activo: true,
+            },
+            {
+                _key: 'grande-holografico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-GH',
+                nombre: 'Grande · Holográfico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Grande' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 15,
+                stock: 6,
+                activo: true,
+            },
+        ],
+        ratingSum:   0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    },
+    // ── Producto con variantes 3D (Color × Tamaño × Acabado, 8 opciones) ──
+    {
+        _id:         'seed-prod-sticker-shanghai-kid',
+        _type:       'producto',
+        nombre:      'Sticker de Shanghai Kid',
+        slug:        { _type: 'slug', current: 'sticker-de-shanghai-kid' },
+        descripcion: 'Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico. Diseño de "Shanghai Kid" en máscara blanca o roja.',
+        categoria:   { _type: 'reference', _ref: 'seed-cat-stickers' },
+        activo:      true,
+        palabrasClave: ['shanghai kid', 'blanco', 'rojo', 'lucha libre', 'local', 'yucatan', 'sticker'],
+        variantes: [
+            { color: 'Blanco', colorKey: 'blanco', code: 'B', tam: 'Pequeño', tamKey: 'pequeno', acab: 'Clásico', acabKey: 'clasico', skuSuffix: 'P', precio: 4, stock: 7 },
+            { color: 'Blanco', colorKey: 'blanco', code: 'B', tam: 'Pequeño', tamKey: 'pequeno', acab: 'Holográfico', acabKey: 'holografico', skuSuffix: 'PH', precio: 5, stock: 7 },
+            { color: 'Blanco', colorKey: 'blanco', code: 'B', tam: 'Grande', tamKey: 'grande', acab: 'Clásico', acabKey: 'clasico', skuSuffix: 'G', precio: 10, stock: 3 },
+            { color: 'Blanco', colorKey: 'blanco', code: 'B', tam: 'Grande', tamKey: 'grande', acab: 'Holográfico', acabKey: 'holografico', skuSuffix: 'GH', precio: 15, stock: 3 },
+            { color: 'Rojo', colorKey: 'rojo', code: 'R', tam: 'Pequeño', tamKey: 'pequeno', acab: 'Clásico', acabKey: 'clasico', skuSuffix: 'P', precio: 4, stock: 7 },
+            { color: 'Rojo', colorKey: 'rojo', code: 'R', tam: 'Pequeño', tamKey: 'pequeno', acab: 'Holográfico', acabKey: 'holografico', skuSuffix: 'PH', precio: 5, stock: 7 },
+            { color: 'Rojo', colorKey: 'rojo', code: 'R', tam: 'Grande', tamKey: 'grande', acab: 'Clásico', acabKey: 'clasico', skuSuffix: 'G', precio: 10, stock: 3 },
+            { color: 'Rojo', colorKey: 'rojo', code: 'R', tam: 'Grande', tamKey: 'grande', acab: 'Holográfico', acabKey: 'holografico', skuSuffix: 'GH', precio: 15, stock: 3 },
+        ].map((item) => ({
+            _key: `${item.colorKey}-${item.tamKey}-${item.acabKey}`,
+            _type: 'productoVariante',
+            sku: `STK-SHK-${item.code}${item.skuSuffix}`,
+            nombre: `${item.color} · ${item.tam} · ${item.acab}`,
+            atributos: [
+                { _key: 'attr-0', _type: 'varianteAtributo', nombre: 'Color', valor: item.color },
+                { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: item.tam },
+                { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: item.acab },
+            ],
+            precio: item.precio,
+            stock: item.stock,
+            activo: true,
+        })),
+        ratingSum:   0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    },
+    // ── Fallback plano sin atributos[] y precio uniforme ($90 sin "Desde") ──
+    {
+        _id:         'seed-prod-llavero-edicion-especial',
+        _type:       'producto',
+        nombre:      'Llavero Colección Lucha',
+        slug:        { _type: 'slug', current: 'llavero-coleccion-lucha' },
+        descripcion: 'Llavero acrílico doble vista con argolla a elegir (sin atributos multidimensionales).',
+        categoria:   { _type: 'reference', _ref: 'seed-cat-llaveros' },
+        activo:      true,
+        palabrasClave: ['llavero', 'lucha libre', 'acrilico', 'coleccion', 'argolla'],
+        variantes: [
+            { _key: 'argolla-clasica', _type: 'productoVariante', sku: 'LLV-COL-CL', nombre: 'Argolla Clásica', precio: 90, stock: 4, activo: true },
+            { _key: 'argolla-estrella', _type: 'productoVariante', sku: 'LLV-COL-ES', nombre: 'Argolla Estrella', precio: 90, stock: 2, activo: true },
+            { _key: 'argolla-corazon', _type: 'productoVariante', sku: 'LLV-COL-CR', nombre: 'Argolla Corazón', precio: 90, stock: 0, activo: true },
+        ],
+        ratingSum:   0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    },
+    // ── Multi-variante totalmente agotado (escenario 4) ──
+    {
+        _id:         'seed-prod-pin-edicion-agotada',
+        _type:       'producto',
+        nombre:      'Pin Edición Agotada',
+        slug:        { _type: 'slug', current: 'pin-edicion-agotada' },
+        descripcion: 'Pin metálico de colección con variantes actualmente agotadas para probar estado sin stock.',
+        categoria:   { _type: 'reference', _ref: 'seed-cat-pins' },
+        activo:      true,
+        palabrasClave: ['pin', 'agotado', 'metalico', 'coleccion'],
+        variantes: [
+            {
+                _key: 'acabado-mate',
+                _type: 'productoVariante',
+                sku: 'PIN-AGO-MT',
+                nombre: 'Acabado Mate',
+                atributos: [{ _key: 'attr-0', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Mate' }],
+                precio: 75,
+                stock: 0,
+                activo: true,
+            },
+            {
+                _key: 'acabado-brillante',
+                _type: 'productoVariante',
+                sku: 'PIN-AGO-BR',
+                nombre: 'Acabado Brillante',
+                atributos: [{ _key: 'attr-0', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Brillante' }],
+                precio: 85,
+                stock: 0,
+                activo: true,
+            },
+        ],
+        ratingSum:   0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    },
 ];
 
+await Promise.all(productos.map((prod) => upsert(prod)));
 for (const prod of productos) {
-    await upsert(prod);
+    const totalStock = Array.isArray(prod.variantes)
+        ? prod.variantes.reduce((acc, v) => acc + (v.stock ?? 0), 0)
+        : (prod.stock ?? 0);
     let stockTag = `${c.green}stock ok${c.reset}`;
-    if (prod.stock === 0) {
+    if (totalStock === 0) {
         stockTag = `${c.red}sin stock${c.reset}`;
-    } else if (prod.stock <= 5) {
+    } else if (totalStock <= 5) {
         stockTag = `${c.yellow}pocas unidades${c.reset}`;
     }
+    const variantesTag = Array.isArray(prod.variantes)
+        ? ` ${c.cyan}[${prod.variantes.length} variantes]${c.reset}`
+        : '';
     const activoTag = prod.activo ? '' : ` ${c.dim}[inactivo]${c.reset}`;
-    ok(`Producto: ${prod.nombre} — ${stockTag}${activoTag}`);
+    ok(`Producto: ${prod.nombre} — ${stockTag}${variantesTag}${activoTag}`);
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -380,16 +558,18 @@ const comentarios = [
         _id:           'seed-comment-1',
         _type:         'comentario',
         texto:         '¡Me encantó el llavero! Llegó perfectamente empaquetado y el diseño es precioso. Definitivamente compraré más.',
+        calificacion:  5,
         producto:      { _type: 'reference', _ref: 'seed-prod-llavero-gato' },
-        fechaCreacion: new Date('2026-09-01T10:00:00Z').toISOString(),
+        fechaCreacion: '2026-09-01T10:00:00Z',
         estado:        'aprobado',   // ← visible en catálogo público
     },
     {
         _id:           'seed-comment-2',
         _type:         'comentario',
         texto:         'El pin llegó con un pequeño raspón en el esmalte. Igual se ve bonito pero esperaba mejor calidad.',
+        calificacion:  3,
         producto:      { _type: 'reference', _ref: 'seed-prod-pin-dragon-ball' },
-        fechaCreacion: new Date('2026-09-05T14:30:00Z').toISOString(),
+        fechaCreacion: '2026-09-05T14:30:00Z',
         estado:        'aprobado',
     },
     {
@@ -397,7 +577,7 @@ const comentarios = [
         _type:         'comentario',
         texto:         '¿Tienen el llavero de Totoro en más colores? Me gustaría uno en azul.',
         producto:      { _type: 'reference', _ref: 'seed-prod-llavero-studio-ghibli' },
-        fechaCreacion: new Date('2026-09-10T09:15:00Z').toISOString(),
+        fechaCreacion: '2026-09-10T09:15:00Z',
         estado:        'pendiente',  // ← esperando moderación del admin
     },
     {
@@ -405,20 +585,68 @@ const comentarios = [
         _type:         'comentario',
         texto:         'Spam message - buy cheap products at...',
         producto:      { _type: 'reference', _ref: 'seed-prod-sticker-pack-anime' },
-        fechaCreacion: new Date('2026-09-12T18:00:00Z').toISOString(),
+        fechaCreacion: '2026-09-12T18:00:00Z',
         estado:        'rechazado',  // ← rechazado por spam, nunca visible
     },
+    // ── Psycho Clown: 12 comentarios aprobados (8 con calificación, 4 solo texto) ──
+    ...[
+        { n: 5,  cal: 5, date: '2026-10-01T12:00:00Z', text: 'El acabado holográfico grande brilla increíble en mi laptop.' },
+        { n: 6,  cal: 5, date: '2026-10-03T15:20:00Z', text: 'Excelente corte y vinilo grueso, ya sobrevivió varias semanas en mi termo.' },
+        { n: 7,  cal: 4, date: '2026-10-05T11:10:00Z', text: 'Muy buen tamaño el grande clásico; el pequeño quedó genial en mi funda.' },
+        { n: 8,  cal: 5, date: '2026-10-07T18:45:00Z', text: 'Colores vibrantes y entrega súper rápida en Mérida.' },
+        { n: 9,  cal: 4, date: '2026-10-09T09:30:00Z', text: 'Me gustó mucho el detalle de la máscara, volvería a pedir más luchadores.' },
+        { n: 10, cal: 3, date: '2026-10-11T16:00:00Z', text: 'Bonito diseño, aunque esperaba que el pequeño holográfico fuera ligeramente más ancho.' },
+        { n: 11, cal: 5, date: '2026-10-14T20:15:00Z', text: 'Pedí el combo de clásico y holográfico y ambos llegaron sin doblarse.' },
+        { n: 12, cal: 2, date: '2026-10-16T13:05:00Z', text: 'El pegamento tarda un poco en fijar en superficies curvas, pero el arte está padre.' },
+        { n: 13, cal: null, date: '2026-10-18T10:00:00Z', text: 'Comentario sin estrellas: ¿tienen pensado sacar este mismo diseño en llavero?' },
+        { n: 14, cal: null, date: '2026-10-19T14:25:00Z', text: 'Solo paso a decir que el estilo de ilustración de lucha libre está increíble.' },
+        { n: 15, cal: null, date: '2026-10-20T17:40:00Z', text: '¿Saben cuándo vuelven a resurtir el tamaño Pequeño Clásico?' },
+        { n: 16, cal: null, date: '2026-10-21T19:10:00Z', text: 'Me lo regalaron en un evento local y busqué la tienda para pedir otro.' },
+    ].map((entry) => ({
+        _id:           `seed-comment-${entry.n}`,
+        _type:         'comentario',
+        texto:         entry.text,
+        ...(entry.cal !== null ? { calificacion: entry.cal } : {}),
+        producto:      { _type: 'reference', _ref: 'seed-prod-sticker-psycho-clown' },
+        fechaCreacion: entry.date,
+        estado:        'aprobado',
+    })),
+    // ── Llavero Gato Kawaii: 9 comentarios adicionales aprobados (5 con calificación, 4 solo texto) ──
+    ...[
+        { n: 17, cal: 5, date: '2026-10-02T09:00:00Z', text: 'La resina le da un brillo hermoso y no se raya en las llaves.' },
+        { n: 18, cal: 4, date: '2026-10-04T12:30:00Z', text: 'Muy tierno el gatito pastel, tamaño práctico para la mochila.' },
+        { n: 19, cal: 5, date: '2026-10-06T16:15:00Z', text: 'Lo compré para regalo y le fascinó, el acabado doble vista luce mucho.' },
+        { n: 20, cal: 4, date: '2026-10-08T19:45:00Z', text: 'Buena argolla metálica, se siente firme para uso diario.' },
+        { n: 21, cal: 5, date: '2026-10-10T11:20:00Z', text: 'Impresión súper nítida de ambos lados, de mis favoritos del taller.' },
+        { n: 22, cal: null, date: '2026-10-12T15:00:00Z', text: 'Comentario solo texto: estaría padrísimo un llavero de gatito negro con este estilo.' },
+        { n: 23, cal: null, date: '2026-10-15T18:10:00Z', text: '¿Incluyen bolsita de regalo si pido varios por WhatsApp?' },
+        { n: 24, cal: null, date: '2026-10-17T08:50:00Z', text: 'Los colores pastel se ven todavía mejor en persona que en la foto.' },
+        { n: 25, cal: null, date: '2026-10-22T21:00:00Z', text: 'Recomendado el trabajo artesanal, buena atención por mensaje.' },
+    ].map((entry) => ({
+        _id:           `seed-comment-${entry.n}`,
+        _type:         'comentario',
+        texto:         entry.text,
+        ...(entry.cal !== null ? { calificacion: entry.cal } : {}),
+        producto:      { _type: 'reference', _ref: 'seed-prod-llavero-gato' },
+        fechaCreacion: entry.date,
+        estado:        'aprobado',
+    })),
 ];
 
+let commentTx = client.transaction();
 for (const com of comentarios) {
-    await upsert(com);
+    commentTx = commentTx.createOrReplace(com);
+}
+await commentTx.commit();
+
+for (const com of comentarios) {
     let estadoTag = `${c.red}rechazado${c.reset}`;
     if (com.estado === 'aprobado') {
         estadoTag = `${c.green}aprobado${c.reset}`;
     } else if (com.estado === 'pendiente') {
         estadoTag = `${c.yellow}pendiente${c.reset}`;
     }
-    ok(`Comentario en "${com.producto._ref.replace('seed-prod-', '')}" — ${estadoTag}`);
+    ok(`Comentario ${com._id} en "${com.producto._ref.replace('seed-prod-', '')}" — ${estadoTag}`);
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -428,25 +656,61 @@ for (const com of comentarios) {
 head('5. Calificaciones');
 
 const calificaciones = [
-    { _id: 'seed-rating-1', producto: 'seed-prod-llavero-gato',       valor: 5 },
-    { _id: 'seed-rating-2', producto: 'seed-prod-llavero-gato',       valor: 4 },
-    { _id: 'seed-rating-3', producto: 'seed-prod-pin-dragon-ball',    valor: 3 },
-    { _id: 'seed-rating-4', producto: 'seed-prod-sticker-pack-anime', valor: 5 },
+    { _id: 'seed-rating-1',  producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-2',  producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-3',  producto: 'seed-prod-pin-dragon-ball',      valor: 3 },
+    { _id: 'seed-rating-4',  producto: 'seed-prod-sticker-pack-anime',   valor: 5 },
+    { _id: 'seed-rating-5',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-6',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-7',  producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-8',  producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-9',  producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-10', producto: 'seed-prod-sticker-psycho-clown', valor: 3 },
+    { _id: 'seed-rating-11', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-12', producto: 'seed-prod-sticker-psycho-clown', valor: 2 },
+    { _id: 'seed-rating-13', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-14', producto: 'seed-prod-sticker-psycho-clown', valor: 4 },
+    { _id: 'seed-rating-15', producto: 'seed-prod-sticker-psycho-clown', valor: 1 },
+    { _id: 'seed-rating-16', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
+    { _id: 'seed-rating-17', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-18', producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-19', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-20', producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-21', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-22', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-23', producto: 'seed-prod-llavero-gato',         valor: 3 },
+    { _id: 'seed-rating-24', producto: 'seed-prod-llavero-gato',         valor: 5 },
 ];
 
+let ratingTx = client.transaction();
 for (const cal of calificaciones) {
-    // 1. Crear el documento calificacion
-    await upsert({
+    ratingTx = ratingTx.createOrReplace({
         _id:           cal._id,
         _type:         'calificacion',
         valor:         cal.valor,
         producto:      { _type: 'reference', _ref: cal.producto },
         fechaCreacion: new Date().toISOString(),
     });
+}
+await ratingTx.commit();
 
-    // 2. Patch atómico en el producto — misma lógica que el handler Go (RF-06)
-    await patchRating(cal.producto, cal.valor);
+const ratingAggregates = new Map();
+for (const cal of calificaciones) {
+    const current = ratingAggregates.get(cal.producto) ?? { ratingSum: 0, ratingCount: 0 };
+    current.ratingSum += cal.valor;
+    current.ratingCount += 1;
+    const starKey = `rating${cal.valor}Count`;
+    current[starKey] = (current[starKey] ?? 0) + 1;
+    ratingAggregates.set(cal.producto, current);
+}
 
+await Promise.all(
+    Array.from(ratingAggregates.entries(), ([productId, stats]) =>
+        patchRatingAggregate(productId, stats)
+    )
+);
+
+for (const cal of calificaciones) {
     ok(`Calificación ${cal.valor}★ en "${cal.producto.replace('seed-prod-', '')}" (+ patch en producto)`);
 }
 

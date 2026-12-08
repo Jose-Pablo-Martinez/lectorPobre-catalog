@@ -177,4 +177,62 @@ describe('UT-REC-01 a UT-REC-12 & NF-BUS-03: Pipeline de Recomendaciones y Prepa
         expect(Object.keys(result.vectorArtifact.vectors)).toHaveLength(250);
         expect(result.searchIndex.products).toHaveLength(250);
     });
+
+    it('UT-VAR-05: deduplica tokens de variantes en TF-IDF con peso 1 y puebla variantesResumen/skus en searchIndex', async () => {
+        const luchador = FALLBACK_BUILD_PRODUCTS.find(
+            (p) => p._id === 'seed-prod-sticker-luchador'
+        );
+        expect(luchador).toBeDefined();
+
+        const norm = normalizeProducts([luchador!]);
+        expect(norm).toHaveLength(1);
+
+        // "chico", "grande", "normal" y "holografico" aparecen en múltiples variantes pero suman exactamente peso 1 cada uno
+        expect(norm[0]?.termFreqs['chico']).toBe(1);
+        expect(norm[0]?.termFreqs['grande']).toBe(1);
+        expect(norm[0]?.termFreqs['normal']).toBe(1);
+        expect(norm[0]?.termFreqs['holografico']).toBe(1);
+        expect(norm[0]?.precio).toBe(15);
+
+        const result = await runRecommendationPipeline({
+            products: FALLBACK_BUILD_PRODUCTS,
+            topN: 4,
+        });
+        const indexedLuchador = result.searchIndex.products.find(
+            (p) => p._id === 'seed-prod-sticker-luchador'
+        );
+        expect(indexedLuchador?.skus).toEqual([
+            'STK-PSY-CN',
+            'STK-PSY-CH',
+            'STK-PSY-GN',
+            'STK-PSY-GH',
+        ]);
+        expect(indexedLuchador?.variantesResumen).toContain('Holográfico');
+
+        // Producto con variantes sin precioMin precalculado y variantes inactivas/vacías
+        const sinPrecioMin = normalizeProducts([
+            {
+                _id: 'var-sin-preciomin',
+                nombre: 'Llavero Estrella',
+                categoria: 'Llaveros',
+                stock: 0,
+                variantes: [
+                    { _key: 'off', sku: 'LL-OFF', nombre: 'de', precio: 5, stock: 5, activo: false },
+                    { _key: 'on', sku: 'LL-ON', nombre: 'Dorado', precio: 45, stock: 3, activo: true },
+                ],
+            },
+            {
+                _id: 'var-solo-stopwords',
+                nombre: 'Pin Único',
+                categoria: 'Pins',
+                stock: 0,
+                variantes: [
+                    { _key: 'sw', sku: 'PIN-SW', nombre: 'de la', precio: 20, stock: 2, activo: true },
+                ],
+            },
+        ]);
+        expect(sinPrecioMin[0]?.precio).toBe(45);
+        expect(sinPrecioMin[0]?.termFreqs['dorado']).toBe(1);
+        expect(sinPrecioMin[1]?.precio).toBe(20);
+    });
 });

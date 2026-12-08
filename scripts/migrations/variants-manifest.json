@@ -1,0 +1,1733 @@
+{
+  "version": "1.9.0",
+  "generatedFromBackup": "sanity/backups/production-pre-v1.9.0.tar.gz",
+  "obsoleteSubcategoryIds": [
+    "eef45f40-176a-4f30-afd7-b37283b4091d",
+    "1c2b1a89-bed4-44bc-a833-8d1b2fb3cb70"
+  ],
+  "groups": [
+    {
+      "parentId": "f7573d12-87dc-49f6-b73a-aa59f528d718",
+      "newName": "Sticker de Bandido",
+      "newSlug": "sticker-de-bandido",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Bandido\", el luchador más buscado y la sensación aérea de los encordados.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "2c6988c9-9681-46c6-8898-b1d135ded99f",
+          "sourceSlug": "sticker-p-de-bandido",
+          "key": "pequeno-clasico",
+          "sku": "STK-BAN-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "26fe3c77-6369-4170-894e-15fd69618d1f",
+          "sourceSlug": "sticker-ph-de-bandido",
+          "key": "pequeno-holografico",
+          "sku": "STK-BAN-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "f7573d12-87dc-49f6-b73a-aa59f528d718",
+          "sourceSlug": "sticker-grande-de-bandido",
+          "key": "grande-clasico",
+          "sku": "STK-BAN-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "01a4e115-a0d2-4538-9bc4-0f17dff32275",
+          "sourceSlug": "sticker-gh-de-bandido",
+          "key": "grande-holografico",
+          "sku": "STK-BAN-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "d1f3ee1c-fb6e-49e6-b424-c4ac6f2ef1ef",
+      "newName": "Sticker de Blue Demon Máscara",
+      "newSlug": "sticker-de-blue-demon-mascara",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Blue Demon\" en su versión de máscara, la inmortal Leyenda Azul y símbolo eterno de la lucha libre mexicana.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "2001ad43-d49b-41d8-a7e4-b47143e7f316",
+          "sourceSlug": "sticker-p-de-blue-demon-mascara",
+          "key": "pequeno-clasico",
+          "sku": "STK-BDM-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "d12ee1de-9a79-464c-936f-70759da370af",
+          "sourceSlug": "sticker-ph-de-blue-demon-mascara",
+          "key": "pequeno-holografico",
+          "sku": "STK-BDM-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "d1f3ee1c-fb6e-49e6-b424-c4ac6f2ef1ef",
+          "sourceSlug": "sticker-g-de-blue-demon-mascara",
+          "key": "grande-clasico",
+          "sku": "STK-BDM-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "7bfa84ed-a602-4bd4-ac87-916ec3ab191a",
+          "sourceSlug": "sticker-gh-de-blue-demon-mascara",
+          "key": "grande-holografico",
+          "sku": "STK-BDM-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "bf6e5586-ba5a-4aea-8ac1-cb892da4da15",
+      "newName": "Sticker de Dr. Wagner",
+      "newSlug": "sticker-de-dr-wagner",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Dr. Wagner Jr.\", el legendario \"Galeno del Bien\" y uno de los máximos ídolos de la lucha libre mexicana.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "db86a015-998d-4d0e-94a4-8a1e19753615",
+          "sourceSlug": "sticker-p-de-dr-wagner",
+          "key": "pequeno-clasico",
+          "sku": "STK-DWG-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "3a4b06e8-a491-4f02-afa9-1814dd350240",
+          "sourceSlug": "sticker-ph-de-dr-wagner",
+          "key": "pequeno-holografico",
+          "sku": "STK-DWG-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "bf6e5586-ba5a-4aea-8ac1-cb892da4da15",
+          "sourceSlug": "sticker-g-de-dr-wagner",
+          "key": "grande-clasico",
+          "sku": "STK-DWG-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "2b45874b-f81f-475f-9fd6-319920e139eb",
+          "sourceSlug": "sticker-gh-de-dr-wagner",
+          "key": "grande-holografico",
+          "sku": "STK-DWG-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "de724bc9-a01d-478c-a70b-390687389d0c",
+      "newName": "Sticker de Dragon Lee",
+      "newSlug": "sticker-de-dragon-lee",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Dragon Lee II\", referente del estilo aéreo moderno y orgullo de la dinastía Muñoz.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "d3ef2b94-0d99-40db-b037-b56929a52e9d",
+          "sourceSlug": "sticker-p-de-dragon-lee",
+          "key": "pequeno-clasico",
+          "sku": "STK-DRL-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "d0fb29d5-09ca-432c-99b6-36abf3f5033f",
+          "sourceSlug": "sticker-ph-de-dragon-lee",
+          "key": "pequeno-holografico",
+          "sku": "STK-DRL-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "de724bc9-a01d-478c-a70b-390687389d0c",
+          "sourceSlug": "sticker-g-de-dragon-lee",
+          "key": "grande-clasico",
+          "sku": "STK-DRL-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "87f66a20-c85f-40e4-be02-1a8e0b01ebfc",
+          "sourceSlug": "sticker-gh-de-dragon-lee",
+          "key": "grande-holografico",
+          "sku": "STK-DRL-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "8306db56-42a8-4cc2-ad77-f745475aa580",
+      "newName": "Sticker de Esfinge",
+      "newSlug": "sticker-de-esfinge",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Esfinge\", el \"Faraón que Ríe\" y una de las máximas figuras técnicas de los encordados.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "7350c4f5-1f1b-4a02-80cd-f6d8ead11467",
+          "sourceSlug": "sticker-p-de-esfinge",
+          "key": "pequeno-clasico",
+          "sku": "STK-ESF-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "f20bcf6c-87e1-4418-9fce-62b37879a92d",
+          "sourceSlug": "sticker-ph-de-esfinge",
+          "key": "pequeno-holografico",
+          "sku": "STK-ESF-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "8306db56-42a8-4cc2-ad77-f745475aa580",
+          "sourceSlug": "sticker-g-de-esfinge",
+          "key": "grande-clasico",
+          "sku": "STK-ESF-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "1512cb8d-24bd-469a-b6b9-82cb07aea76c",
+          "sourceSlug": "sticker-gh-de-esfinge",
+          "key": "grande-holografico",
+          "sku": "STK-ESF-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "cc45c715-e4e8-4fb2-af3d-5e66b3fa5e50",
+      "newName": "Sticker de Faby Apache",
+      "newSlug": "sticker-de-faby-apache",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Faby Apache\", ícono de la lucha libre femenil, maestra a ras de lona y heredera de la dinastía Apache.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "102b5abc-3557-466f-9918-6c80e22fd373",
+          "sourceSlug": "sticker-p-de-faby-apache",
+          "key": "pequeno-clasico",
+          "sku": "STK-FAP-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "efaf4ca3-f325-46fb-8d8a-9a60d78b1320",
+          "sourceSlug": "sticker-ph-de-faby-apache",
+          "key": "pequeno-holografico",
+          "sku": "STK-FAP-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "cc45c715-e4e8-4fb2-af3d-5e66b3fa5e50",
+          "sourceSlug": "sticker-g-de-faby-apache",
+          "key": "grande-clasico",
+          "sku": "STK-FAP-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "267ca0e7-0edb-4f43-bb12-8442870afa34",
+          "sourceSlug": "sticker-gh-de-faby-apache",
+          "key": "grande-holografico",
+          "sku": "STK-FAP-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "fd724e49-f3c2-48ad-818f-d17e7119771d",
+      "newName": "Sticker de Kemalito",
+      "newSlug": "sticker-de-kemalito",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Kemalito\", la carismática y traviesa microestrella ruda que se ha robado los reflectores en la arena.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "2546eb99-01d2-43ca-b3b0-4a7f7e4ed2bb",
+          "sourceSlug": "sticker-p-de-kemalito",
+          "key": "pequeno-clasico",
+          "sku": "STK-KML-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "1cd67537-6c9b-4bc6-bc66-ad765192e599",
+          "sourceSlug": "sticker-ph-de-kemalito",
+          "key": "pequeno-holografico",
+          "sku": "STK-KML-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "fd724e49-f3c2-48ad-818f-d17e7119771d",
+          "sourceSlug": "sticker-g-de-kemalito",
+          "key": "grande-clasico",
+          "sku": "STK-KML-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "d33b44a1-46e9-40c3-9a69-de8937806b65",
+          "sourceSlug": "sticker-gh-de-kemalito",
+          "key": "grande-holografico",
+          "sku": "STK-KML-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "c2464927-979f-4344-b72f-253d60a6d07f",
+      "newName": "Sticker de Kemonito",
+      "newSlug": "sticker-de-kemonito",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Kemonito\", la mascota más querida e icónica de la lucha libre mexicana y leyenda del cuadrilátero.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "fb0271cf-f247-4d4d-9a9e-67b6b73deded",
+          "sourceSlug": "sticker-p-de-kemonito",
+          "key": "pequeno-clasico",
+          "sku": "STK-KMN-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "868bfed6-6157-4313-b1f5-efcfd3008c46",
+          "sourceSlug": "sticker-ph-de-kemonito",
+          "key": "pequeno-holografico",
+          "sku": "STK-KMN-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "c2464927-979f-4344-b72f-253d60a6d07f",
+          "sourceSlug": "sticker-g-de-kemonito",
+          "key": "grande-clasico",
+          "sku": "STK-KMN-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "baa20a8a-5234-480d-b5e5-16218627148c",
+          "sourceSlug": "sticker-gh-de-kemonito",
+          "key": "grande-holografico",
+          "sku": "STK-KMN-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "e4e600af-e16d-45ba-8d53-2430b3d011a0",
+      "newName": "Sticker de L.A. Park",
+      "newSlug": "sticker-de-l-a-park",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"L.A. Park\", la auténtica \"Huesuda\" y símbolo de rebeldía, entrega y espectáculo extremo sobre el ring.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "4732054c-787a-47bf-ab0f-f22a2c92c851",
+          "sourceSlug": "sticker-p-de-l-a-park",
+          "key": "pequeno-clasico",
+          "sku": "STK-LAP-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "77d2768d-aa31-400c-bd03-db452363a7a6",
+          "sourceSlug": "sticker-ph-de-l-a-park",
+          "key": "pequeno-holografico",
+          "sku": "STK-LAP-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "e4e600af-e16d-45ba-8d53-2430b3d011a0",
+          "sourceSlug": "sticker-g-de-l-a-park",
+          "key": "grande-clasico",
+          "sku": "STK-LAP-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "5af8fd35-7b7a-440d-9108-b718f9dd7286",
+          "sourceSlug": "sticker-gh-de-l-a-park",
+          "key": "grande-holografico",
+          "sku": "STK-LAP-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "81a2e2b1-f9ac-4137-887a-bc6a27513a0b",
+      "newName": "Sticker de Los Perros del Mal",
+      "newSlug": "sticker-de-los-perros-del-mal",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Los Perros del Mal\", la facción más emblemática y rebelde de la lucha libre mexicana creada por el Hijo del Perro Aguayo.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "ea0d6ca1-613f-40ed-962d-8cc557484a02",
+          "sourceSlug": "sticker-p-de-los-perros-del-mal",
+          "key": "pequeno-clasico",
+          "sku": "STK-PDM-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0ea47695-58c8-4957-9de9-138ed2d631ff",
+          "sourceSlug": "sticker-ph-de-los-perros-del-mal",
+          "key": "pequeno-holografico",
+          "sku": "STK-PDM-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "81a2e2b1-f9ac-4137-887a-bc6a27513a0b",
+          "sourceSlug": "sticker-g-de-los-perros-del-mal",
+          "key": "grande-clasico",
+          "sku": "STK-PDM-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "40c7a455-b205-482d-9d01-d6e0afa359f4",
+          "sourceSlug": "sticker-gh-de-los-perros-del-mal",
+          "key": "grande-holografico",
+          "sku": "STK-PDM-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "412714e1-6e7b-494d-bf73-c260d25f7955",
+      "newName": "Sticker de Máscara Dorada",
+      "newSlug": "sticker-de-mascara-dorada",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Máscara Dorada\", el \"Joven Maravilla\" y estrella aérea que deslumbra con sus vuelos espectaculares en cada arena.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "fe808179-9f50-455a-823d-2b981762dce0",
+          "sourceSlug": "sticker-p-de-mascara-dorada",
+          "key": "pequeno-clasico",
+          "sku": "STK-MDR-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "9f5d8ad4-0489-4b66-90cc-df7ca5c8e2c0",
+          "sourceSlug": "sticker-ph-de-mascara-dorada",
+          "key": "pequeno-holografico",
+          "sku": "STK-MDR-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "412714e1-6e7b-494d-bf73-c260d25f7955",
+          "sourceSlug": "sticker-g-de-mascara-dorada",
+          "key": "grande-clasico",
+          "sku": "STK-MDR-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "b18690fc-e55f-47a9-8cc5-574d21975b8f",
+          "sourceSlug": "sticker-gh-de-mascara-dorada",
+          "key": "grande-holografico",
+          "sku": "STK-MDR-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "12139c19-0fc9-4e88-8fcb-97bd3ec7e71e",
+      "newName": "Sticker de Místico",
+      "newSlug": "sticker-de-mistico",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño del icónico luchador de México \"Místico\" o \"El Príncipe de plata y oro\".",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "9c1fe3ba-ff4a-4784-9acf-846d5218e0d6",
+          "sourceSlug": "sticker-p-de-mistico",
+          "key": "pequeno-clasico",
+          "sku": "STK-MST-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0869e7b8-a1c4-432a-8f92-9fcff3ddf5d4",
+          "sourceSlug": "sticker-ph-de-mistico",
+          "key": "pequeno-holografico",
+          "sku": "STK-MST-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "12139c19-0fc9-4e88-8fcb-97bd3ec7e71e",
+          "sourceSlug": "sticker-g-de-mistico",
+          "key": "grande-clasico",
+          "sku": "STK-MST-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "7f65220b-df91-4db5-a714-248ea1b03b54",
+          "sourceSlug": "sticker-gh-de-mistico",
+          "key": "grande-holografico",
+          "sku": "STK-MST-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "0afb0271-2802-4ee4-94a0-49ca5c466aca",
+      "newName": "Sticker de Mr. Iguana",
+      "newSlug": "sticker-de-mr-iguana",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Mr. Iguana\", el carismático y excéntrico gladiador que conquista el ring junto a su inseparable compañera \"La Yesca\".",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "93887870-9643-48e2-92ec-65907304bcdd",
+          "sourceSlug": "sticker-p-de-mr-iguana",
+          "key": "pequeno-clasico",
+          "sku": "STK-IGU-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "d77052ee-fa7b-4fea-830a-bbfdfa9286b9",
+          "sourceSlug": "sticker-ph-de-mr-iguana",
+          "key": "pequeno-holografico",
+          "sku": "STK-IGU-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0afb0271-2802-4ee4-94a0-49ca5c466aca",
+          "sourceSlug": "sticker-g-de-mr-iguana",
+          "key": "grande-clasico",
+          "sku": "STK-IGU-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "04aa17b0-13d4-4d41-b19f-aece74101032",
+          "sourceSlug": "sticker-gh-de-mr-iguana",
+          "key": "grande-holografico",
+          "sku": "STK-IGU-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "0caf985e-483e-4cf6-8e02-0bab5e65e324",
+      "newName": "Sticker de Pagano",
+      "newSlug": "sticker-de-pagano",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Pagano\", el \"Rey Extremo\" de Ciudad Juárez que lleva la locura y el \"Noa Noa Style\" a cada combate.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "d72f79d4-f96d-41c9-8671-38d818193a03",
+          "sourceSlug": "sticker-p-de-pagano",
+          "key": "pequeno-clasico",
+          "sku": "STK-PAG-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "bc746305-704c-4e7b-941e-f5e586a2b80b",
+          "sourceSlug": "sticker-ph-de-pagano",
+          "key": "pequeno-holografico",
+          "sku": "STK-PAG-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0caf985e-483e-4cf6-8e02-0bab5e65e324",
+          "sourceSlug": "sticker-g-de-pagano",
+          "key": "grande-clasico",
+          "sku": "STK-PAG-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0788111a-d221-4ec8-b3ef-f9875ea9dab2",
+          "sourceSlug": "sticker-gh-de-pagano",
+          "key": "grande-holografico",
+          "sku": "STK-PAG-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "01280ad3-b52e-4085-b7fe-11264f669102",
+      "newName": "Sticker de Penta",
+      "newSlug": "sticker-de-penta",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Penta\", el fenómeno internacional del \"¡Cero Miedo!\" que impone respeto dentro y fuera de México.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "c6c7fa5d-101c-4774-99c6-d8d1b0b5bda9",
+          "sourceSlug": "sticker-p-de-penta",
+          "key": "pequeno-clasico",
+          "sku": "STK-PNT-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "3fdb182a-0bb2-462a-bc83-08dbb80ba5ab",
+          "sourceSlug": "sticker-ph-de-penta",
+          "key": "pequeno-holografico",
+          "sku": "STK-PNT-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "01280ad3-b52e-4085-b7fe-11264f669102",
+          "sourceSlug": "sticker-g-de-penta",
+          "key": "grande-clasico",
+          "sku": "STK-PNT-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "03f7f3a4-3ba1-4e73-80fc-058c96c6047d",
+          "sourceSlug": "sticker-gh-de-penta",
+          "key": "grande-holografico",
+          "sku": "STK-PNT-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "9c7483fe-6145-425a-8c09-6864abb35c09",
+      "newName": "Sticker de Psycho Clown",
+      "newSlug": "sticker-de-psycho-clown",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Psycho Clown\", el \"Totalmente Payaso\" y estandarte de la Potencia Mundial de la Lucha Libre.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "a4420eae-a02a-4e07-a1f1-a78079ce062b",
+          "sourceSlug": "sticker-p-de-psycho-clown",
+          "key": "pequeno-clasico",
+          "sku": "STK-PSY-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "35e78097-fb74-4ad5-9799-55ede23958cf",
+          "sourceSlug": "sticker-ph-de-psycho-clown",
+          "key": "pequeno-holografico",
+          "sku": "STK-PSY-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "9c7483fe-6145-425a-8c09-6864abb35c09",
+          "sourceSlug": "sticker-g-de-psycho-clown",
+          "key": "grande-clasico",
+          "sku": "STK-PSY-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "81637d5f-1e34-4e65-8d32-148ef7eacabc",
+          "sourceSlug": "sticker-gh-de-psycho-clown",
+          "key": "grande-holografico",
+          "sku": "STK-PSY-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "8b3fbb8e-e35c-4f92-b0b3-8270ff3f335e",
+      "newName": "Sticker de Rayo de Plata",
+      "newSlug": "sticker-de-rayo-de-plata",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Rayo de Plata\", el representante de la mafia de plata, apoya al grandioso rayo de Yucatán.",
+      "preservedSubcategoryIds": [
+        "460b4980-4f9a-43eb-80ad-4539b7134eef"
+      ],
+      "variants": [
+        {
+          "sourceProductId": "db0b31f7-e107-4808-9e17-0847f5d8c598",
+          "sourceSlug": "sticker-p-de-rayo-de-plata",
+          "key": "pequeno-clasico",
+          "sku": "STK-RPL-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "96eb4bbc-7a16-4dff-b005-6523830715a2",
+          "sourceSlug": "sticker-ph-de-rayo-de-plata",
+          "key": "pequeno-holografico",
+          "sku": "STK-RPL-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "8b3fbb8e-e35c-4f92-b0b3-8270ff3f335e",
+          "sourceSlug": "sticker-g-de-rayo-de-plata",
+          "key": "grande-clasico",
+          "sku": "STK-RPL-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "73921752-3f2f-4ba8-8c76-be99b1855532",
+          "sourceSlug": "sticker-gh-de-rayo-de-plata",
+          "key": "grande-holografico",
+          "sku": "STK-RPL-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "38a9777d-c78e-484a-bc6b-81f5d369060a",
+      "newName": "Sticker de Sephirot",
+      "newSlug": "sticker-de-sephirot",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Sephirot\", nueva estrella emergente de la lucha libre técnica, ¡apoya a los luchadores locales!",
+      "preservedSubcategoryIds": [
+        "460b4980-4f9a-43eb-80ad-4539b7134eef"
+      ],
+      "variants": [
+        {
+          "sourceProductId": "6700aad6-4fef-43c0-a065-60be78ea69f5",
+          "sourceSlug": "sticker-p-de-sephirot",
+          "key": "pequeno-clasico",
+          "sku": "STK-SPH-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "518ee598-38ad-4e23-b4b7-d1283f1be941",
+          "sourceSlug": "sticker-ph-de-sephirot",
+          "key": "pequeno-holografico",
+          "sku": "STK-SPH-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "38a9777d-c78e-484a-bc6b-81f5d369060a",
+          "sourceSlug": "sticker-g-de-sephirot",
+          "key": "grande-clasico",
+          "sku": "STK-SPH-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "bd95d69f-66a6-4c73-96a1-6366bf494995",
+          "sourceSlug": "sticker-gh-de-sephirot",
+          "key": "grande-holografico",
+          "sku": "STK-SPH-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "5c68e05c-9c8f-46fc-a890-c0c2f226e4b5",
+      "newName": "Sticker de Shanghai Kid",
+      "newSlug": "sticker-de-shanghai-kid",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Shanghai Kid\" disponible en máscara blanca o máscara roja, con toda la estética del anime y originalidad sobre el cuadrilátero, ¡apoya al talento luchístico de Yucatán!",
+      "preservedSubcategoryIds": [
+        "460b4980-4f9a-43eb-80ad-4539b7134eef"
+      ],
+      "variants": [
+        {
+          "sourceProductId": "12c1a2ab-1445-474b-b0de-ecadef0a8e84",
+          "sourceSlug": "sticker-p-de-shanghai-blanco",
+          "key": "blanco-pequeno-clasico",
+          "sku": "STK-SHK-BP",
+          "label": "Blanco · Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Blanco"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "e4d70733-7d9b-4875-8e89-eccf2b9cc092",
+          "sourceSlug": "sticker-ph-de-shanghai-blanco",
+          "key": "blanco-pequeno-holografico",
+          "sku": "STK-SHK-BPH",
+          "label": "Blanco · Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Blanco"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "5c68e05c-9c8f-46fc-a890-c0c2f226e4b5",
+          "sourceSlug": "sticker-g-de-shanghai-blanco",
+          "key": "blanco-grande-clasico",
+          "sku": "STK-SHK-BG",
+          "label": "Blanco · Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Blanco"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "9ce493b8-9706-4064-af36-391975fc24d2",
+          "sourceSlug": "sticker-gh-de-shanghai-blanco",
+          "key": "blanco-grande-holografico",
+          "sku": "STK-SHK-BGH",
+          "label": "Blanco · Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Blanco"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "f8311f59-caf0-4141-a02f-469686ea9916",
+          "sourceSlug": "sticker-p-de-shanghai-rojo",
+          "key": "rojo-pequeno-clasico",
+          "sku": "STK-SHK-RP",
+          "label": "Rojo · Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Rojo"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "48f2f12f-3f0d-4ecc-bd0e-4beab4002fcf",
+          "sourceSlug": "sticker-ph-de-shanghai-rojo",
+          "key": "rojo-pequeno-holografico",
+          "sku": "STK-SHK-RPH",
+          "label": "Rojo · Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Rojo"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0af60073-0e4e-4152-80c1-4475053bbb0d",
+          "sourceSlug": "sticker-g-de-shanghai-rojo",
+          "key": "rojo-grande-clasico",
+          "sku": "STK-SHK-RG",
+          "label": "Rojo · Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Rojo"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "e6ff7156-a190-4418-a568-1abc728772f3",
+          "sourceSlug": "sticker-gh-de-shanghai-rojo",
+          "key": "rojo-grande-holografico",
+          "sku": "STK-SHK-RGH",
+          "label": "Rojo · Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Color",
+              "valor": "Rojo"
+            },
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "b3a0b487-ffe1-4ad7-8cef-917fa4311bd1",
+      "newName": "Sticker de Soberano Jr",
+      "newSlug": "sticker-de-soberano-jr",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Soberano Jr.\", el \"Príncipe del Ring\" y \"El Lujo de la Lucha Libre\", figura indiscutible de los encordados.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "ddff3590-be43-46e9-8ee0-14ec681eb817",
+          "sourceSlug": "sticker-p-de-soberano-jr",
+          "key": "pequeno-clasico",
+          "sku": "STK-SBR-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "e2c17764-7016-4163-8f45-0b57bb6e3979",
+          "sourceSlug": "sticker-ph-de-soberano-jr",
+          "key": "pequeno-holografico",
+          "sku": "STK-SBR-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "b3a0b487-ffe1-4ad7-8cef-917fa4311bd1",
+          "sourceSlug": "sticker-g-de-soberano-jr",
+          "key": "grande-clasico",
+          "sku": "STK-SBR-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "0a67c371-617b-4aaf-a62e-1e24ddea4d45",
+          "sourceSlug": "sticker-gh-de-soberano-jr",
+          "key": "grande-holografico",
+          "sku": "STK-SBR-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parentId": "f3e68a2c-05d7-4c07-94c6-7d84625df63a",
+      "newName": "Sticker de Tinieblas",
+      "newSlug": "sticker-de-tinieblas",
+      "newDescription": "Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de \"Tinieblas\", el legendario \"Gigante Sabio\" e ícono inmortal del cuadrilátero y del cine de luchadores.",
+      "preservedSubcategoryIds": [],
+      "variants": [
+        {
+          "sourceProductId": "2af8e5da-d838-47e5-affe-122f42eb4e5e",
+          "sourceSlug": "sticker-p-de-tinieblas",
+          "key": "pequeno-clasico",
+          "sku": "STK-TNB-P",
+          "label": "Pequeño · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "27117df9-d08b-4b33-8f51-2aca596c7e1c",
+          "sourceSlug": "sticker-ph-de-tinieblas",
+          "key": "pequeno-holografico",
+          "sku": "STK-TNB-PH",
+          "label": "Pequeño · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Pequeño"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "f3e68a2c-05d7-4c07-94c6-7d84625df63a",
+          "sourceSlug": "sticker-g-de-tinieblas",
+          "key": "grande-clasico",
+          "sku": "STK-TNB-G",
+          "label": "Grande · Clásico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Clásico"
+            }
+          ]
+        },
+        {
+          "sourceProductId": "6ec34704-9ba7-4be8-8998-e12199ed8708",
+          "sourceSlug": "sticker-gh-de-tinieblas",
+          "key": "grande-holografico",
+          "sku": "STK-TNB-GH",
+          "label": "Grande · Holográfico",
+          "atributos": [
+            {
+              "nombre": "Tamaño",
+              "valor": "Grande"
+            },
+            {
+              "nombre": "Acabado",
+              "valor": "Holográfico"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import { registerProductPrerenderRoutes } from './server/utils/sitemap';
 export default defineNuxtConfig({
     compatibilityDate: '2024-04-03',
     devtools: { enabled: false },
+    // Evita errores de pre-transformación "#app-manifest" en Nuxt 3.21 + Vite 7 durante `nuxt dev` sin afectar el build SSG
+    experimental: { appManifest: false },
     modules: ['@nuxtjs/tailwindcss', '@nuxtjs/sanity'],
 
     css: ['~/assets/css/global.css'],
@@ -145,7 +147,7 @@ export default defineNuxtConfig({
                 },
                 {
                     rel: 'stylesheet',
-                    href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800&family=Space+Grotesk:wght@500;700&display=swap',
+                    href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap',
                 },
             ],
         },

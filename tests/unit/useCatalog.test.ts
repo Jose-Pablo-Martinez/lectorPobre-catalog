@@ -689,4 +689,34 @@ describe('UT-VUE-01, UT-VUE-02, UT-VUE-03: Composable useCatalog', () => {
         expect(catalog.subcategoriasSeleccionadas.value).toEqual([]);
         expect(catalog.productosFiltrados.value).toHaveLength(3);
     });
+
+    it('seleccionarProductoDestacado considera el stock agregado de variantes cuando stock raíz es 0', () => {
+        const agotadoSimple: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'simple-agotado',
+            stock: 0,
+        };
+        const conVarianteDisponible: Producto = {
+            ...PRODUCTOS_MOCK[0]!,
+            _id: 'con-variantes-stock',
+            stock: 0,
+            variantes: [
+                {
+                    _key: 'v1',
+                    sku: 'STK-V1',
+                    nombre: 'Grande',
+                    precio: 25,
+                    stock: 3,
+                    activo: true,
+                },
+            ],
+        };
+
+        const elegido = seleccionarProductoDestacado(
+            [agotadoSimple, conVarianteDisponible],
+            'aleatorio',
+            0
+        );
+        expect(elegido?._id).toBe('con-variantes-stock');
+    });
 });

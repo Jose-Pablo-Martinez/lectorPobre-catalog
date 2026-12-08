@@ -6,17 +6,21 @@
 
 import type { SchemaTypeDefinition } from 'sanity';
 
-import { product }      from './product';
-import { category }     from './category';
-import { subcategory }  from './subcategory';
-import { comment }      from './comment';
-import { rating }       from './rating';
-import { globalConfig } from './globalConfig';
+import { product }          from './product';
+import { productVariant }   from './objects/productVariant';
+import { variantAttribute } from './objects/variantAttribute';
+import { category }         from './category';
+import { subcategory }      from './subcategory';
+import { comment }          from './comment';
+import { rating }           from './rating';
+import { globalConfig }     from './globalConfig';
 
 // La anotación explícita de tipo evita que TypeScript infiera una tupla heterogénea
 // incompatible con la firma esperada por defineConfig.
 export const schemaTypes: SchemaTypeDefinition[] = [
     product,
+    productVariant,
+    variantAttribute,
     category,
     subcategory,
     comment,

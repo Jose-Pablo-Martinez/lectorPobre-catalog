@@ -280,5 +280,105 @@ describe('Datos Estructurados Schema.org JSON-LD (RF-20)', () => {
             ).not.toThrow();
         });
     });
+
+    it('UT-VAR-04: buildProductJsonLd emite ProductGroup con variesBy, AggregateOffer y hasVariant para variantes', () => {
+        const productoVariantes: Producto = {
+            ...PRODUCTO_MOCK,
+            _id: 'prod-group-1',
+            nombre: 'Sticker de Psycho Clown',
+            slug: { _type: 'slug', current: 'sticker-de-psycho-clown' },
+            stock: 0,
+            precio: undefined,
+            variantes: [
+                {
+                    _key: 'chico-normal',
+                    sku: 'STK-PSY-CN',
+                    nombre: 'Chico · Normal',
+                    atributos: [
+                        { nombre: 'Tamaño', valor: 'Chico' },
+                        { nombre: 'Acabado', valor: 'Normal' },
+                    ],
+                    precio: 10,
+                    stock: 0,
+                    activo: true,
+                },
+                {
+                    _key: 'grande-holo',
+                    sku: 'STK-PSY-GH',
+                    nombre: 'Grande · Holográfico',
+                    atributos: [
+                        { nombre: 'Tamaño', valor: 'Grande' },
+                        { nombre: 'Acabado', valor: 'Holográfico' },
+                    ],
+                    precio: 25,
+                    stock: 3,
+                    activo: true,
+                    imagen: {
+                        _type: 'image',
+                        asset: { _type: 'reference', _ref: 'image-holo-600x600-png' },
+                    },
+                },
+                {
+                    _key: 'oculta',
+                    sku: 'STK-PSY-OFF',
+                    nombre: 'Oculta',
+                    precio: 99,
+                    stock: 10,
+                    activo: false,
+                },
+            ],
+        };
+
+        const jsonLd = buildProductJsonLd({
+            producto: productoVariantes,
+            siteUrl: 'https://lectorpobre.vercel.app',
+            imageUrl: 'https://cdn.sanity.io/images/padre.jpg',
+            stockPorVariante: {
+                'chico-normal': 0,
+                'grande-holo': 3,
+            },
+            resolveImageUrl: (img) =>
+                img?.asset?._ref === 'image-holo-600x600-png'
+                    ? 'https://cdn.sanity.io/images/holo.jpg'
+                    : null,
+            comentarios: COMENTARIOS_MOCK,
+        });
+
+        const groupNode = jsonLd['@graph'].find((n: any) => n['@type'] === 'ProductGroup');
+        expect(groupNode).toBeDefined();
+        expect(groupNode.productGroupID).toBe('prod-group-1');
+        expect(groupNode.variesBy).toEqual(['Tamaño', 'Acabado']);
+        expect(groupNode.offers['@type']).toBe('AggregateOffer');
+        expect(groupNode.offers.lowPrice).toBe(25);
+        expect(groupNode.offers.highPrice).toBe(25);
+        expect(groupNode.offers.offerCount).toBe(2);
+        expect(groupNode.aggregateRating.ratingValue).toBe(4.8);
+        expect(groupNode.review).toHaveLength(1);
+
+        expect(groupNode.hasVariant).toHaveLength(2);
+        expect(groupNode.hasVariant[0].sku).toBe('STK-PSY-CN');
+        expect(groupNode.hasVariant[0].image).toEqual(['https://cdn.sanity.io/images/padre.jpg']);
+        expect(groupNode.hasVariant[0].offers.availability).toBe('https://schema.org/OutOfStock');
+        expect(groupNode.hasVariant[0].offers.url).toBe(
+            'https://lectorpobre.vercel.app/product/sticker-de-psycho-clown?variante=chico-normal'
+        );
+
+        expect(groupNode.hasVariant[1].sku).toBe('STK-PSY-GH');
+        expect(groupNode.hasVariant[1].image).toEqual(['https://cdn.sanity.io/images/holo.jpg']);
+        expect(groupNode.hasVariant[1].offers.availability).toBe('https://schema.org/InStock');
+
+        // Todas las variantes inactivas hace fallback seguro a Product agotado
+        const todasInactivas: Producto = {
+            ...productoVariantes,
+            variantes: productoVariantes.variantes!.map((v) => ({ ...v, activo: false })),
+        };
+        const fallbackJsonLd = buildProductJsonLd({
+            producto: todasInactivas,
+            siteUrl: 'https://lectorpobre.vercel.app',
+        });
+        const fallbackProduct = fallbackJsonLd['@graph'].find((n: any) => n['@type'] === 'Product');
+        expect(fallbackProduct).toBeDefined();
+        expect(fallbackProduct.offers.availability).toBe('https://schema.org/OutOfStock');
+    });
 });
 

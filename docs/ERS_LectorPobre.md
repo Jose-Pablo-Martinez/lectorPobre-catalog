@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software (ERS)
 ## Proyecto: Plataforma Web "LectorPobre"
 
-**Versión:** 1.3 (sincronizada con la web `v1.7.2`: subcategorías multi-selección AND, renovación UI/UX de búsqueda/filtros y hoja móvil de filtros, ordenación dinámica, filtro de precios con stepper propio, lista de pedido / carrito de cotización local, Dark Mode con hidratación SSR segura, páginas `/info` y `/terminos`, sitemap dinámico y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública y Release 2 Panel de Control propio — ver `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
+**Versión:** 1.5 (alineada con `v1.9.0` en producción —Productos Simples + Variantes/Subproductos— y `v1.9.1` con skeletons de carga progresiva e indicador global de navegación para redes lentas; incluye subcategorías multi-selección AND, renovación UI/UX de búsqueda/filtros y hoja móvil de filtros, ordenación dinámica, filtro de precios con stepper propio, lista de pedido / carrito multi-variante, modal de reseñas con filtros sin estrellas, Dark Mode con hidratación SSR segura, páginas `/info` y `/terminos`, sitemap dinámico, redirecciones SEO 301 y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública con variantes `v1.9.0`/`v1.9.1` y Release 2 Panel de Control propio — ver `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
 **Basado en:** `Requisitos_LectorPobre_Final.pdf`, `Arquitectura_Detallada_LectorPobre.pdf`, `Stack_Tecnologico_LectorPobre.pdf`
 **Plantilla de redacción de requisitos:** "El [Sistema / Actor] debe [Acción] [Condición o Complemento]"
 **Principio de atomicidad:** cada requisito describe una única acción, sin detalles de implementación técnica.
@@ -20,8 +20,8 @@ Este documento se apoya y es consistente con la **Arquitectura Técnica Detallad
 
 LectorPobre es una plataforma web de **catálogo de productos de arte y manualidades** (dedicada a la exhibición y venta de creaciones de una artista independiente: llaveros semiartesanales en acrílico/resina, prints de ilustración, stickers, pines y accesorios de diseño propio; **no es una librería ni una tienda de libros**). El sistema permite:
 
-- A **usuarios generales** (visitantes públicos, sin necesidad de registro) navegar, buscar y filtrar el catálogo de creaciones artísticas (por categoría, subcategorías combinables, ordenación y rango de precio), alternar entre modo claro y oscuro, ver el stock disponible en tiempo real, interactuar socialmente (calificaciones y comentarios), consultar páginas informativas/legales (`/info` y `/terminos`) y armar una lista de pedido / carrito de cotización local para iniciar un contacto directo de compra vía WhatsApp.
-- A un **administrador** (la dueña y artista principal) gestionar el contenido del catálogo (piezas, imágenes, stock limitado) y la personalización visual del sitio (paleta de colores y elementos gráficos) mediante un panel de control.
+- A **usuarios generales** (visitantes públicos, sin necesidad de registro) navegar, buscar y filtrar el catálogo de creaciones artísticas (por categoría, subcategorías combinables, ordenación y rango de precio), alternar entre modo claro y oscuro, elegir variantes/subproductos cuando un diseño ofrece distintos tamaños, acabados o herrajes, ver el stock disponible en tiempo real por variante, interactuar socialmente (calificaciones y comentarios), consultar páginas informativas/legales (`/info` y `/terminos`) y armar una lista de pedido / carrito de cotización multi-variante para iniciar un contacto directo de compra vía WhatsApp.
+- A un **administrador** (la dueña y artista principal) gestionar el contenido del catálogo (piezas simples o con variantes/subproductos, imágenes con herencia opcional, stock limitado) y la personalización visual del sitio (paleta de colores y elementos gráficos) mediante un panel de control.
 
 El sistema **no** incluye, salvo que se indique lo contrario en futuras iteraciones: pasarela de pago en línea, cobro electrónico, gestión de pedidos en servidor, ni registro/autenticación de usuarios generales. Sí incorpora una **Lista de Pedido / Carrito de cotización local** (`CartDrawer.vue` / `useCart.ts`, sin cobro ni cuentas) para agrupar múltiples piezas y enviar una sola cotización por WhatsApp (RF-17). La conversión de venta se delega a un canal externo (WhatsApp).
 
@@ -41,7 +41,9 @@ El sistema **no** incluye, salvo que se indique lo contrario en futuras iteracio
 | GROQ | Graph-Relational Object Queries, lenguaje de consulta de Sanity.io |
 | CDN | Content Delivery Network |
 | SEO | Search Engine Optimization |
-| Stock | Cantidad de inventario disponible de un producto |
+| Stock | Cantidad de inventario disponible de un producto o de cada una de sus variantes |
+| Variante / Subproducto | Opción vendible dentro de un producto padre (ej. tamaño o acabado de un sticker, herraje de un llavero), con su propio `sku`, `precio`, `stock`, atributos e imagen opcional |
+| Herencia de imagen | Mecanismo por el cual una variante sin foto propia muestra automáticamente la `imagenPrincipal` del producto padre (`coalesce`) |
 | Usuario General | Actor público que navega el catálogo sin autenticarse |
 | Administrador | Actor autenticado con privilegios de gestión de contenido |
 
@@ -74,10 +76,10 @@ LectorPobre se construye sobre una arquitectura **Jamstack desacoplada**, que se
 
 ### 2.2 Funciones del Producto (Resumen)
 
-1. **Catálogo público**: exploración, búsqueda (tolerante a errores, multi-término conjuntiva, con autocompletado y sinónimos), categorización jerárquica (categorías y subcategorías multi-selección `AND`), ordenación dinámica, filtro de precios, detalle de productos con stock en tiempo real, descubrimiento mediante pieza destacada, productos similares y vistos recientemente, y páginas institucionales/legales (`/info` y `/terminos`).
-2. **Interacción social**: calificaciones por estrellas con desglose y comentarios de texto con moderación previa.
-3. **Conversión a venta**: enlace directo a WhatsApp desde la ficha de producto y **Lista de Pedido / Carrito de cotización local** (`CartDrawer.vue`) sin cobro ni cuentas de usuario.
-4. **Panel de administración** *(Release 2; en el Release 1 la gestión se realiza con Sanity Studio)*: autenticación, gestión de catálogo (CRUD parcial), gestión de stock (incluyendo importación CSV planificada), personalización visual (paletas, variantes, patrón decorativo y soporte de Dark Mode en tienda).
+1. **Catálogo público**: exploración, búsqueda (tolerante a errores, multi-término conjuntiva, con autocompletado e indexación de atributos/SKUs de variantes), categorización jerárquica (categorías y subcategorías temáticas multi-selección `AND`), ordenación dinámica, filtro de precios (compatible con rangos de variantes), detalle de productos Mobile-First con selector táctil de variantes y stock en tiempo real por opción, descubrimiento mediante pieza destacada, productos similares y vistos recientemente, y páginas institucionales/legales (`/info` y `/terminos`).
+2. **Interacción social**: calificaciones por estrellas con desglose y comentarios de texto con moderación previa (consolidados en el producto padre).
+3. **Conversión a venta**: enlace directo a WhatsApp desde la ficha de producto y **Lista de Pedido / Carrito de cotización multi-variante** (`CartDrawer.vue`) sin cobro ni cuentas de usuario.
+4. **Panel de administración** *(Release 2; en el Release 1 y `v1.9.0` la gestión se realiza con Sanity Studio)*: autenticación, gestión de catálogo (productos simples y con variantes), gestión de stock por variante/SKU (incluyendo CSV `P6.5-C` v2 y sincronización Meta `P6.5-B`), personalización visual (paletas, variantes, patrón decorativo y soporte de Dark Mode en tienda).
 5. **Optimización, protección y alcance**: SEO mediante metadatos dinámicos, JSON-LD Schema.org y `sitemap.xml` dinámico, protección Nivel 2 de imágenes mediante proxy `/media` + `ProtectedImage.vue`, integración con redes sociales y analítica de tráfico con Plausible.
 
 ### 2.3 Características de los Usuarios / Actores
@@ -120,37 +122,39 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Usuario General
 - **Prioridad:** Must (crítico / core del producto)
 - **Criterios de aceptación sugeridos:**
-  - Al acceder a la página principal, se listan todos los productos activos del catálogo.
-  - Cada tarjeta de producto muestra al menos: imagen, nombre y estado de disponibilidad.
-- **Componente arquitectónico:** Frontend Nuxt.js (SSG) — contenido pre-renderizado en build time a partir de Sanity.io.
+  - Al acceder a la página principal, se listan todos los productos activos del catálogo (mostrando 1 tarjeta por diseño principal cuando tenga variantes/subproductos, evitando tarjetas repetidas).
+  - Cada tarjeta de producto muestra al menos: imagen, nombre, precio fijo o `"Desde $X"` en rangos de variantes, micro-indicador de opciones cuando aplique y estado de disponibilidad agregado.
+  - Durante la carga inicial en conexiones lentas (`pending && productos.length === 0`), se muestran 8 skeletons estructurales (`ProductCardSkeleton.vue`) y shimmer cache-safe en `ProtectedImage.vue` preservando geometría `1:1` sin saltos de layout (`CLS < 0.1`).
+- **Componente arquitectónico:** Frontend Nuxt.js (SSG) — contenido pre-renderizado en build time a partir de Sanity.io (`ProductCard.vue`, `ProductCardSkeleton.vue`, `ProtectedImage.vue`, `productVariants.ts`).
 
 **RF-02**
 - **Descripción:** El sistema debe mostrar la información detallada de un producto cuando el usuario general lo seleccione.
 - **Actor:** Usuario General
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - Al seleccionar un producto, se navega a una vista de detalle (`/product/[slug]`) con descripción, galería de imágenes protegidas (`/media` + `ProtectedImage.vue`) y atributos relevantes.
-  - La URL de detalle es única y compartible por producto.
-- **Componente arquitectónico:** Frontend Nuxt.js (rutas dinámicas pre-renderizadas `pages/product/[slug].vue`) + Proxy de imágenes Go (`/api/media/image` reescrito desde `/media`).
+  - Al seleccionar un producto, se navega a una vista de detalle (`/product/[slug]`, soportando `?variante=` para deep-linking) con prioridad Mobile-First: selector táctil visible de variantes (`VariantSelector.vue`) sin `<select>` nativos, precio y stock dinámicos, botones de compra/WhatsApp arriba del pliegue antes de descripción y tags colapsables, galería de imágenes protegidas (`/media` + `ProtectedImage.vue`) sincronizada por variante (`coalesce`) con shimmer durante cambio de fotografía y atributos relevantes.
+  - Mientras `pending` resuelve en navegación cliente sobre redes lentas, la vista presenta `ProductDetailSkeleton.vue` replicando el Split Layout en lugar de un falso estado de producto no encontrado.
+  - La URL de detalle es única y compartible por producto y por variante.
+- **Componente arquitectónico:** Frontend Nuxt.js (`pages/product/[slug].vue`, `ProductDetailSkeleton.vue`, `VariantSelector.vue`, `ProtectedImage.vue`) + Proxy de imágenes Go (`/api/media/image` reescrito desde `/media`).
 
 **RF-03**
 - **Descripción:** El sistema debe mostrar el estado actual de inventario (stock) cuando el usuario general visualice los detalles del producto.
 - **Actor:** Usuario General
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - El stock mostrado refleja el valor actual en la base de datos al momento de la consulta (no el valor congelado en el build).
-  - Se distingue visualmente entre "disponible", "stock bajo" y "agotado" (regla de negocio a definir con el cliente).
-- **Componente arquitectónico:** Consulta en tiempo real a Sanity.io (ver RNF-03) — posiblemente vía función serverless o consulta directa desde el cliente a la API de Sanity, a definir en diseño técnico.
+  - El stock mostrado refleja el valor actual en la base de datos al momento de la consulta (tanto para productos simples como de manera individual por variante activa en `useStock.ts`, mediante una única consulta GROQ).
+  - Se distingue visualmente entre "disponible", "stock bajo" y "agotado"; las variantes agotadas permanecen visibles en el selector pero claramente diferenciadas.
+- **Componente arquitectónico:** Consulta en tiempo real a Sanity.io (`useStock.ts`, ver RNF-03).
 
 **RF-04**
 - **Descripción:** El sistema debe agrupar y mostrar los productos divididos por categorías predefinidas.
 - **Actor:** Usuario General
 - **Prioridad:** Should
 - **Criterios de aceptación sugeridos:**
-  - Existe una vista o filtro que permite navegar el catálogo por categoría principal y por subcategorías jerárquicas (`subcategoria`, asignables mediante `subcategorias[]` dentro de la misma categoría padre).
-  - Permite multi-selección combinable con lógica `AND` sobre subcategorías (`?cat=...&sub=locales,grandes`), ordenación dinámica configurable (`criterioOrdenDefault` en `configuracionGlobal` con fallback `'aleatorio'` y selector de 6 opciones en cliente) y filtros por rango de precio (`< $50`, `< $100`, `< $200` y rango personalizado `min`/`max`).
+  - Existe una vista o filtro que permite navegar el catálogo por categoría principal y por subcategorías jerárquicas temáticas (`subcategoria`, asignables mediante `subcategorias[]` dentro de la misma categoría padre, sin duplicar dimensiones físicas de variantes como tamaño o acabado).
+  - Permite multi-selección combinable con lógica `AND` sobre subcategorías (`?cat=...&sub=locales,grandes`), ordenación dinámica configurable (`criterioOrdenDefault` en `configuracionGlobal` con fallback `'aleatorio'` y selector de 6 opciones en cliente) y filtros por rango de precio (`< $50`, `< $100`, `< $200` y rango personalizado `min`/`max`, evaluados sobre variantes activas cuando el producto tiene subproductos).
   - Las categorías y subcategorías son administrables desde Sanity Studio (dato estructurado, no hardcodeado).
-- **Componente arquitectónico:** Modelo de datos en Sanity.io (esquemas `categoria` y `subcategoria`) + Frontend Nuxt.js (`useCatalog.ts`, `catalogFilters.ts`, `SubcategoryChipsList.vue`, `BaseSelect.vue`).
+- **Componente arquitectónico:** Modelo de datos en Sanity.io (esquemas `categoria` y `subcategoria`) + Frontend Nuxt.js (`useCatalog.ts`, `catalogFilters.ts`, `productVariants.ts`, `SubcategoryChipsList.vue`, `BaseSelect.vue`).
 
 **RF-18**
 - **Descripción:** El sistema debe permitir a los usuarios generales buscar productos específicos mediante el ingreso de palabras clave.
@@ -166,7 +170,7 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
   - **(Ampliación v1.1)** Si no hay coincidencias, se muestra un estado vacío informativo con **productos sugeridos** (los mejor calificados o de categorías afines) en lugar de una pantalla vacía.
   - **(Ampliación v1.1)** El índice de búsqueda se carga de forma **diferida** (al enfocar el campo de búsqueda) para no afectar el rendimiento inicial (RNF-02, RNF-07).
   - **(Ampliación v1.1)** El mecanismo de búsqueda está detrás de una **interfaz desacoplada** (ver RNF-08) para poder reemplazar el motor sin cambiar la interfaz de usuario.
-  - **(Ampliación v1.2 / v1.6)** Búsqueda multi-término conjuntiva por niveles (`fuseEngine.ts` + `normalize.ts`): pre-filtrado de stopwords en español, umbral adaptativo (`0.25` para tokens `>= 4` caracteres y coincidencia exacta/prefijo para tokens `<= 3` caracteres), separación entre tokens de contexto y entidad, score cutoff `0.55`, confirmación con `Enter` conservando chips de `sugerenciasConfirmadas`, scroll a resultados y sincronización `?q=`. También existe un endpoint serverless parametrizado `/api/search` en Go como respaldo.
+  - **(Ampliación v1.2 / v1.6 / v1.9)** Búsqueda multi-término conjuntiva por niveles (`fuseEngine.ts` + `normalize.ts`): pre-filtrado de stopwords en español, umbral adaptativo (`0.25` para tokens `>= 4` caracteres y coincidencia exacta/prefijo para tokens `<= 3` caracteres), separación entre tokens de contexto y entidad, score cutoff `0.55`, indexación de atributos de variantes (`variantesResumen`) y `sku`, confirmación con `Enter` conservando chips de `sugerenciasConfirmadas`, scroll a resultados y sincronización `?q=`. También existe un endpoint serverless parametrizado `/api/search` en Go como respaldo.
 - **Componente arquitectónico:** Frontend Nuxt.js (búsqueda client-side sobre el dataset pre-renderizado/hidratado, con índice difuso generado en build time y cargado de forma diferida) + endpoint auxiliar Go (`/api/search`). Decisión de motor: **Fuse.js** (ver §7.4); **MiniSearch** queda como alternativa de contingencia si el catálogo crece.
 
 **RF-19**
@@ -183,8 +187,8 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Sistema
 - **Prioridad:** Should
 - **Criterios de aceptación sugeridos:**
-  - Cada página de producto (`/product/[slug]`) y las páginas públicas (`/`, `/info`, `/terminos`) generan metaetiquetas Open Graph / Twitter Cards (título, imagen, descripción) y datos estructurados JSON-LD Schema.org (`WebSite`, `Product`, `BreadcrumbList`, `AboutPage`, `WebPage`).
-  - Se genera dinámicamente `/sitemap.xml` (`server/routes/sitemap.xml.ts`), se registran rutas de prerender SSG para productos y páginas informativas/legales, y se soporta verificación de Google Search Console.
+  - Cada página de producto (`/product/[slug]`) y las páginas públicas (`/`, `/info`, `/terminos`) generan metaetiquetas Open Graph / Twitter Cards (título, imagen, descripción) y datos estructurados JSON-LD Schema.org (`WebSite`, `Product` o `ProductGroup`/`hasVariant` en productos con variantes, `BreadcrumbList`, `AboutPage`, `WebPage`).
+  - Se genera dinámicamente `/sitemap.xml` (`server/routes/sitemap.xml.ts`), se registran rutas de prerender SSG para productos y páginas informativas/legales, redirecciones HTTP 301 desde slugs consolidados hacia `/product/{slug}?variante=...` (`vercel.json`), y se soporta verificación de Google Search Console.
   - Al compartir la URL en redes sociales o mensajería (incluido WhatsApp, ver RF-17), se muestra una vista previa correcta.
 - **Componente arquitectónico:** Frontend Nuxt.js (`useStructuredData.ts`, `server/routes/sitemap.xml.ts`, `nuxt.config.ts`, generación de metadatos en tiempo de build, capacidad nativa de SSG/SEO del stack).
 
@@ -194,7 +198,7 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Prioridad:** Should
 - **Criterios de aceptación sugeridos:**
   - La ficha de producto muestra una sección "Productos similares" (`SimilarProducts.vue`) con entre 4 y 6 productos, y la portada incluye además un módulo de pieza destacada ("Me lo dijo un periquito...") con explicación de caja blanca sobre el criterio de selección.
-  - La similitud se calcula **exclusivamente a partir del contenido** del producto (nombre, descripción, categoría, palabras clave y rango de precio); **no se utilizan datos de usuarios, historial ni comportamiento** (algoritmo basado en contenido, no colaborativo ni híbrido).
+  - La similitud se calcula **exclusivamente a partir del contenido** del producto padre (nombre, descripción, categoría, palabras clave, resumen deduplicado de atributos de variantes y rango de precio), evitando recomendar variantes duplicadas del mismo diseño; **no se utilizan datos de usuarios, historial ni comportamiento** (algoritmo basado en contenido, no colaborativo ni híbrido).
   - El cálculo se realiza en **build time** (TF-IDF + similitud coseno) y se publica como archivo estático versionado; **no requiere servidor ni base de datos** en tiempo de ejecución.
   - El producto actual nunca aparece en su propia lista; los productos agotados (stock 0) se muestran con menor prioridad o se excluyen según la regla definida en diseño.
   - Si el catálogo tiene menos de 2 productos, o el producto carece de contenido suficiente, el sistema recurre a una **regla de respaldo** (misma categoría y precio cercano, o mejor calificados) sin mostrar errores.
@@ -249,17 +253,17 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Usuario General
 - **Prioridad:** Could (marcado como opcional en la fuente)
 - **Criterios de aceptación sugeridos:**
-  - El usuario puede escribir y enviar un comentario asociado al producto (máximo 1000 caracteres y calificación opcional asociada).
+  - El usuario puede escribir y enviar un comentario asociado al producto (máximo 1000 caracteres y calificación obligatoria asociada), filtrar comentarios por estrellas o sin estrellas (`CommentFilterBar.vue`), ordenar con `BaseSelect.vue` y abrir el listado completo en `CommentsModal.vue` cuando existan más de 4 comentarios activos.
   - El comentario pasa por validación de entrada (longitud, sanitización, rate limiting) antes de persistirse con **moderación previa obligatoria** (`estado: 'pendiente'`, visible en la tienda únicamente cuando pasa a `'aprobado'`).
-- **Componente arquitectónico:** Función serverless en Go (`/api/comment` / `/api/comentar`) → escritura validada en Sanity.io.
+- **Componente arquitectónico:** Frontend Nuxt.js (`CommentForm.vue`, `CommentsModal.vue`, `CommentFilterBar.vue`, `CommentItemCard.vue`) + Función serverless en Go (`/api/comment` / `/api/comentar`) → escritura validada en Sanity.io.
 
 **RF-17**
 - **Descripción:** El sistema debe habilitar una vía de comunicación directa hacia WhatsApp desde la vista detallada del producto para que el usuario general inicie el proceso de compra.
 - **Actor:** Usuario General
 - **Prioridad:** Must (mecanismo principal de conversión, dado que no hay carrito/pago en línea)
 - **Criterios de aceptación sugeridos:**
-  - Existe un botón/enlace "Comprar por WhatsApp" en la ficha de producto (`WhatsAppButton.vue`) y en la **Lista de Pedido / Carrito de cotización local** (`CartDrawer.vue` / `useCart.ts`).
-  - El enlace utiliza el esquema `wa.me` con una plantilla configurable (`mensajeWhatsApp` con variables `{{cantidad}}`, `{{nombre}}`, `{{precio}}`) e incluye enlace informativo a términos y políticas (`/terminos` vía `TermsNoticeLink.vue`).
+  - Existe un botón/enlace "Comprar por WhatsApp" en la ficha de producto (`WhatsAppButton.vue`) y en la **Lista de Pedido / Carrito de cotización multi-variante** (`CartDrawer.vue` / `useCart.ts`, diferenciando cada combinación padre + variante en su propia línea).
+  - El enlace utiliza el esquema `wa.me` con una plantilla configurable (`mensajeWhatsApp` con variables `{{cantidad}}`, `{{nombre}}`, `{{variante}}`, `{{precio}}`, detallando automáticamente la etiqueta de variante cuando aplica) e incluye enlace informativo a términos y políticas (`/terminos` vía `TermsNoticeLink.vue`).
 - **Componente arquitectónico:** Frontend Nuxt.js (`useWhatsApp.ts`, `WhatsAppButton.vue`, `CartDrawer.vue`, `TermsNoticeLink.vue` y página `/terminos`).
 
 #### 3.1.3 Módulo: Panel de Administración
@@ -308,7 +312,7 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Administrador
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - El administrador puede subir/reemplazar la imagen principal de un producto.
+  - El administrador puede subir/reemplazar la imagen principal/galería de un producto **y opcionalmente una imagen propia por variante** (con herencia automática de `imagenPrincipal` cuando la variante no tiene foto propia).
   - Se valida formato y tamaño del archivo antes de subirlo.
 - **Componente arquitectónico:** Sanity Studio (gestión de assets) + Sanity Asset Pipeline.
 
@@ -317,8 +321,8 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Administrador
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - El administrador puede crear un nuevo documento de producto con los campos mínimos requeridos.
-  - El administrador puede eliminar o despublicar un producto, y este deja de aparecer en el catálogo tras la siguiente reconstrucción.
+  - El administrador puede crear un nuevo documento de producto simple o con variantes (`variantes[]`, `sku` único global, `atributos[]`, `precio`, `stock`) con los campos mínimos requeridos.
+  - El administrador puede eliminar o despublicar un producto o desactivar una variante individual, y el cambio se refleja tras la siguiente reconstrucción.
 - **Componente arquitectónico:** Sanity Studio + Webhook de rebuild en Vercel.
 
 **RF-14**
@@ -326,8 +330,8 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Administrador
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - Existe una vista consolidada (tabla/listado) del stock de todos los productos.
-  - El administrador puede identificar rápidamente productos con stock bajo o agotado.
+  - Existe una vista consolidada (tabla/listado) del stock de todos los productos simples y de cada variante/SKU individual.
+  - El administrador puede identificar rápidamente productos/variantes con stock bajo o agotado.
 - **Componente arquitectónico:** Sanity Studio (vista de documentos) o dashboard propio consultando Sanity.io.
 
 **RF-15**
@@ -364,8 +368,8 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 **RNF-02 — Rendimiento de interfaz**
 - **Descripción:** El sistema debe procesar y mostrar animaciones en la interfaz de usuario sin generar un impacto negativo perceptible en el rendimiento y la velocidad de carga.
 - **Categoría:** Rendimiento / Eficiencia
-- **Criterio de aceptación sugerido:** Las animaciones no deben degradar métricas Core Web Vitals (p. ej. LCP, CLS, INP); se recomienda validar con Lighthouse/PageSpeed Insights en cada release.
-- **Componente arquitectónico:** Frontend Nuxt.js + Tailwind CSS (animaciones vía CSS/utilidades ligeras, evitando librerías pesadas de JS).
+- **Criterio de aceptación sugerido:** Las animaciones, skeletons de carga progresiva (`motion-safe:animate-pulse`, respetando `@media (prefers-reduced-motion: reduce)`) e indicador global de navegación (`<NuxtLoadingIndicator />` con `:throttle="150"`) no deben degradar métricas Core Web Vitals (`LCP <= 2.5 s`, `CLS < 0.1`, `INP <= 200 ms`); se recomienda validar con Lighthouse/PageSpeed Insights en cada release.
+- **Componente arquitectónico:** Frontend Nuxt.js (`app.vue`, `ProtectedImage.vue`, `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue`) + Tailwind CSS (animaciones CSS/GPU ligeras, evitando librerías pesadas de JS).
 
 **RNF-03 — Consistencia de datos en tiempo real**
 - **Descripción:** El sistema debe consultar en tiempo real el stock del producto con la base de datos principal al momento de desplegar sus detalles al usuario.
@@ -382,8 +386,8 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 **RNF-05 — Compatibilidad / Diseño responsivo**
 - **Descripción:** El sistema debe adaptar todos sus elementos visuales y estructurales para garantizar una navegación funcional en pantallas de dispositivos móviles.
 - **Categoría:** Portabilidad / Compatibilidad
-- **Criterio de aceptación sugerido:** El sitio debe ser completamente funcional y legible en anchos de viewport desde ~320px hasta escritorio, siguiendo un enfoque mobile-first.
-- **Componente arquitectónico:** Tailwind CSS (sistema de utilidades responsivas) + Frontend Nuxt.js.
+- **Criterio de aceptación sugerido:** El sitio debe ser completamente funcional y legible en anchos de viewport desde `320px` (diseño prioritario `360×800`) hasta escritorio bajo enfoque Mobile-First y conformidad **WCAG 2.2 AA**: objetivos táctiles `>= 44×44 px`, `focus-visible` sin quedar oculto tras barras sticky, regiones dinámicas (`<output>` / `aria-live`) y estados de carga anunciados (`aria-busy`).
+- **Componente arquitectónico:** Tailwind CSS + Frontend Nuxt.js (`VariantSelector.vue`, `VariantQuickSelectModal.vue`, `CommentsModal.vue`, `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue`, `MobileFilterSheet.vue`).
 
 **RNF-06 — Observabilidad de tráfico**
 - **Descripción:** El sistema debe registrar el tráfico de visitantes y sus interacciones en la plataforma mediante la integración de un servicio de analítica externo.
@@ -409,13 +413,13 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 
 | Requisito | Frontend (Nuxt.js/Vue/Tailwind) | Backend Serverless (Go) | CMS (Sanity.io) | Infraestructura (Vercel) |
 |---|:---:|:---:|:---:|:---:|
-| RF-01 | ✔ (SSG, `/info`, `/terminos`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
-| RF-02 | ✔ (SSG, `/product/[slug]`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
+| RF-01 | ✔ (SSG, `ProductCard`, `ProductCardSkeleton`, `/info`, `/terminos`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
+| RF-02 | ✔ (SSG, `/product/[slug]`, `ProductDetailSkeleton`, `ProtectedImage`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
 | RF-03 | ✔ (consulta `useStock`) | | ✔ (real time) | |
 | RF-04 | ✔ (subcategorías AND, orden, precio) | | ✔ (esquemas `categoria` + `subcategoria`) | |
 | RF-05 | ✔ (footer IG/FB/YT + `useSafeUrl`) | | ✔ (`configuracionGlobal`) | |
 | RF-06 | ✔ (UI `StarRating`) | ✔ (validación/escritura + HMAC) | ✔ (persistencia + `patch.inc`) | |
-| RF-07 | ✔ (UI `CommentForm`) | ✔ (validación/escritura) | ✔ (persistencia + moderación) | |
+| RF-07 | ✔ (UI `CommentForm`, `CommentsModal`, `CommentFilterBar`) | ✔ (validación/escritura) | ✔ (persistencia + moderación) | |
 | RF-08 | ✔ (login UI) | ✔ (autenticación) | | |
 | RF-09 | ✔ (UI) | ✔ (invalidación sesión) | | |
 | RF-10 | ✔ (rutas protegidas) | ✔ (validación token) | | |
@@ -433,10 +437,10 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 | RF-22 | ✔ (`localStorage`, catálogo + detalle) | | | |
 | RF-23 | | | ✔ (campos de palabras clave y sinónimos) | ✔ (rebuild) |
 | RNF-01 | ✔ | | | |
-| RNF-02 | ✔ | | | |
+| RNF-02 | ✔ (skeletons CSS, shimmer `ProtectedImage`, `NuxtLoadingIndicator`) | | | |
 | RNF-03 | ✔ (consulta `useStock`) | | ✔ | |
 | RNF-04 | ✔ (`ProtectedImage`) | ✔ (`api/*`, `/media` proxy) | | ✔ (env vars + headers CSP/HSTS) |
-| RNF-05 | ✔ | | | |
+| RNF-05 | ✔ (Mobile-First, WCAG 2.2 AA, `aria-busy`, `<output>`) | | | |
 | RNF-06 | ✔ (`useAnalytics` / Plausible) | | | (Plausible Analytics) |
 | RNF-07 | ✔ (búsqueda client-side) | | | ✔ (build + CDN) |
 | RNF-08 | ✔ (interfaces y adaptadores) | | | ✔ (script de build) |
@@ -489,7 +493,7 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 - La empresa proveerá contenido inicial del catálogo (productos, imágenes, categorías) para la carga inicial.
 - Existe un único rol administrador; no se requieren permisos granulares por ahora.
 - El servicio de analítica (RNF-06) y las redes sociales a enlazar (RF-05) serán confirmados por el cliente antes del desarrollo.
-- **Tamaño del catálogo:** actualmente de 20 a 30 productos; se proyecta hasta ~100 productos en el siguiente año; **no se espera superar los 2000 productos** y, en cualquier caso, no en un lapso reducido. El diseño de búsqueda y recomendación (RNF-07) se dimensiona para ese rango.
+- **Tamaño del catálogo:** tras la consolidación de variantes (`v1.9.0`), ~44 productos principales (~110 unidades/variantes vendibles) en lugar de ~110 documentos planos; se proyecta hasta ~100–250 productos principales el próximo año; **no se espera superar los 2000 productos** y, en cualquier caso, no en un lapso reducido. El diseño de búsqueda y recomendación (RNF-07) se dimensiona para ese rango.
 
 ### 7.3 Temas Abiertos (y estado de resolución)
 1. ¿Los comentarios (RF-07) requieren moderación previa por el administrador antes de publicarse? → **Resuelto:** sí; todo comentario se crea con `estado: 'pendiente'` y solo los `'aprobado'` se muestran en el catálogo público.
