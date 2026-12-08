@@ -234,6 +234,58 @@ export function expandSynonyms(
     return Array.from(expanded);
 }
 
+export interface SearchableVariantLike {
+    nombre?: string;
+    sku?: string;
+    activo?: boolean;
+    atributos?: ReadonlyArray<{ valor?: string } | null> | null;
+}
+
+function appendVariantMetadata(
+    variante: SearchableVariantLike | null,
+    summaryTokens: Set<string>,
+    skuTokens: Set<string>
+): void {
+    if (!variante || variante.activo === false) return;
+    const label = variante.nombre?.trim();
+    if (label) summaryTokens.add(label);
+
+    for (const attr of variante.atributos ?? []) {
+        const val = attr?.valor?.trim();
+        if (val) summaryTokens.add(val);
+    }
+
+    const sku = variante.sku?.trim();
+    if (sku) skuTokens.add(sku);
+}
+
+/**
+ * Extrae el resumen deduplicado de etiquetas/atributos y SKUs activos de un producto
+ * para indexación en búsqueda difusa y pipeline de build time sin duplicar lógica.
+ */
+export function buildSearchableVariantMetadata(
+    variantes?: ReadonlyArray<SearchableVariantLike | null> | null,
+    rootSku?: string | null
+): { variantesResumen?: string[]; skus?: string[] } {
+    const summaryTokens = new Set<string>();
+    const skuTokens = new Set<string>();
+
+    if (Array.isArray(variantes) && variantes.length > 0) {
+        for (const variante of variantes) {
+            appendVariantMetadata(variante, summaryTokens, skuTokens);
+        }
+    } else if (typeof rootSku === 'string' && rootSku.trim().length > 0) {
+        skuTokens.add(rootSku.trim());
+    }
+
+    const variantesResumen = Array.from(summaryTokens);
+    const skus = Array.from(skuTokens);
+    return {
+        ...(variantesResumen.length > 0 ? { variantesResumen } : {}),
+        ...(skus.length > 0 ? { skus } : {}),
+    };
+}
+
 /**
  * Grupo de búsqueda para un término original de la consulta y sus sinónimos.
  * @satisfies RF-18, RF-23

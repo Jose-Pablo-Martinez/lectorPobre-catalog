@@ -7,9 +7,15 @@
  */
 
 import { computed, isRef, ref, watch, type ComputedRef, type Ref } from 'vue';
+import {
+    getProductTotalStock,
+} from '~/composables/catalog/productVariants';
 import type { Categoria, Producto } from '~/types/sanity';
 import { FuseSearchEngine } from './fuseEngine';
-import { DEFAULT_SYNONYM_GROUPS } from './normalize';
+import {
+    buildSearchableVariantMetadata,
+    DEFAULT_SYNONYM_GROUPS,
+} from './normalize';
 import type {
     SearchableProduct,
     SearchEngine,
@@ -44,6 +50,7 @@ export function toSearchableProduct(producto: Producto): SearchableProduct {
         categoria: producto.categoria?.nombre ?? '',
         categoriaSlug: producto.categoria?.slug?.current,
         palabrasClave: producto.palabrasClave ?? [],
+        ...buildSearchableVariantMetadata(producto.variantes, producto.sku),
     };
 }
 
@@ -186,8 +193,8 @@ export function useSearch(
         const list = (productos.value ?? []).filter((p) => p.activo !== false);
         return [...list]
             .sort((a, b) => {
-                const stockA = a.stock > 0 ? 1 : 0;
-                const stockB = b.stock > 0 ? 1 : 0;
+                const stockA = getProductTotalStock(a) > 0 ? 1 : 0;
+                const stockB = getProductTotalStock(b) > 0 ? 1 : 0;
                 if (stockB !== stockA) return stockB - stockA;
                 return (b.calificacionPromedio ?? 0) - (a.calificacionPromedio ?? 0);
             })

@@ -8,6 +8,19 @@
 import type { SynonymGroup } from '../../composables/search/types';
 
 /**
+ * Resumen de variante/subproducto proyectado para build time (`RF-18`, `RF-21`).
+ */
+export interface ProductVariantDocument {
+    _key: string;
+    sku: string;
+    nombre: string;
+    atributos?: Array<{ nombre: string; valor: string }>;
+    precio: number;
+    stock: number;
+    activo?: boolean;
+}
+
+/**
  * Representación plana de un producto de Sanity para el pipeline de recomendaciones.
  */
 export interface ProductDocument {
@@ -18,7 +31,11 @@ export interface ProductDocument {
     categoria: string;
     palabrasClave?: string[];
     precio?: number;
+    precioMin?: number | null;
+    precioMax?: number | null;
     stock: number;
+    sku?: string;
+    variantes?: ProductVariantDocument[];
     calificacionPromedio?: number | null;
     activo?: boolean;
 }
