@@ -551,6 +551,8 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                 catalogo: Producto[];
             } | null>(null);
 
+            const asyncPendingRef = ref<boolean>(true);
+
             vi.stubGlobal('useRoute', () => ({
                 params: { slug: 'sticker-psycho' },
                 query: {},
@@ -560,15 +562,18 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             }));
             vi.stubGlobal('useAsyncData', () => ({
                 data: asyncDataRef,
+                pending: asyncPendingRef,
             }));
 
             try {
-                // Durante el setup inicial data es null -> selectedVariantKey queda vacío ('')
+                // Durante el setup inicial data es null y pending es true -> muestra skeleton sin falso error
                 const wrapper = mount(ProductDetailPage, {
                     attachTo: document.body,
                 });
+                expect(wrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(true);
+                expect(wrapper.find('[data-testid="product-not-found"]').exists()).toBe(false);
 
-                // Simulamos resolución posterior (como ocurre en SSR de Nuxt)
+                // Simulamos resolución posterior (como ocurre en SSR/navegación cliente de Nuxt)
                 asyncDataRef.value = {
                     producto: {
                         ...DETALLE_VARIANTES,
@@ -584,6 +589,7 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                     },
                     catalogo: [DETALLE_VARIANTES],
                 };
+                asyncPendingRef.value = false;
                 await flushPromises();
 
                 // Debe seleccionar Chico · Holográfico (primera con stock > 0), NO Chico · Normal (stock 0)
@@ -596,6 +602,36 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             } finally {
                 vi.unstubAllGlobals();
             }
+        });
+
+        it('UT-SKEL-03: renderiza ProductDetailSkeleton cuando initialPending es true y evita falso product-not-found', () => {
+            const loadingWrapper = mount(ProductDetailPage, {
+                props: {
+                    initialProducto: null,
+                    initialPending: true,
+                    initialConfig: null,
+                    initialComentarios: [],
+                    initialCatalogo: [],
+                },
+            });
+
+            expect(loadingWrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(true);
+            expect(loadingWrapper.find('[data-testid="product-not-found"]').exists()).toBe(false);
+            loadingWrapper.unmount();
+
+            const notFoundWrapper = mount(ProductDetailPage, {
+                props: {
+                    initialProducto: null,
+                    initialPending: false,
+                    initialConfig: null,
+                    initialComentarios: [],
+                    initialCatalogo: [],
+                },
+            });
+
+            expect(notFoundWrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(false);
+            expect(notFoundWrapper.find('[data-testid="product-not-found"]').exists()).toBe(true);
+            notFoundWrapper.unmount();
         });
     });
 });

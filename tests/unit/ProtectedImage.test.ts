@@ -5,6 +5,7 @@
  * @satisfies RF-01, RF-02, RNF-02, RNF-04, RNF-05
  */
 
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedImage from '~/components/ProtectedImage.vue';
@@ -143,5 +144,81 @@ describe('ProtectedImage.vue y proxy /media', () => {
         }));
         const directUrl = useSanityImage().urlFor(SAMPLE_IMAGE, { width: 320 });
         expect(directUrl).toContain('cdn.sanity.io/images/proj1234/production/');
+    });
+
+    it('UT-SKEL-01: gestiona shimmer skeleton, @load, cambio de src, caché complete, showSkeleton=false y @error', async () => {
+        // 1. Estado inicial: muestra skeleton y la imagen comienza oculta con opacity-0
+        const wrapper = mount(ProtectedImage, {
+            props: {
+                src: '/media?t=var1&p=detail',
+                alt: 'Sticker Psycho Clown',
+                width: 800,
+                height: 800,
+                imgTestId: 'skel-img',
+            },
+        });
+
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="skel-img"]').classes()).toContain('opacity-0');
+
+        // 2. Disparar @load oculta el skeleton y muestra la imagen con opacity-100
+        await wrapper.find('[data-testid="skel-img"]').trigger('load');
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid="skel-img"]').classes()).toContain('opacity-100');
+
+        // 3. Cambiar src (simulación de cambio de variante) reactiva el shimmer hasta completar @load
+        await wrapper.setProps({ src: '/media?t=var2&p=detail' });
+        await nextTick();
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="skel-img"]').classes()).toContain('opacity-0');
+
+        await wrapper.find('[data-testid="skel-img"]').trigger('load');
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+
+        // 4. Si ocurre @error oculta skeleton y emite evento error
+        await wrapper.setProps({ src: '/media?t=broken&p=detail' });
+        await nextTick();
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        await wrapper.find('[data-testid="skel-img"]').trigger('error');
+        expect(wrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+        expect(wrapper.emitted('error')).toHaveLength(1);
+        wrapper.unmount();
+
+        // 5. showSkeleton=false desactiva completamente el shimmer desde el inicio
+        const noSkelWrapper = mount(ProtectedImage, {
+            props: {
+                src: '/media?t=noskel&p=card',
+                alt: 'Sin shimmer',
+                imgTestId: 'noskel-img',
+                showSkeleton: false,
+            },
+        });
+        expect(noSkelWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+        expect(noSkelWrapper.find('[data-testid="noskel-img"]').classes()).toContain('opacity-100');
+        noSkelWrapper.unmount();
+
+        // 6. Imagen ya presente en caché del navegador (complete=true y naturalWidth>0) al montar
+        const proto = HTMLImageElement.prototype;
+        const origComplete = Object.getOwnPropertyDescriptor(proto, 'complete');
+        const origNaturalWidth = Object.getOwnPropertyDescriptor(proto, 'naturalWidth');
+        try {
+            Object.defineProperty(proto, 'complete', { configurable: true, get: () => true });
+            Object.defineProperty(proto, 'naturalWidth', { configurable: true, get: () => 600 });
+
+            const cachedWrapper = mount(ProtectedImage, {
+                props: {
+                    src: '/media?t=cached&p=card',
+                    alt: 'Imagen cacheada',
+                    imgTestId: 'cached-img',
+                },
+            });
+            await nextTick();
+            expect(cachedWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
+            expect(cachedWrapper.find('[data-testid="cached-img"]').classes()).toContain('opacity-100');
+            cachedWrapper.unmount();
+        } finally {
+            if (origComplete) Object.defineProperty(proto, 'complete', origComplete);
+            if (origNaturalWidth) Object.defineProperty(proto, 'naturalWidth', origNaturalWidth);
+        }
     });
 });
