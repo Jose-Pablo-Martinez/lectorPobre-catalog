@@ -8,28 +8,10 @@
   @satisfies RF-01, RF-14, RF-15, RF-16, RF-17, RF-21, RNF-02, RNF-05
 -->
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
-import {
-    ArrowRight,
-    Bird,
-    Check,
-    CircleAlert,
-    Image as ImageIcon,
-    Layers,
-    ShoppingBag,
-    SlidersHorizontal,
-} from 'lucide-vue-next';
+import { ref, useId } from 'vue';
+import { ArrowRight, Bird, CircleAlert, Image as ImageIcon, Layers } from 'lucide-vue-next';
 import ProtectedImage from '~/components/ProtectedImage.vue';
-import {
-    getActiveVariants,
-    getProductPriceSummary,
-    getProductTotalStock,
-    hasProductVariants,
-} from '~/composables/catalog/productVariants';
-import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
-import { useCartFeedback } from '~/composables/useCartFeedback';
-import { useSanityImage } from '~/composables/useSanityImage';
-import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
+import { useProductCardState } from '~/composables/catalog/useProductCardState';
 import type { Producto } from '~/types/sanity';
 
 export interface FeaturedProductCardProps {
@@ -46,27 +28,7 @@ const {
 
 const headingId = useId();
 const tooltipId = useId();
-
-const { urlFor } = useSanityImage();
-const { addItem, getItemQuantity } = useCart();
-const { openQuickSelect } = useVariantQuickSelect();
-const {
-    recentlyAdded: recienAgregado,
-    stockLimitReached: limiteStock,
-    triggerAdded,
-    triggerStockLimit,
-} = useCartFeedback();
-
-const errorImagen = ref<boolean>(false);
 const mostrarExplicacion = ref<boolean>(false);
-
-watch(
-    () => producto._id,
-    () => {
-        errorImagen.value = false;
-        mostrarExplicacion.value = false;
-    }
-);
 
 const conmutarExplicacion = (): void => {
     mostrarExplicacion.value = !mostrarExplicacion.value;
@@ -80,84 +42,23 @@ const cerrarExplicacion = (): void => {
     mostrarExplicacion.value = false;
 };
 
-const imagenUrl = computed<string | null>(() => {
-    if (errorImagen.value || !producto.imagenPrincipal) {
-        return null;
-    }
-    return urlFor(producto.imagenPrincipal, {
-        width: 600,
-        height: 600,
-        preset: 'card',
-    });
+const {
+    imagenUrl,
+    detalleHref,
+    opcionesActivas,
+    botonDeshabilitado,
+    precioFormateado,
+    clasesBoton,
+    ctaMeta,
+    estadoAnuncio,
+    marcarErrorImagen,
+    manejarAgregar,
+} = useProductCardState(() => producto, {
+    priceFallback: 'Precio por cotizar',
+    formatAddedAnnouncement: () => 'Pieza agregada a tu carrito.',
+    formatLimitAnnouncement: () => 'Stock máximo alcanzado en tu carrito.',
+    onProductChange: cerrarExplicacion,
 });
-
-const detalleHref = computed<string>(() => {
-    const slug = producto.slug?.current ?? producto._id;
-    return `/product/${slug}`;
-});
-
-const tieneVariantes = computed<boolean>(() => hasProductVariants(producto));
-
-const opcionesActivas = computed<number>(
-    () => getActiveVariants(producto).length
-);
-
-const precioFormateado = computed<string>(
-    () => getProductPriceSummary(producto, 'Precio por cotizar').formatted
-);
-
-const agotado = computed<boolean>(
-    () => getProductTotalStock(producto) <= 0
-);
-
-const limiteCarrito = computed<boolean>(() => {
-    if (agotado.value || tieneVariantes.value) {
-        return false;
-    }
-    const stock = getProductTotalStock(producto);
-    return stock - getItemQuantity(producto._id) <= 0;
-});
-
-const mostrarLimite = computed<boolean>(
-    () => limiteStock.value || (limiteCarrito.value && !recienAgregado.value)
-);
-
-const botonDeshabilitado = computed<boolean>(
-    () => agotado.value || (limiteCarrito.value && !recienAgregado.value)
-);
-
-const clasesBoton = computed<string>(() =>
-    obtenerClasesBotonPedido(
-        agotado.value,
-        recienAgregado.value,
-        'hard-sm',
-        mostrarLimite.value
-    )
-);
-
-const estadoAnuncio = computed<string>(() => {
-    if (mostrarLimite.value) {
-        return 'Stock máximo alcanzado en tu carrito.';
-    }
-    if (recienAgregado.value) {
-        return 'Pieza agregada a tu carrito.';
-    }
-    return '';
-});
-
-const manejarAgregar = (ev: MouseEvent): void => {
-    if (agotado.value) return;
-    if (tieneVariantes.value) {
-        openQuickSelect(producto, ev.currentTarget as HTMLElement | null);
-        return;
-    }
-    const exito = addItem(producto, 1);
-    if (exito) {
-        triggerAdded(1200);
-    } else {
-        triggerStockLimit(2000);
-    }
-};
 </script>
 
 <template>
@@ -183,7 +84,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
                     loading="eager"
                     fetchpriority="high"
                     img-class="w-full h-full object-cover duration-300 hover:scale-105"
-                    @error="errorImagen = true"
+                    @error="marcarErrorImagen"
                 />
                 <div
                     v-else
@@ -328,28 +229,16 @@ const manejarAgregar = (ev: MouseEvent): void => {
                 data-testid="featured-add-to-order"
                 @click="manejarAgregar($event)"
             >
-                <template v-if="agotado">
-                    <span>Agotado</span>
-                </template>
-                <template v-else-if="tieneVariantes">
-                    <SlidersHorizontal class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                    <span class="sm:hidden">Opciones</span>
-                    <span class="hidden sm:inline">Elegir opción</span>
-                </template>
-                <template v-else-if="mostrarLimite">
-                    <CircleAlert class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                    <span class="sm:hidden">Máx.</span>
-                    <span class="hidden sm:inline">Stock máximo en carrito</span>
-                </template>
-                <template v-else-if="recienAgregado">
-                    <Check class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                    <span class="sm:hidden">Agregado</span>
-                    <span class="hidden sm:inline">Agregado a mi carrito</span>
-                </template>
+                <component
+                    :is="ctaMeta.icon"
+                    v-if="ctaMeta.icon"
+                    class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+                    aria-hidden="true"
+                />
+                <span v-if="ctaMeta.shortLabel === ctaMeta.fullLabel">{{ ctaMeta.fullLabel }}</span>
                 <template v-else>
-                    <ShoppingBag class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                    <span class="sm:hidden">Agregar</span>
-                    <span class="hidden sm:inline">Agregar al carrito</span>
+                    <span class="sm:hidden">{{ ctaMeta.shortLabel }}</span>
+                    <span class="hidden sm:inline">{{ ctaMeta.fullLabel }}</span>
                 </template>
             </button>
 
