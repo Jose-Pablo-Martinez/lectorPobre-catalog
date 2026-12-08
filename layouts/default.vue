@@ -13,6 +13,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { Moon, ShoppingBag, Sparkles, Sun } from 'lucide-vue-next';
 import CartDrawer from '~/components/CartDrawer.vue';
+import VariantQuickSelectModal from '~/components/VariantQuickSelectModal.vue';
 import { useCart } from '~/composables/useCart';
 import { sanitizarUrlRed } from '~/composables/useSafeUrl';
 import { useTheme } from '~/composables/useTheme';
@@ -302,5 +303,8 @@ const urlYouTube = computed(() =>
 
         <!-- Cajón lateral global de Lista de Pedido -->
         <CartDrawer :numero-whats-app="numeroWhatsApp" />
+
+        <!-- Modal rápido global único de selección de variantes -->
+        <VariantQuickSelectModal />
     </div>
 </template>

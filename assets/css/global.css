@@ -311,3 +311,15 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
   border-color: var(--border-subtle, #2d3542);
   background-color: var(--surface-card, #181e26);
 }
+
+/* WCAG 2.2 AA (2.4.11 Focus Not Obscured): evita que barras sticky oculten elementos enfocados */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-top: 6rem;
+  scroll-margin-bottom: 6.5rem;
+}
+
+@media (min-width: 1024px) {
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    scroll-margin-bottom: 2rem;
+  }
+}
