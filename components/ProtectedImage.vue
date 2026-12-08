@@ -59,9 +59,16 @@ const emit = defineEmits<{
 const imgEl = useTemplateRef<HTMLImageElement>('imgEl');
 const isLoaded = ref<boolean>(false);
 const hasError = ref<boolean>(false);
+const hasSwappedSrc = ref<boolean>(false);
 
 const isSkeletonVisible = computed<boolean>(
     () => showSkeleton && !isLoaded.value && !hasError.value
+);
+
+// En el primer pintado LCP (`fetchpriority="high"`) nunca ocultamos la imagen con `opacity-0`
+// para no retrasar Largest Contentful Paint antes de la hidratación; en lazy o cambio de variante sí transiciona.
+const shouldHideImage = computed<boolean>(
+    () => isSkeletonVisible.value && (fetchpriority !== 'high' || hasSwappedSrc.value)
 );
 
 /**
@@ -90,6 +97,7 @@ onMounted(() => {
 watch(
     () => src,
     async () => {
+        hasSwappedSrc.value = true;
         hasError.value = false;
         isLoaded.value = false;
         await nextTick();
@@ -107,7 +115,7 @@ watch(
     >
         <div
             v-if="isSkeletonVisible"
-            class="absolute inset-0 bg-zinc-200/80 dark:bg-slate-800/80 motion-safe:animate-pulse"
+            class="absolute inset-0 z-0 bg-zinc-200/80 dark:bg-slate-800/80 motion-safe:animate-pulse"
             aria-hidden="true"
             data-testid="protected-image-skeleton"
         />
@@ -123,15 +131,15 @@ watch(
             :fetchpriority="fetchpriority"
             :data-testid="imgTestId"
             draggable="false"
-            class="pointer-events-none select-none transition-opacity duration-200 motion-reduce:transition-none"
-            :class="[imgClass, isSkeletonVisible ? 'opacity-0' : 'opacity-100']"
+            class="relative z-[1] pointer-events-none select-none transition-[opacity,transform] duration-200 motion-reduce:transition-none"
+            :class="[imgClass, shouldHideImage ? 'opacity-0' : 'opacity-100']"
             @contextmenu.prevent
             @dragstart.prevent
             @load="handleLoad"
             @error="handleError"
         />
         <div
-            class="absolute inset-0 z-[1] bg-transparent protected-image-surface"
+            class="absolute inset-0 z-[2] bg-transparent protected-image-surface"
             aria-hidden="true"
             data-testid="protected-image-shield"
             @contextmenu.prevent

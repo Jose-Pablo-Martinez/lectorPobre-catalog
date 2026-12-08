@@ -157,7 +157,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
-                    img-class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    img-class="w-full h-full object-cover duration-300 group-hover:scale-105"
                     @error="errorImagen = true"
                 />
                 <div

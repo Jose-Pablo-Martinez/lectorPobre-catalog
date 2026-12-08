@@ -554,7 +554,9 @@ try {
                         :alt="productoRecomendado.nombre"
                         :width="600"
                         :height="600"
-                        img-class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        loading="eager"
+                        fetchpriority="high"
+                        img-class="w-full h-full object-cover duration-300 hover:scale-105"
                         @error="errorImagenDestacado = true"
                     />
                     <div
@@ -775,7 +777,7 @@ try {
             <!-- Estado de carga progresiva en 8 tarjetas espejo para evitar CLS -->
             <section
                 v-if="pending && productos.length === 0"
-                class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
+                class="relative grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
                 aria-busy="true"
                 aria-label="Cargando catálogo"
                 data-testid="catalog-loading-skeleton"

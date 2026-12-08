@@ -16,11 +16,10 @@ const SHIMMER_BLOCK_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 motion-safe:a
         aria-hidden="true"
         data-testid="product-card-skeleton"
     >
-        <!-- Marco 1:1 equivalente al contenedor de imagen de ProductCard -->
-        <div
-            class="aspect-square border-b border-zinc-100 dark:border-slate-700/60"
-            :class="SHIMMER_BLOCK_CLASSES"
-        />
+        <!-- Marco 1:1 equivalente al contenedor de imagen de ProductCard (evita override de fondo en variante minimalista) -->
+        <div class="aspect-square overflow-hidden border-b border-zinc-100 dark:border-slate-700/60">
+            <div class="w-full h-full" :class="SHIMMER_BLOCK_CLASSES" />
+        </div>
 
         <!-- Cuerpo estructural con jerarquía de texto, precio y CTA táctil -->
         <div class="flex flex-col flex-1 justify-between p-3.5 sm:p-4 gap-3">
