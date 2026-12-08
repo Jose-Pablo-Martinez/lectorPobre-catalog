@@ -7,9 +7,9 @@
  * What it creates (in order, respecting references):
  *  1. Configuración Global (singleton)
  *  2. Categorías  (3)
- *  3. Productos   (6 — 2 per category, mix of stock levels)
- *  4. Comentarios (4 — different estado values for moderation testing)
- *  5. Calificaciones (4 — triggers ratingSum/ratingCount patch on products)
+ *  3. Productos   (7 — 6 simples + 1 con variantes en matriz 2D Tamaño × Acabado)
+ *  4. Comentarios (5 — diferentes estados para moderación, incluyendo producto con variantes)
+ *  5. Calificaciones (5 — triggers ratingSum/ratingCount patch on products)
  *
  * What it does NOT create:
  *  - Images (imagenPrincipal / imagenes): binary assets must be uploaded
@@ -117,7 +117,7 @@ async function upsert(doc) {
  * @param {string} productId - The product document _id.
  * @param {number} valor - Rating value (1–5).
  */
-async function patchRating(productId, valor) {
+async function patchRatingAggregate(productId, stats) {
     await client
         .patch(productId)
         .setIfMissing({
@@ -129,11 +129,7 @@ async function patchRating(productId, valor) {
             rating4Count: 0,
             rating5Count: 0,
         })
-        .inc({
-            ratingSum: valor,
-            ratingCount: 1,
-            [`rating${valor}Count`]: 1,
-        })
+        .inc(stats)
         .commit();
 }
 
@@ -226,8 +222,8 @@ const categorias = [
     },
 ];
 
+await Promise.all(categorias.map((cat) => upsert(cat)));
 for (const cat of categorias) {
-    await upsert(cat);
     ok(`Categoría: ${cat.nombre}`);
 }
 
@@ -355,18 +351,96 @@ const productos = [
         rating4Count: 0,
         rating5Count: 0,
     },
+    // ── Producto con variantes 2D (v1.9.0) ──
+    {
+        _id:         'seed-prod-sticker-psycho-clown',
+        _type:       'producto',
+        nombre:      'Sticker de Psycho Clown',
+        slug:        { _type: 'slug', current: 'sticker-de-psycho-clown' },
+        descripcion: 'Sticker de vinilo resistente disponible en tamaño pequeño y grande (8x4 cm), con acabado clásico o holográfico con efecto de estrellas. Diseño de "Psycho Clown", el "Totalmente Payaso" y estandarte de la Potencia Mundial de la Lucha Libre.',
+        categoria:   { _type: 'reference', _ref: 'seed-cat-stickers' },
+        activo:      true,
+        palabrasClave: ['psycho clown', 'lucha libre', 'mascara', 'sticker', 'holografico', 'clasico'],
+        variantes: [
+            {
+                _key: 'pequeno-clasico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-P',
+                nombre: 'Pequeño · Clásico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Pequeño' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Clásico' },
+                ],
+                precio: 4,
+                stock: 0,
+                activo: true,
+            },
+            {
+                _key: 'pequeno-holografico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-PH',
+                nombre: 'Pequeño · Holográfico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Pequeño' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 5,
+                stock: 8,
+                activo: true,
+            },
+            {
+                _key: 'grande-clasico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-G',
+                nombre: 'Grande · Clásico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Grande' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Clásico' },
+                ],
+                precio: 10,
+                stock: 4,
+                activo: true,
+            },
+            {
+                _key: 'grande-holografico',
+                _type: 'productoVariante',
+                sku: 'STK-PSY-GH',
+                nombre: 'Grande · Holográfico',
+                atributos: [
+                    { _key: 'attr-1', _type: 'varianteAtributo', nombre: 'Tamaño', valor: 'Grande' },
+                    { _key: 'attr-2', _type: 'varianteAtributo', nombre: 'Acabado', valor: 'Holográfico' },
+                ],
+                precio: 15,
+                stock: 6,
+                activo: true,
+            },
+        ],
+        ratingSum:   0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    },
 ];
 
+await Promise.all(productos.map((prod) => upsert(prod)));
 for (const prod of productos) {
-    await upsert(prod);
+    const totalStock = Array.isArray(prod.variantes)
+        ? prod.variantes.reduce((acc, v) => acc + (v.stock ?? 0), 0)
+        : (prod.stock ?? 0);
     let stockTag = `${c.green}stock ok${c.reset}`;
-    if (prod.stock === 0) {
+    if (totalStock === 0) {
         stockTag = `${c.red}sin stock${c.reset}`;
-    } else if (prod.stock <= 5) {
+    } else if (totalStock <= 5) {
         stockTag = `${c.yellow}pocas unidades${c.reset}`;
     }
+    const variantesTag = Array.isArray(prod.variantes)
+        ? ` ${c.cyan}[${prod.variantes.length} variantes]${c.reset}`
+        : '';
     const activoTag = prod.activo ? '' : ` ${c.dim}[inactivo]${c.reset}`;
-    ok(`Producto: ${prod.nombre} — ${stockTag}${activoTag}`);
+    ok(`Producto: ${prod.nombre} — ${stockTag}${variantesTag}${activoTag}`);
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -408,10 +482,18 @@ const comentarios = [
         fechaCreacion: new Date('2026-09-12T18:00:00Z').toISOString(),
         estado:        'rechazado',  // ← rechazado por spam, nunca visible
     },
+    {
+        _id:           'seed-comment-5',
+        _type:         'comentario',
+        texto:         'El acabado holográfico grande brilla increíble en mi laptop.',
+        producto:      { _type: 'reference', _ref: 'seed-prod-sticker-psycho-clown' },
+        fechaCreacion: new Date('2026-10-01T12:00:00Z').toISOString(),
+        estado:        'aprobado',
+    },
 ];
 
+await Promise.all(comentarios.map((com) => upsert(com)));
 for (const com of comentarios) {
-    await upsert(com);
     let estadoTag = `${c.red}rechazado${c.reset}`;
     if (com.estado === 'aprobado') {
         estadoTag = `${c.green}aprobado${c.reset}`;
@@ -428,25 +510,41 @@ for (const com of comentarios) {
 head('5. Calificaciones');
 
 const calificaciones = [
-    { _id: 'seed-rating-1', producto: 'seed-prod-llavero-gato',       valor: 5 },
-    { _id: 'seed-rating-2', producto: 'seed-prod-llavero-gato',       valor: 4 },
-    { _id: 'seed-rating-3', producto: 'seed-prod-pin-dragon-ball',    valor: 3 },
-    { _id: 'seed-rating-4', producto: 'seed-prod-sticker-pack-anime', valor: 5 },
+    { _id: 'seed-rating-1', producto: 'seed-prod-llavero-gato',         valor: 5 },
+    { _id: 'seed-rating-2', producto: 'seed-prod-llavero-gato',         valor: 4 },
+    { _id: 'seed-rating-3', producto: 'seed-prod-pin-dragon-ball',      valor: 3 },
+    { _id: 'seed-rating-4', producto: 'seed-prod-sticker-pack-anime',   valor: 5 },
+    { _id: 'seed-rating-5', producto: 'seed-prod-sticker-psycho-clown', valor: 5 },
 ];
 
-for (const cal of calificaciones) {
-    // 1. Crear el documento calificacion
-    await upsert({
+const ratingUpserts = calificaciones.map((cal) =>
+    upsert({
         _id:           cal._id,
         _type:         'calificacion',
         valor:         cal.valor,
         producto:      { _type: 'reference', _ref: cal.producto },
         fechaCreacion: new Date().toISOString(),
-    });
+    })
+);
+await Promise.all(ratingUpserts);
 
-    // 2. Patch atómico en el producto — misma lógica que el handler Go (RF-06)
-    await patchRating(cal.producto, cal.valor);
+const ratingAggregates = new Map();
+for (const cal of calificaciones) {
+    const current = ratingAggregates.get(cal.producto) ?? { ratingSum: 0, ratingCount: 0 };
+    current.ratingSum += cal.valor;
+    current.ratingCount += 1;
+    const starKey = `rating${cal.valor}Count`;
+    current[starKey] = (current[starKey] ?? 0) + 1;
+    ratingAggregates.set(cal.producto, current);
+}
 
+await Promise.all(
+    Array.from(ratingAggregates.entries(), ([productId, stats]) =>
+        patchRatingAggregate(productId, stats)
+    )
+);
+
+for (const cal of calificaciones) {
     ok(`Calificación ${cal.valor}★ en "${cal.producto.replace('seed-prod-', '')}" (+ patch en producto)`);
 }
 
