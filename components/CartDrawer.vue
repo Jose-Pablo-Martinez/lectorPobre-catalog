@@ -98,26 +98,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <dialog
-        v-if="isOpen"
-        open
-        class="fixed inset-0 z-50 flex justify-end items-end md:items-stretch w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
-        aria-modal="true"
-        aria-labelledby="cart-drawer-title"
-        data-testid="cart-drawer"
-    >
-        <!-- Fondo semitransparente -->
-        <div
-            class="fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] transition-opacity"
-            aria-hidden="true"
-            @click="closeCart"
-            @keydown="manejarKeydown"
-        />
-
-        <!-- Panel del cotizador -->
-        <aside
-            class="relative z-10 w-full max-h-[88vh] md:max-h-none md:max-w-md bg-zinc-50 dark:bg-slate-900 text-zinc-900 dark:text-slate-100 rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l border-zinc-200 dark:border-slate-800 shadow-xl flex flex-col justify-between overflow-hidden transition-colors"
+    <Transition name="lp-drawer">
+        <dialog
+            v-if="isOpen"
+            open
+            class="fixed inset-0 z-50 flex justify-end items-end md:items-stretch w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
+            aria-modal="true"
+            aria-labelledby="cart-drawer-title"
+            data-testid="cart-drawer"
         >
+            <!-- Fondo semitransparente -->
+            <div
+                class="lp-overlay-backdrop fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] transition-opacity"
+                aria-hidden="true"
+                @click="closeCart"
+                @keydown="manejarKeydown"
+            />
+
+            <!-- Panel del cotizador -->
+            <aside
+                class="lp-drawer-panel relative z-10 w-full max-h-[88vh] md:max-h-none md:max-w-md bg-zinc-50 dark:bg-slate-900 text-zinc-900 dark:text-slate-100 rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l border-zinc-200 dark:border-slate-800 shadow-xl flex flex-col justify-between overflow-hidden transition-colors"
+            >
             <!-- Encabezado -->
             <header class="flex items-center justify-between px-5 py-4 bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
@@ -303,5 +304,6 @@ onBeforeUnmount(() => {
                 </div>
             </footer>
         </aside>
-    </dialog>
+        </dialog>
+    </Transition>
 </template>

@@ -45,7 +45,7 @@ const emit = defineEmits<{
 }>();
 
 const { urlFor } = useSanityImage();
-const { addItem } = useCart();
+const { addItem, getItemQuantity } = useCart();
 const { openQuickSelect } = useVariantQuickSelect();
 const {
     recentlyAdded: recienAgregado,
@@ -82,6 +82,22 @@ const stockTotal = computed<number>(() => getProductTotalStock(producto));
 
 const agotado = computed<boolean>(() => stockTotal.value <= 0);
 
+const cantidadEnCarrito = computed<number>(() =>
+    tieneVariantes.value ? 0 : getItemQuantity(producto._id)
+);
+
+const limiteCarritoAlcanzado = computed<boolean>(
+    () => !agotado.value && !tieneVariantes.value && stockTotal.value - cantidadEnCarrito.value <= 0
+);
+
+const mostrarLimiteStock = computed<boolean>(
+    () => limiteStockAlcanzado.value || (limiteCarritoAlcanzado.value && !recienAgregado.value)
+);
+
+const botonDeshabilitado = computed<boolean>(
+    () => agotado.value || (limiteCarritoAlcanzado.value && !recienAgregado.value)
+);
+
 const precioFormateado = computed<string>(
     () => getProductPriceSummary(producto, 'Cotizar').formatted
 );
@@ -91,12 +107,12 @@ const clasesBotonAgregar = computed<string>(() =>
         agotado.value,
         recienAgregado.value,
         'hard-sm',
-        limiteStockAlcanzado.value
+        mostrarLimiteStock.value
     )
 );
 
 const estadoAnuncio = computed<string>(() => {
-    if (limiteStockAlcanzado.value) {
+    if (mostrarLimiteStock.value) {
         return `Stock máximo alcanzado en carrito para ${producto.nombre}`;
     }
     if (recienAgregado.value) {
@@ -227,8 +243,8 @@ const manejarAgregar = (ev: MouseEvent): void => {
 
                 <button
                     type="button"
-                    :disabled="agotado"
-                    :aria-disabled="agotado"
+                    :disabled="botonDeshabilitado"
+                    :aria-disabled="botonDeshabilitado"
                     :class="[
                         'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         clasesBotonAgregar,
@@ -243,7 +259,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
                         <SlidersHorizontal class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Elegir opción</span>
                     </template>
-                    <template v-else-if="limiteStockAlcanzado">
+                    <template v-else-if="mostrarLimiteStock">
                         <CircleAlert class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Stock máximo en carrito</span>
                     </template>

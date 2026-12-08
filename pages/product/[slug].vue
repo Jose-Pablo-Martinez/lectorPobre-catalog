@@ -152,7 +152,13 @@ if (initialProducto === undefined) {
 }
 
 const { urlFor } = useSanityImage();
-const { addItem, openCart, isOpen: isCartOpen, reconcileWithCatalog } = useCart();
+const {
+    addItem,
+    openCart,
+    isOpen: isCartOpen,
+    getItemQuantity,
+    reconcileWithCatalog,
+} = useCart();
 const { isOpen: isQuickSelectOpen } = useVariantQuickSelect();
 const { addProduct: registrarVistoReciente } = useRecentlyViewed();
 const { trackProductView, trackRatingSubmitted } = useAnalytics();
@@ -222,6 +228,29 @@ const stockActual = computed<number>(() => {
 
 const agotado = computed<boolean>(() => stockActual.value <= 0);
 
+const cantidadEnCarrito = computed<number>(() => {
+    if (!producto.value) return 0;
+    return tieneVariantes.value
+        ? getItemQuantity(producto.value._id, varianteActiva.value?._key)
+        : getItemQuantity(producto.value._id);
+});
+
+const stockRestanteParaAgregar = computed<number>(() =>
+    Math.max(0, stockActual.value - cantidadEnCarrito.value)
+);
+
+const limiteCarritoDetalle = computed<boolean>(
+    () => !agotado.value && stockRestanteParaAgregar.value <= 0
+);
+
+const mostrarLimiteDetalle = computed<boolean>(
+    () => limiteStockDetalle.value || (limiteCarritoDetalle.value && !recienAgregado.value)
+);
+
+const botonDetalleDeshabilitado = computed<boolean>(
+    () => agotado.value || (limiteCarritoDetalle.value && !recienAgregado.value)
+);
+
 const subcategoriasProducto = computed(() =>
     producto.value ? getProductSubcategories(producto.value) : []
 );
@@ -270,7 +299,7 @@ const indiceImagenActiva = ref(0);
 const errorImagenActiva = ref(false);
 
 watch(resolvedActiveImageRef, (nextRef, prevRef) => {
-    if (nextRef && prevRef && nextRef !== prevRef) {
+    if (nextRef !== prevRef) {
         indiceImagenActiva.value = 0;
         errorImagenActiva.value = false;
     }
@@ -278,7 +307,9 @@ watch(resolvedActiveImageRef, (nextRef, prevRef) => {
 
 const imagenActivaUrl = computed<string | null>(() => {
     if (errorImagenActiva.value) return null;
-    const imagen = galeriaImagenes.value[indiceImagenActiva.value];
+    const imagen =
+        galeriaImagenes.value[indiceImagenActiva.value] ??
+        galeriaImagenes.value[0];
     if (!imagen) return null;
     return urlFor(imagen, { width: 800, height: 800, preset: 'detail' });
 });
@@ -297,9 +328,9 @@ const precioFormateado = computed<string>(() =>
 
 const cantidadSeleccionada = ref(1);
 
-watch(stockActual, (nuevoStock) => {
-    if (nuevoStock > 0 && cantidadSeleccionada.value > nuevoStock) {
-        cantidadSeleccionada.value = nuevoStock;
+watch(stockRestanteParaAgregar, (maxDisponible) => {
+    if (maxDisponible > 0 && cantidadSeleccionada.value > maxDisponible) {
+        cantidadSeleccionada.value = maxDisponible;
     } else if (cantidadSeleccionada.value < 1) {
         cantidadSeleccionada.value = 1;
     }
@@ -356,9 +387,9 @@ const manejarSeleccionVariante = (nextKey: string): void => {
     if (!nextKey || nextKey === selectedVariantKey.value) return;
     selectedVariantKey.value = nextKey;
     resetFeedback();
-    const nextStock = stockActual.value;
-    if (nextStock > 0 && cantidadSeleccionada.value > nextStock) {
-        cantidadSeleccionada.value = nextStock;
+    const maxDisponible = stockRestanteParaAgregar.value;
+    if (maxDisponible > 0 && cantidadSeleccionada.value > maxDisponible) {
+        cantidadSeleccionada.value = maxDisponible;
     }
     replaceVariantQueryParam(nextKey);
 };
@@ -381,12 +412,12 @@ const clasesBotonDetallePedido = computed<string>(() =>
         agotado.value,
         recienAgregado.value,
         'hard',
-        limiteStockDetalle.value
+        mostrarLimiteDetalle.value
     )
 );
 
 const estadoAnuncioCompra = computed<string>(() => {
-    if (limiteStockDetalle.value) {
+    if (mostrarLimiteDetalle.value) {
         return 'Stock máximo alcanzado en tu carrito.';
     }
     if (recienAgregado.value) {
@@ -397,6 +428,13 @@ const estadoAnuncioCompra = computed<string>(() => {
 
 const manejarAgregarLista = (): void => {
     if (!producto.value || agotado.value) return;
+    if (
+        limiteCarritoDetalle.value ||
+        cantidadSeleccionada.value > stockRestanteParaAgregar.value
+    ) {
+        triggerStockLimit(2000);
+        return;
+    }
 
     const exito = tieneVariantes.value && varianteActiva.value
         ? addItem(producto.value, cantidadSeleccionada.value, {
@@ -473,18 +511,22 @@ const manejarRatingActualizado = (evento: RatingUpdatedPayload | number): void =
     trackRatingSubmitted(producto.value._id, nuevoValor);
 };
 
-// Barra sticky inferior exclusiva móvil (< lg) observando el Buy Box
+// Barra sticky inferior exclusiva móvil (< lg) observando el Buy Box y el footer
 const buyBoxRef = useTemplateRef<HTMLElement>('buyBoxRef');
 const buyBoxOutOfView = ref(false);
+const footerInView = ref(false);
 let buyBoxObserver: IntersectionObserver | null = null;
+let footerObserver: IntersectionObserver | null = null;
 
 const mostrarBarraStickyMovil = computed<boolean>(
     () =>
         Boolean(producto.value) &&
         buyBoxOutOfView.value &&
+        !footerInView.value &&
         !isCartOpen.value &&
         !isQuickSelectOpen.value &&
-        !agotado.value
+        !agotado.value &&
+        !limiteCarritoDetalle.value
 );
 
 const etiquetaStickyMovil = computed<string>(() => {
@@ -515,26 +557,42 @@ onMounted(() => {
         // Fallback seguro en pruebas unitarias sin router
     }
 
-    if (
-        typeof globalThis.IntersectionObserver === 'function' &&
-        buyBoxRef.value
-    ) {
-        buyBoxObserver = new globalThis.IntersectionObserver(
-            (entries) => {
-                const entry = entries[0];
-                if (entry) {
-                    buyBoxOutOfView.value = !entry.isIntersecting;
-                }
-            },
-            { threshold: 0.1 }
-        );
-        buyBoxObserver.observe(buyBoxRef.value);
+    if (typeof globalThis.IntersectionObserver === 'function') {
+        if (buyBoxRef.value) {
+            buyBoxObserver = new globalThis.IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (entry) {
+                        buyBoxOutOfView.value = !entry.isIntersecting;
+                    }
+                },
+                { threshold: 0.1 }
+            );
+            buyBoxObserver.observe(buyBoxRef.value);
+        }
+
+        const footerEl =
+            typeof document !== 'undefined' ? document.querySelector('footer') : null;
+        if (footerEl) {
+            footerObserver = new globalThis.IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (entry) {
+                        footerInView.value = entry.isIntersecting;
+                    }
+                },
+                { threshold: 0.05 }
+            );
+            footerObserver.observe(footerEl);
+        }
     }
 });
 
 onBeforeUnmount(() => {
     buyBoxObserver?.disconnect();
     buyBoxObserver = null;
+    footerObserver?.disconnect();
+    footerObserver = null;
 });
 
 watch(
@@ -815,17 +873,25 @@ try {
                         data-testid="detail-buy-box"
                     >
                         <QuantityStepper
-                            v-if="!agotado"
+                            v-if="!agotado && !limiteCarritoDetalle"
                             v-model="cantidadSeleccionada"
-                            :max="stockActual"
+                            :max="stockRestanteParaAgregar"
                             test-id-prefix="detail"
                         />
+
+                        <p
+                            v-if="!agotado && cantidadEnCarrito > 0 && stockRestanteParaAgregar > 0"
+                            class="font-sans text-xs font-medium text-zinc-600 dark:text-slate-300"
+                            data-testid="detail-cart-remaining"
+                        >
+                            Ya tienes {{ cantidadEnCarrito }} en tu carrito (puedes agregar hasta {{ stockRestanteParaAgregar }} más).
+                        </p>
 
                         <!-- Botón Agregar al carrito -->
                         <button
                             type="button"
-                            :disabled="agotado"
-                            :aria-disabled="agotado"
+                            :disabled="botonDetalleDeshabilitado"
+                            :aria-disabled="botonDetalleDeshabilitado"
                             :class="[
                                 'min-h-[48px] w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-lg font-display font-bold text-base transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                                 clasesBotonDetallePedido,
@@ -836,7 +902,7 @@ try {
                             <template v-if="agotado">
                                 <span>Agotado</span>
                             </template>
-                            <template v-else-if="limiteStockDetalle">
+                            <template v-else-if="mostrarLimiteDetalle">
                                 <CircleAlert class="w-5 h-5 shrink-0" aria-hidden="true" />
                                 <span>Stock máximo en carrito</span>
                             </template>
@@ -971,32 +1037,34 @@ try {
             />
         </template>
 
-        <!-- Barra sticky inferior exclusiva móvil (< lg) cuando el Buy Box sale del viewport -->
-        <div
-            v-if="mostrarBarraStickyMovil"
-            class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
-            data-testid="mobile-sticky-cta"
-        >
-            <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300 truncate">
-                        {{ etiquetaStickyMovil }}
-                    </p>
-                    <p class="font-mono font-extrabold text-base text-brand-primario leading-tight">
-                        {{ precioFormateado }}
-                    </p>
-                </div>
+        <!-- Barra sticky inferior exclusiva móvil (< lg) cuando el Buy Box sale del viewport y no tapa el footer -->
+        <Transition name="lp-sticky-bar">
+            <div
+                v-if="mostrarBarraStickyMovil"
+                class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+                data-testid="mobile-sticky-cta"
+            >
+                <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300 truncate">
+                            {{ etiquetaStickyMovil }}
+                        </p>
+                        <p class="font-mono font-extrabold text-base text-brand-primario leading-tight">
+                            {{ precioFormateado }}
+                        </p>
+                    </div>
 
-                <button
-                    type="button"
-                    class="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-primario text-white font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                    data-testid="mobile-sticky-add-button"
-                    @click="manejarAgregarLista"
-                >
-                    <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Agregar</span>
-                </button>
+                    <button
+                        type="button"
+                        class="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-primario text-white font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        data-testid="mobile-sticky-add-button"
+                        @click="manejarAgregarLista"
+                    >
+                        <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Agregar</span>
+                    </button>
+                </div>
             </div>
-        </div>
+        </Transition>
     </div>
 </template>

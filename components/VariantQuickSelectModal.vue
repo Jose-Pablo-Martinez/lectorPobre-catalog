@@ -48,7 +48,7 @@ const titleId = useId();
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
 
 const { activeProduct, isOpen, closeQuickSelect } = useVariantQuickSelect();
-const { addItem, openCart } = useCart();
+const { addItem, openCart, getItemQuantity } = useCart();
 const { urlFor } = useSanityImage();
 const { stockPorVariante, cargando: cargandoStock, consultarStock } = useStock(
     '',
@@ -79,6 +79,27 @@ const isOutOfStock = computed<boolean>(
     () => !activeVariant.value || activeVariantStock.value <= 0
 );
 
+const inCartQuantity = computed<number>(() => {
+    if (!activeProduct.value || !activeVariant.value) return 0;
+    return getItemQuantity(activeProduct.value._id, activeVariant.value._key);
+});
+
+const remainingStock = computed<number>(() =>
+    Math.max(0, activeVariantStock.value - inCartQuantity.value)
+);
+
+const isCartMaxReached = computed<boolean>(
+    () => !isOutOfStock.value && remainingStock.value <= 0
+);
+
+const showCartLimitState = computed<boolean>(
+    () => stockLimitReached.value || isCartMaxReached.value
+);
+
+const isAddButtonDisabled = computed<boolean>(
+    () => isOutOfStock.value || isCartMaxReached.value
+);
+
 const activePriceFormatted = computed<string>(() =>
     formatearPrecioMXN(activeVariant.value?.precio, 'Cotizar')
 );
@@ -104,7 +125,7 @@ const addButtonClasses = computed<string>(() =>
         isOutOfStock.value,
         false,
         'hard-sm',
-        stockLimitReached.value
+        showCartLimitState.value
     )
 );
 
@@ -166,11 +187,11 @@ watch(
     { immediate: true }
 );
 
-watch([selectedKey, activeVariantStock], ([, maxStock]) => {
+watch([selectedKey, remainingStock], ([, maxAvailable]) => {
     errorImagen.value = false;
     resetFeedback();
-    if (maxStock > 0 && quantity.value > maxStock) {
-        quantity.value = maxStock;
+    if (maxAvailable > 0 && quantity.value > maxAvailable) {
+        quantity.value = maxAvailable;
     } else if (quantity.value < 1) {
         quantity.value = 1;
     }
@@ -178,6 +199,10 @@ watch([selectedKey, activeVariantStock], ([, maxStock]) => {
 
 const handleAddToCart = (): void => {
     if (!activeProduct.value || !activeVariant.value || isOutOfStock.value) {
+        return;
+    }
+    if (isCartMaxReached.value || quantity.value > remainingStock.value) {
+        triggerStockLimit();
         return;
     }
     const added = addItem(activeProduct.value, quantity.value, {
@@ -210,28 +235,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <dialog
-        v-if="isOpen && activeProduct"
-        open
-        aria-modal="true"
-        :aria-labelledby="titleId"
-        class="fixed inset-0 z-50 flex items-end md:items-center justify-center w-full h-full max-w-none max-h-none m-0 p-0 md:p-4 bg-transparent border-0"
-        data-testid="variant-quick-select-modal"
-    >
-        <button
-            type="button"
-            tabindex="-1"
-            aria-label="Cerrar selector de opciones"
-            class="fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] cursor-default"
-            data-testid="quick-select-backdrop"
-            @click="closeQuickSelect()"
-        ></button>
-
-        <div
-            ref="panelRef"
-            class="relative z-10 w-full max-h-[88vh] md:max-w-md bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl md:rounded-2xl border-t-2 border-x-2 md:border-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden transition-colors"
-            data-testid="quick-select-panel"
+    <Transition name="lp-modal">
+        <dialog
+            v-if="isOpen && activeProduct"
+            open
+            aria-modal="true"
+            :aria-labelledby="titleId"
+            class="fixed inset-0 z-50 flex items-end md:items-center justify-center w-full h-full max-w-none max-h-none m-0 p-0 md:p-4 bg-transparent border-0"
+            data-testid="variant-quick-select-modal"
         >
+            <button
+                type="button"
+                tabindex="-1"
+                aria-label="Cerrar selector de opciones"
+                class="lp-overlay-backdrop fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] cursor-default"
+                data-testid="quick-select-backdrop"
+                @click="closeQuickSelect()"
+            ></button>
+
+            <div
+                ref="panelRef"
+                class="lp-modal-panel relative z-10 w-full max-h-[88vh] md:max-w-md bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl md:rounded-2xl border-t-2 border-x-2 md:border-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden transition-colors"
+                data-testid="quick-select-panel"
+            >
             <!-- Cabecera con miniatura sincronizada, título, precio y stock en vivo -->
             <header class="flex items-start gap-3 px-4 pt-3 pb-3.5 border-b border-zinc-200 dark:border-slate-800 shrink-0">
                 <div class="w-16 h-16 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
@@ -295,14 +321,22 @@ onBeforeUnmount(() => {
                 />
 
                 <QuantityStepper
-                    v-if="!isOutOfStock"
+                    v-if="!isOutOfStock && !isCartMaxReached"
                     v-model="quantity"
-                    :max="activeVariantStock"
+                    :max="remainingStock"
                     test-id-prefix="quick-select"
                 />
 
+                <p
+                    v-if="!isOutOfStock && inCartQuantity > 0 && remainingStock > 0"
+                    class="font-sans text-xs font-medium text-zinc-600 dark:text-slate-300"
+                    data-testid="quick-select-cart-remaining"
+                >
+                    Ya tienes {{ inCartQuantity }} en tu carrito (puedes agregar hasta {{ remainingStock }} más).
+                </p>
+
                 <output
-                    v-if="stockLimitReached"
+                    v-if="showCartLimitState"
                     aria-live="polite"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
                     data-testid="quick-select-limit-msg"
@@ -316,8 +350,8 @@ onBeforeUnmount(() => {
             <footer class="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 space-y-2 shrink-0">
                 <button
                     type="button"
-                    :disabled="isOutOfStock"
-                    :aria-disabled="isOutOfStock"
+                    :disabled="isAddButtonDisabled"
+                    :aria-disabled="isAddButtonDisabled"
                     :class="[
                         'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         addButtonClasses,
@@ -328,7 +362,7 @@ onBeforeUnmount(() => {
                     <template v-if="isOutOfStock">
                         <span>Agotado</span>
                     </template>
-                    <template v-else-if="stockLimitReached">
+                    <template v-else-if="showCartLimitState">
                         <CircleAlert class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Stock máximo en carrito</span>
                     </template>
@@ -349,5 +383,6 @@ onBeforeUnmount(() => {
                 </a>
             </footer>
         </div>
-    </dialog>
+        </dialog>
+    </Transition>
 </template>

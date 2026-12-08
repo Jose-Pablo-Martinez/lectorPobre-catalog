@@ -93,7 +93,7 @@ const {
 } = useCatalog();
 
 const { urlFor } = useSanityImage();
-const { addItem, reconcileWithCatalog } = useCart();
+const { addItem, getItemQuantity, reconcileWithCatalog } = useCart();
 const { openQuickSelect } = useVariantQuickSelect();
 const {
     recentlyAdded: recienAgregadoDestacado,
@@ -252,12 +252,28 @@ const agotadoRecomendado = computed<boolean>(
     () => getProductTotalStock(productoRecomendado.value) <= 0
 );
 
+const limiteCarritoRecomendado = computed<boolean>(() => {
+    if (!productoRecomendado.value || agotadoRecomendado.value || recomendadoTieneVariantes.value) {
+        return false;
+    }
+    const stock = getProductTotalStock(productoRecomendado.value);
+    return stock - getItemQuantity(productoRecomendado.value._id) <= 0;
+});
+
+const mostrarLimiteRecomendado = computed<boolean>(
+    () => limiteStockDestacado.value || (limiteCarritoRecomendado.value && !recienAgregadoDestacado.value)
+);
+
+const botonRecomendadoDeshabilitado = computed<boolean>(
+    () => agotadoRecomendado.value || (limiteCarritoRecomendado.value && !recienAgregadoDestacado.value)
+);
+
 const clasesBotonRecomendado = computed<string>(() =>
     obtenerClasesBotonPedido(
         agotadoRecomendado.value,
         recienAgregadoDestacado.value,
         'hard-sm',
-        limiteStockDestacado.value
+        mostrarLimiteRecomendado.value
     )
 );
 
@@ -674,8 +690,8 @@ try {
 
                 <button
                     type="button"
-                    :disabled="agotadoRecomendado"
-                    :aria-disabled="agotadoRecomendado"
+                    :disabled="botonRecomendadoDeshabilitado"
+                    :aria-disabled="botonRecomendadoDeshabilitado"
                     :class="[
                         'min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         clasesBotonRecomendado,
@@ -691,7 +707,7 @@ try {
                         <span class="sm:hidden">Opciones</span>
                         <span class="hidden sm:inline">Elegir opción</span>
                     </template>
-                    <template v-else-if="limiteStockDestacado">
+                    <template v-else-if="mostrarLimiteRecomendado">
                         <CircleAlert class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                         <span class="sm:hidden">Máx.</span>
                         <span class="hidden sm:inline">Stock máximo en carrito</span>
