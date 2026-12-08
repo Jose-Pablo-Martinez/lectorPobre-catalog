@@ -6,6 +6,12 @@
  * @satisfies RF-01, RF-04, RF-15, V-08
  */
 
+import {
+    getActiveVariants,
+    getProductPriceSummary,
+    getVariantStock,
+    hasProductVariants,
+} from '~/composables/catalog/productVariants';
 import type {
     CriterioOrdenCatalogo,
     Producto,
@@ -123,20 +129,33 @@ export function resolverRangoPrecio(
     };
 }
 
+function isPriceInRange(precio: unknown, rango: RangoPrecio): boolean {
+    if (typeof precio !== 'number' || !Number.isFinite(precio)) {
+        return false;
+    }
+    if (rango.min !== null && precio < rango.min) return false;
+    if (rango.max !== null && precio > rango.max) return false;
+    return true;
+}
+
 /**
  * Evalúa si un producto cumple el rango de precio activo.
+ * Para productos con variantes, evalúa sus variantes activas con stock > 0
+ * (o todas las activas si están agotadas) y retorna `true` si al menos una cumple.
  */
 export function matchesPriceFilter(
     producto: Producto,
     rango: RangoPrecio
 ): boolean {
     if (rango.min === null && rango.max === null) return true;
-    if (typeof producto.precio !== 'number' || !Number.isFinite(producto.precio)) {
-        return false;
+    if (hasProductVariants(producto)) {
+        const activas = getActiveVariants(producto);
+        if (activas.length === 0) return false;
+        const conStock = activas.filter((v) => getVariantStock(v) > 0);
+        const candidatas = conStock.length > 0 ? conStock : activas;
+        return candidatas.some((v) => isPriceInRange(v.precio, rango));
     }
-    if (rango.min !== null && producto.precio < rango.min) return false;
-    if (rango.max !== null && producto.precio > rango.max) return false;
-    return true;
+    return isPriceInRange(producto.precio, rango);
 }
 
 /**
@@ -153,10 +172,10 @@ export function hashSeedConId(semilla: number, id: string): number {
 }
 
 function compararPorPrecio(a: Producto, b: Producto, asc: boolean): number {
-    const valA =
-        typeof a.precio === 'number' && Number.isFinite(a.precio) ? a.precio : null;
-    const valB =
-        typeof b.precio === 'number' && Number.isFinite(b.precio) ? b.precio : null;
+    const resumenA = getProductPriceSummary(a);
+    const resumenB = getProductPriceSummary(b);
+    const valA = asc ? resumenA.minPrice : resumenA.maxPrice;
+    const valB = asc ? resumenB.minPrice : resumenB.maxPrice;
 
     if (valA === null && valB === null) return 0;
     if (valA === null) return 1;
