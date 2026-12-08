@@ -1,0 +1,234 @@
+# Historial de Cambios (Changelog) — LectorPobre
+
+Todos los cambios notables de este proyecto se documentan en este archivo.
+
+El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/), reconstruido a partir del historial de la rama `main`.
+
+> **Nota sobre `v1.9.0` – `v1.9.2`:** Las entregas `v1.9.0` (variantes), `v1.9.1` (skeletons de carga progresiva) y `v1.9.2` (refactorización modular de páginas y optimización CI) se integraron a la rama `main` el **2026-12-08** mediante el PR `#64` (`cd8820b`).
+
+---
+
+## [1.9.2] - 2026-12-08
+
+Consolidación en `main` (`#64`, `cd8820b`) junto con `v1.9.0` y `v1.9.1`.
+
+### Refactorizado
+- **Modularización de páginas principales (`#63`, `b4a4ada`):**
+  - Se extrajeron secciones autónomas de `pages/index.vue` hacia `CatalogEmptyState.vue`, `CatalogPagination.vue`, `DesktopStickySearchBar.vue` y `FeaturedProductCard.vue`.
+  - Se extrajeron secciones y estado de `pages/product/[slug].vue` hacia `ProductGallery.vue`, `ProductMobileStickyBar.vue`, `ProductSecondaryInfo.vue` y `composables/catalog/productRatingState.ts`.
+  - Se extrajo `composables/catalog/useProductCardState.ts` para eliminar duplicación entre tarjetas normales y destacada, estandarizando identificadores en inglés.
+
+### Añadido
+- Pruebas unitarias `UT-REF-01`..`UT-REF-08` en `tests/unit/CatalogPageComponents.test.ts` y `tests/unit/ProductDetailComponents.test.ts`.
+- Plan de implementación `docs/planImplementacion_v1.9.2_refactor_paginas.md` y actualización de inventario/trazabilidad en `README.md` y `docs/VyV_LectorPobre.md` (`v1.5`).
+
+### Corregido / Infraestructura
+- **CI Playwright (`e2e-tests` en `.github/workflows/ci.yml`):** se fijó `runs-on: ubuntu-24.04`, `timeout-minutes: 10`, caché de Chromium (`actions/cache@v4`) y omisión de `--with-deps` para evitar cancelaciones por lentitud de `apt-get` en `ubuntu-latest`.
+
+---
+
+## [1.9.1] - 2026-12-08
+
+Integrada en `main` mediante el PR `#64` (`01dce73`, `#62`).
+
+### Añadido
+- **Skeletons de carga progresiva en redes lentas:** nuevos componentes `ProductCardSkeleton.vue` y `ProductDetailSkeleton.vue`, más efecto shimmer *cache-safe* en `ProtectedImage.vue`.
+- **Navegación SPA fluida en 3G:** `<NuxtLoadingIndicator />` global en `app.vue`, migración de enlaces internos a `<NuxtLink>` e hidratación inmediata del detalle de producto desde caché (`lazy: true` + `useNuxtData`).
+- Pruebas unitarias en `tests/unit/CatalogSkeletons.test.ts` y cobertura para navegación SPA, caché PDP, comportamiento LCP y arranque de plugins.
+- Plan `docs/planImplementacion_v1.9.1_skeletons.md` y sincronización documental en `README.md`, `docs/ERS_LectorPobre.md` (`v1.5`) y `docs/VyV_LectorPobre.md` (`v1.4`).
+
+### Rendimiento y Correcciones
+- Eliminación de CSS bloqueante duplicado y carga asíncrona no bloqueante en `plugins/palette.ts` y `plugins/variant.ts`.
+- Preservación de métricas LCP evitando `opacity-0` en el primer pintado de `ProtectedImage.vue` y mejora de contraste en skeletons.
+
+---
+
+## [1.9.0] - 2026-12-08
+
+Integrada en `main` mediante el PR `#64` (`6b7be1f`, `#61`).
+
+### Añadido
+- **Modelo híbrido de productos simples y con variantes (`#61`):**
+  - Nuevos esquemas Sanity `productVariant` y `variantAttribute` con validación global de SKU, herencia de imagen (`coalesce`), proyección GROQ actualizada y utilidades puras en `composables/catalog/productVariants.ts`.
+  - Nuevos componentes UI Mobile-First: `VariantSelector.vue` (deep-linking `?variante=`), `VariantQuickSelectModal.vue` (`useVariantQuickSelect.ts`) y `QuantityStepper.vue`.
+  - Consulta de stock en vivo por variante (`useStock.ts`) con resguardo ante condiciones de carrera y validación de inventario restante en carrito.
+  - Soporte multi-variante en `CartDrawer.vue`, `useCart.ts`, `useCartFeedback.ts`, detalle de variantes en mensajes de WhatsApp (`useWhatsApp.ts`) y datos estructurados `ProductGroup` JSON-LD (`useStructuredData.ts`).
+- **Búsqueda y recomendaciones adaptadas a variantes:** indexación de atributos/SKUs en `composables/search/` y deduplicación por producto padre en el pipeline TF-IDF (`scripts/recommendations/`).
+- **Modal de reseñas y filtros:** nuevos `CommentsModal.vue`, `CommentFilterBar.vue` y `CommentItemCard.vue` con activación por umbral `> 4` comentarios activos, filtros compatibles con reseñas sin estrellas y utilidades compartidas (`focusTrap.ts`, `commentFilters.ts`).
+- **Migración, SEO y pruebas:** script idempotente con transacciones atómicas `scripts/migrations/consolidate-variants.mjs`, manifiesto `variants-manifest.json`, 88 redirecciones SEO 301 en `vercel.json`, actualización de `scripts/seed-staging.mjs`, prueba de integración `IT-SANITY-05` y nuevas suites unitarias de variantes, carrito, stock y modal de comentarios.
+- **Gobernanza de desarrollo:** incorporación de `AGENTS.md`, `.agents/rules/` (SonarQube, VyV `>= 90%`) y skills `check-pr` y `ui-ux-quality`.
+
+### Corregido
+- Alineación SSR/hidratación para la variante inicial seleccionada en ficha de producto y corrección de semántica HTML5/ARIA en selectores y modales.
+- Prevención de solapamiento entre barra sticky y footer, más ajuste de legibilidad y badge `Agotado` sin tachar estado.
+
+---
+
+## [1.7.2] - 2026-12-02
+
+Publicada en `main` mediante `#60` / `#57` / `#59` (`b52b74d`).
+
+### Corregido
+- Eliminación de parpadeo y *layout shift* en la barra sticky de búsqueda en escritorio al desplazarse hacia arriba (`useSmartStickyBar.ts`, `pages/index.vue`).
+- Estabilización de la píldora flotante móvil (`MobileFloatingFilterBar.vue`) para ocultarse cerca del pie de página.
+- Ajuste de tamaño en la tarjeta de producto destacado en móvil.
+
+### Documentación
+- Actualización de `docs/panelControlImplementacion.md` para incorporar controles y escaneo OWASP en Release 2 (`#59`).
+
+---
+
+## [1.7.1] - 2026-12-02
+
+Publicada en `main` mediante `#55` / `#54` (`9a4c441`).
+
+### Añadido
+- **Renovación UI/UX de búsqueda y filtros:** `CatalogSearchToolbar.vue`, `ActiveFilterChips.vue`, `NumericStepperInput.vue`, `PriceFilterPanel.vue`, `MobileFilterSheet.vue`, `MobileFloatingFilterBar.vue`, `composables/catalog/activeFilterChips.ts` y `composables/catalog/useSmartStickyBar.ts`.
+- Cabecera móvil compacta y ocultamiento de barra flotante al entrar el footer en pantalla.
+
+### Corregido
+- Corrección de mismatch de hidratación SSR al alternar el modo oscuro (`composables/useTheme.ts`).
+
+### Documentación
+- Sincronización de `README.md`, `docs/ERS_LectorPobre.md`, `docs/VyV_LectorPobre.md`, `docs/panelControlImplementacion.md` y `sanity/README.md`.
+
+---
+
+## [1.6.3] - 2026-11-30
+
+Publicada en `main` mediante `#53` / `#51` (`443702c`).
+
+### Añadido
+- **Protección Nivel 2 de imágenes:** proxy serverless en Go (`/api/media/image.go` y `pkg/media/proxy.go`), componente `ProtectedImage.vue` y adaptación en `composables/useSanityImage.ts` para evitar exposición directa de URLs origen del CMS.
+
+### Corregido
+- Corrección de superposición del selector de ordenación (`BaseSelect.vue`) en vistas de escritorio.
+
+---
+
+## [1.6.2] - 2026-11-28
+
+Publicada en `main` mediante `#50` (`04b13a8`).
+
+### Añadido
+- Filtros combinables con lógica `AND` para múltiples subcategorías (`SubcategoryChipsList.vue`, `composables/catalog/catalogFilters.ts` y `composables/useCatalog.ts`).
+
+### Eliminado / Cambiado
+- Retiro del campo legado `subcategoria` en el esquema `sanity/schemaTypes/product.ts` y en `types/sanity.ts`.
+- Actualización de la hoja de ruta en `docs/panelControlImplementacion.md`.
+
+---
+
+## [1.5.0] - 2026-11-28
+
+Publicada en `main` mediante `#46` / `#45` (`7a7ce74`).
+
+### Añadido
+- Nuevas páginas Mobile-First `/info` y `/terminos` alineadas con LFPC (con diagrama SVG de flujo, inclusión en `sitemap.xml`, prerender y datos estructurados JSON-LD).
+- Soporte inicial de múltiples subcategorías por producto dentro de una misma categoría (`RF-04`, `RF-13`).
+- Plantillas refinadas de cotización por WhatsApp con enlaces a términos y condiciones (`RF-17`).
+
+### Refactorizado e Infraestructura
+- Extracción de helpers compartidos de UI, SEO y Sanity para eliminar duplicación detectada en SonarCloud, agrupación de parámetros en `pkg/sanity` y configuración de `tsconfig.sonar.json`.
+
+---
+
+## [1.4.0] - 2026-11-24
+
+Publicada en `main` mediante `#42` / `#43` (`c619d8e`).
+
+### Añadido
+- Subcategorías jerárquicas en Sanity (`globalConfig.ts`) y tienda pública (`useCatalog.ts`, `catalogFilters.ts`).
+- Ordenación dinámica configurable y filtro de precios por presupuesto con secciones colapsables.
+- Nuevo componente `BaseSelect.vue` e interfaz híbrida de subcategorías.
+- Mejora de ranking multi-término en el buscador con confirmación explícita al presionar `Enter`.
+
+### Corregido
+- Prerenderizado completo de todas las rutas activas de producto y alineación del sitemap con Google Search Central.
+
+---
+
+## [1.1.2] - 2026-11-10
+
+Publicada en `main` mediante `#36` (`f1f66bc`) y `#39` (`de447d8`).
+
+### Añadido
+- Datos estructurados Schema.org JSON-LD (`composables/useStructuredData.ts`) y URLs canónicas para *rich snippets*.
+- Configuración del dominio de producción en Vercel, alineación de `sitemap.xml` y `robots.txt` e integración de verificación HTML para Google Search Console.
+
+---
+
+## [1.1.1] - 2026-11-07
+
+Publicada en `main` mediante `#34` / `#32` (`6015966`).
+
+### Corregido
+- Errores de hidratación en modo oscuro y contraste insuficiente en estado vacío de `CartDrawer.vue`.
+- Retroalimentación explícita al intentar superar el stock máximo disponible desde tarjetas o carrito (`useCart.ts`, `ProductCard.vue`).
+- Endurecimiento del manejo de estado y validaciones en `CommentForm.vue`.
+
+---
+
+## [1.1.0] - 2026-11-07
+
+Publicada en `main` mediante `#30` / `#29` (`bd09d9a`).
+
+### Seguridad (`[RNF-04]`)
+- Remediación integral de hallazgos de auditoría de seguridad Fase 1 en Go API, Nuxt, Sanity y CI/CD:
+  - Validación estricta de `productId`/`userId`, verificación de producto activo antes de mutar, límite de cuerpo `8 KB`, *rate limit* por acción y CORS consciente del entorno.
+  - Token de menor privilegio (`SANITY_REVIEWS_TOKEN`), eliminación de token público en búsqueda y cálculo en servidor de calificación previa.
+  - Derivación opaca de IDs de reseñas mediante `HMAC-SHA256` (eliminando `usuarioId` público), acompañada de `scripts/migrate-review-ids.mjs` y `scripts/reconcile-ratings.mjs`.
+  - Cooldown, validación de frescura/timestamp y `Timeout` explícito en `/api/webhook/rebuild`, omitiendo webhooks de comentarios pendientes.
+  - Prevención de inyección CSS/HTML en paletas (`plugins/palette.ts`), validación de esquema y host en enlaces sociales/WhatsApp (`composables/useSafeUrl.ts`), límites de teléfono y reconciliación de precios del carrito contra el catálogo (`useCart.ts`).
+  - Exclusión de stubs administrativos (`api/auth/*`) en `.vercelignore` y fijado de versiones/checksums en workflows CI.
+
+---
+
+## [1.0.3] - 2026-11-01
+
+Publicada en `main` mediante `#27` (`4abf3f0` / `44f526c`).
+
+### Corregido
+- Garantía de consistencia atómica entre el resumen de calificaciones y la lista de comentarios durante builds SSG (`pages/product/[slug].vue`, `nuxt.config.ts`, `scripts/recommendations/build.ts`).
+
+---
+
+## [1.0.2] - 2026-11-01
+
+Publicada en `main` mediante `#24` / `#22` (`062c38e` / `39ce1c1`).
+
+### Corregido y Refactorizado
+- Sincronización de actualizaciones de calificación sobre comentarios existentes preservando el estado de moderación (`CommentForm.vue`, `pkg/sanity/client.go`).
+- Unificación de transporte HTTP (`postJSON`) y reducción de duplicación en pruebas del cliente Sanity Go.
+
+### Documentación
+- Documentación de la latencia de despliegue SSG en Vercel y caché CDN de Sanity en `README.md`, más actualización del plan en `docs/panelControlImplementacion.md`.
+
+---
+
+## [1.0.0] - 2026-10-31
+
+Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Release 1** (incluyendo la base previa `v0.4.0` de backend serverless `#8` y frontend SSG `#3`–`#20`).
+
+### Añadido
+- **Catálogo público Jamstack SSG:** aplicación en Nuxt 3 + Vue 3.5 + Tailwind CSS 3 + Sanity.io v3 con identidad visual Neo-Pop Mobile-First (`pages/index.vue`, `pages/product/[slug].vue`), catálogo paginado, logotipo oficial y consulta de stock en tiempo real (`useStock`).
+- **Búsqueda y descubrimiento:** motor de búsqueda difusa *client-side* con sinónimos (`composables/search/`), pipeline TF-IDF en tiempo de build para productos similares y pieza destacada con explicación (`scripts/recommendations/`), e historial de vistos recientemente en `localStorage`.
+- **Conversión y personalización:** carrito local de cotización con enlace dinámico a WhatsApp (`CartDrawer.vue`, `WhatsAppButton.vue`), paletas y variantes visuales configurables (`plugins/palette.ts`, `plugins/variant.ts`), y modo oscuro accesible (`useTheme.ts`).
+- **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
+- **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
+
+[1.9.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/01dce73...cd8820b
+[1.9.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/6b7be1f...01dce73
+[1.9.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b52b74d...6b7be1f
+[1.7.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/ecbc8e6...b52b74d
+[1.7.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/443702c...ecbc8e6
+[1.6.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/04b13a8...443702c
+[1.6.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/7a7ce74...04b13a8
+[1.5.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/94b6d06...7a7ce74
+[1.4.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/de447d8...94b6d06
+[1.1.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/0a47388...de447d8
+[1.1.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/bcb53cd...0a47388
+[1.1.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/4abf3f0...bcb53cd
+[1.0.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/062c38e...4abf3f0
+[1.0.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/1971f16...062c38e
+[1.0.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/commit/1971f16
