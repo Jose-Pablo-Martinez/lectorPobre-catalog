@@ -1,0 +1,51 @@
+# Configuración de notas de release autogeneradas por GitHub
+# Referencia: https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes
+
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+      - skip-changelog
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: Cambios Incompatibles (Breaking Changes)
+      labels:
+        - breaking-change
+        - semver-major
+    - title: Seguridad
+      labels:
+        - security
+    - title: Nuevas Funcionalidades
+      labels:
+        - enhancement
+        - feat
+        - feature
+    - title: Correcciones de Errores
+      labels:
+        - bug
+        - fix
+    - title: Rendimiento y UI/UX
+      labels:
+        - perf
+        - performance
+        - ui/ux
+        - a11y
+    - title: Refactorización y Pruebas
+      labels:
+        - refactor
+        - test
+        - testing
+    - title: Documentación
+      labels:
+        - documentation
+        - docs
+    - title: Infraestructura, CI y Dependencias
+      labels:
+        - ci
+        - chore
+        - dependencies
+    - title: Otros Cambios
+      labels:
+        - "*"

@@ -1,11 +1,12 @@
 ---
 name: check-pr
 description: >-
-  Ejecuta la auditoría integral pre-commit y pre-PR de Lector Pobre (seguridad Git/secretos,
-  Go test + vet, vue-tsc, Vitest con cobertura >= 90% en código nuevo, build SSG, auditoría
-  SonarQube/<1% duplicación/UI-UX/testing sin mocks innecesarios y generación de comandos
-  manuales divididos en commits atómicos en Conventional Commits). Usar al invocar /check-pr
-  o antes de preparar un commit o Pull Request.
+  Ejecuta la auditoría integral pre-commit, pre-PR y pre-release de Lector Pobre (seguridad
+  Git/secretos, Go test + vet, vue-tsc, Vitest con cobertura >= 90% en código nuevo, build SSG,
+  auditoría SonarQube/<1% duplicación/UI-UX/testing sin mocks innecesarios, control de versiones
+  en CHANGELOG.md, recomendación de etiquetas de PR según .github/release.yml y generación de
+  comandos manuales divididos en commits atómicos en Conventional Commits). Usar al invocar
+  /check-pr, antes de preparar un commit o Pull Request, o al preparar un release develop -> main.
 ---
 
 # Skill `/check-pr` — Auditoría Integral Pre-Commit / Pre-PR (`lectorpobre`)
@@ -66,6 +67,10 @@ Inspecciona los cambios verificando cada puerta de calidad del proyecto:
 5. **Seguridad y blindaje:** cero secretos en bundle cliente, principio de menor privilegio en tokens (`SANITY_REVIEWS_TOKEN` / `NewPublicClient()`), GROQ 100 % parametrizado (`$params`), cero `v-html`, `405 Method Not Allowed` + validación `Content-Type`, CORS restrictivo, rate limit, HMAC, prevención de Log Injection CRLF (`log/slog` estructurado recomendado sin concatenar input crudo), errores genéricos al cliente y cero variables globales mutables en Go.
 6. **Testing y VyV:** cero mocks injustificados en secciones críticas (`sanity.NewClientWithOptions` + `httptest.NewServer` en `pkg/sanity`), tests reales deterministas AAA + DAMP, verificación de `unmount()`/timers y atributos ARIA dinámicos, cubriendo camino feliz + borde + negativos/seguridad.
 7. **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals (`docs/contextoIADisenio.md`):** diseño desde `360×800 px`, bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `LCP` (`fetchpriority`/`loading`), `CLS < 0.1` (`width`/`height`/`aspect-*`), `INP < 200ms`, foco no tapado por barras sticky (`scroll-margin`), `aria-live` en estados dinámicos, `env(safe-area-inset-*)`, Dark Mode, `ProtectedImage` y **cero emojis en UI (solo `lucide-vue-next`)**. Validar contra el checklist completo de la skill `ui-ux-quality` (`.agents/skills/ui-ux-quality/SKILL.md`) siempre que el diff incluya cambios en `components/`, `pages/`, `layouts/` o `assets/css/`.
+8. **Control de versiones, `CHANGELOG.md` y `.github/release.yml`:**
+   - Verifica si el diff introduce cambios visibles, correcciones, mejoras de seguridad/rendimiento o un release `develop` → `main` que deban registrarse en `CHANGELOG.md` (formato **Keep a Changelog** en español, **SemVer** y enlaces de comparación actualizados al pie del archivo).
+   - Mapea los cambios a las etiquetas oficiales de `.github/release.yml` (`breaking-change`/`semver-major`, `security`, `enhancement`/`feat`/`feature`, `bug`/`fix`, `perf`/`performance`/`ui/ux`/`a11y`, `refactor`/`test`/`testing`, `documentation`/`docs`, `ci`/`chore`/`dependencies`, o `ignore-for-release`/`skip-changelog` si no debe figurar en las notas de release).
+   - Si se trata de un PR de release `develop` → `main`, verifica que el título siga `release(vX.Y.Z): <resumen en inglés>` (Conventional Commits) y que la descripción cumpla `.github/PULL_REQUEST_TEMPLATE.md` en español.
 
 ---
 
@@ -74,7 +79,8 @@ Inspecciona los cambios verificando cada puerta de calidad del proyecto:
 
 1. **Tabla resumen de verificaciones** (comando/criterio, estado real observado y cobertura exacta de archivos nuevos/modificados).
 2. **Checklist de `.github/PULL_REQUEST_TEMPLATE.md` prellenado** con lo validado en esta corrida.
-3. **Plan de commits atómicos y comandos listos para ejecución manual:**
+3. **Etiquetas de GitHub (`.github/release.yml`) y estado de `CHANGELOG.md`:** lista los labels exactos recomendados para el PR y confirma si `CHANGELOG.md` fue actualizado o propone la entrada correspondiente (y título `release(vX.Y.Z): ...` si es release `develop` → `main`).
+4. **Plan de commits atómicos y comandos listos para ejecución manual:**
    - Analiza todos los archivos de `git status --short` y **divide el trabajo en múltiples commits atómicos, lógicos y ordenados por dependencia** (nunca mezcles capas o propósitos distintos en un solo mega-commit).
    - Orden sugerido cuando aplique:
      1. Esquemas Sanity y tipos generados (`sanity/`, `types/`).
@@ -82,7 +88,7 @@ Inspecciona los cambios verificando cada puerta de calidad del proyecto:
      3. Lógica frontend y utilidades (`composables/`, `server/`, `scripts/`).
      4. Componentes, layouts y páginas UI (`components/`, `pages/`, `layouts/`, `assets/`).
      5. Pruebas (`tests/`, `**/*_test.go`) si no van emparejadas con cada módulo.
-     6. Documentación y configuración (`docs/`, `README.md`, `.agents/`, config).
+     6. Documentación, versionado y configuración (`CHANGELOG.md`, `.github/`, `docs/`, `README.md`, `.agents/`, config).
    - Si todos los cambios pertenecen a una sola unidad pequeña y cohesiva, propón 1 solo commit (sin fragmentar artificialmente). Si un mismo archivo mezcla cambios independientes, indícalo y sugiere `git add -p <archivo>`. Cada commit debe dejar el árbol en estado coherente y compilable.
    - Entrega los comandos numerados y listos para copiar y ejecutar manualmente uno por uno:
 
