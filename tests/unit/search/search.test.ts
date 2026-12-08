@@ -411,4 +411,97 @@ describe('UT-BUS-01 a UT-BUS-10: Búsqueda Difusa, Normalización y Contrato Sea
         expect(engineFail.search('llavero')).toEqual([]);
         expect(engineFail.suggest('a')).toEqual([]);
     });
+
+    it('UT-VAR-05: busca productos por atributos de variantes y coincidencia exacta/prefijo de SKU', () => {
+        const products: SearchableProduct[] = [
+            {
+                _id: 'psycho-sticker',
+                nombre: 'Sticker de Psycho Clown',
+                slug: 'sticker-de-psycho-clown',
+                categoria: 'Stickers',
+                palabrasClave: ['lucha libre', 'psycho clown'],
+                variantesResumen: ['Chico · Normal', 'Grande · Holográfico', 'Chico', 'Grande', 'Holográfico'],
+                skus: ['STK-PSY-CN', 'STK-PSY-GH'],
+            },
+            {
+                _id: 'penta-sticker',
+                nombre: 'Sticker de Penta',
+                slug: 'sticker-de-penta',
+                categoria: 'Stickers',
+                palabrasClave: ['lucha libre', 'penta'],
+                variantesResumen: ['Chico · Normal'],
+                skus: ['STK-PEN-CN'],
+            },
+        ];
+
+        const engine = new FuseSearchEngine({
+            initialPayload: {
+                schemaVersion: 1,
+                generatedAt: '2026-12-08T00:00:00Z',
+                products,
+                categories: [],
+                synonyms: DEFAULT_SYNONYM_GROUPS,
+            },
+        });
+
+        // Búsqueda por atributo de variante con typo difuso
+        const byAttr = engine.search('holografiko');
+        expect(byAttr).toHaveLength(1);
+        expect(byAttr[0]?.id).toBe('psycho-sticker');
+
+        // Coincidencia exacta por SKU de variante devuelve al padre en nivel 1 (score = 1)
+        const byExactSku = engine.search('STK-PSY-GH');
+        expect(byExactSku[0]).toEqual({ id: 'psycho-sticker', score: 1 });
+
+        // Coincidencia por prefijo de SKU
+        const byPrefixSku = engine.search('stk-pen');
+        expect(byPrefixSku[0]?.id).toBe('penta-sticker');
+        expect(byPrefixSku[0]?.score).toBeGreaterThanOrEqual(0.95);
+
+        // useSearch prioriza producto con variantes activas en stock cuando stock raíz es 0
+        const catalogo = ref<Producto[]>([
+            {
+                _id: 'agotado-simple',
+                _type: 'producto',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Pin Agotado',
+                slug: { _type: 'slug', current: 'pin-agotado' },
+                categoria: { nombre: 'Pins', slug: { _type: 'slug', current: 'pins' } },
+                stock: 0,
+                activo: true,
+                calificacionPromedio: 5,
+            },
+            {
+                _id: 'psycho-sticker',
+                _type: 'producto',
+                _createdAt: '2026-01-01T00:00:00Z',
+                _updatedAt: '2026-01-01T00:00:00Z',
+                _rev: '1',
+                nombre: 'Sticker de Psycho Clown',
+                slug: { _type: 'slug', current: 'sticker-de-psycho-clown' },
+                categoria: { nombre: 'Stickers', slug: { _type: 'slug', current: 'stickers' } },
+                stock: 0,
+                activo: true,
+                calificacionPromedio: 4.5,
+                variantes: [
+                    {
+                        _key: 'grande-holo',
+                        sku: 'STK-PSY-GH',
+                        nombre: 'Grande · Holográfico',
+                        atributos: [{ nombre: 'Acabado', valor: 'Holográfico' }],
+                        precio: 25,
+                        stock: 3,
+                        activo: true,
+                    },
+                ],
+            },
+        ]);
+
+        const searchState = useSearch({ catalogoProductos: catalogo });
+        expect(searchState.sugeridosEstadoVacio.value[0]?._id).toBe('psycho-sticker');
+        searchState.query.value = 'STK-PSY-GH';
+        expect(searchState.resultados.value.map((p) => p._id)).toEqual(['psycho-sticker']);
+    });
 });
