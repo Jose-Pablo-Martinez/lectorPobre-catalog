@@ -681,15 +681,15 @@ try {
 
             <!-- Botones de acción: ancho completo debajo en móvil, alineados en columna 2 en escritorio -->
             <div class="col-span-2 sm:col-span-1 sm:col-start-2 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
-                <a
-                    :href="detalleRecomendadoHref"
+                <NuxtLink
+                    :to="detalleRecomendadoHref"
                     class="min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-brand-secundario text-white px-3 sm:px-4 py-2 font-display font-bold text-xs sm:text-sm border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:opacity-95 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario touch-manipulation"
                     data-testid="featured-detail-link"
                 >
                     <span class="sm:hidden">Ver más</span>
                     <span class="hidden sm:inline">Más información del artículo</span>
                     <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                </a>
+                </NuxtLink>
 
                 <button
                     type="button"

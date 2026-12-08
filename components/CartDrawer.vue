@@ -195,13 +195,13 @@ onBeforeUnmount(() => {
                                     <span class="block text-[11px] uppercase tracking-wider font-semibold text-brand-secundario dark:text-sky-300">
                                         {{ item.categoria }}
                                     </span>
-                                    <a
-                                        :href="obtenerHrefItem(item)"
+                                    <NuxtLink
+                                        :to="obtenerHrefItem(item)"
                                         class="font-display font-bold text-sm text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
                                         @click="closeCart"
                                     >
                                         {{ item.nombre }}
-                                    </a>
+                                    </NuxtLink>
                                     <span
                                         v-if="item.variantLabel"
                                         class="inline-block mt-0.5 font-mono text-[11px] font-semibold text-zinc-600 dark:text-slate-300"

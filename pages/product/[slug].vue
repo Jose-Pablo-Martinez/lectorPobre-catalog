@@ -98,6 +98,42 @@ const configGlobal = ref<Partial<ConfiguracionGlobal> | null>(
 const catalogoProductos = ref<Producto[]>(initialCatalogo ?? []);
 const pendingDetalle = ref<boolean>(initialPending);
 
+interface CachedCatalogPayload {
+    productos?: Producto[];
+    configGlobal?: Partial<ConfiguracionGlobal> | null;
+}
+
+const hydrateFromCatalogCache = (targetSlug: string): boolean => {
+    if (typeof useNuxtData !== 'function') {
+        return false;
+    }
+    try {
+        const cached = useNuxtData<CachedCatalogPayload | null>(
+            'catalogo-lectorpobre'
+        ).data.value;
+        if (!cached?.productos?.length) {
+            return false;
+        }
+        if (catalogoProductos.value.length === 0) {
+            catalogoProductos.value = cached.productos;
+        }
+        if (!configGlobal.value && cached.configGlobal) {
+            configGlobal.value = cached.configGlobal;
+        }
+        const cachedProduct = cached.productos.find(
+            (p) => p.slug?.current === targetSlug && p.activo !== false
+        );
+        if (!cachedProduct) {
+            return false;
+        }
+        producto.value = cachedProduct;
+        pendingDetalle.value = false;
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 // Consulta en entorno Nuxt cuando no se inyectan props de prueba
 if (initialProducto === undefined) {
     try {
@@ -105,9 +141,18 @@ if (initialProducto === undefined) {
         const slugParam = computed(() => String(route.params.slug ?? ''));
         const sanity = useSanity();
 
+        if (!hydrateFromCatalogCache(slugParam.value)) {
+            pendingDetalle.value = true;
+        }
+
         const { data, pending } = useAsyncData(
-            `producto-detalle-${slugParam.value}`,
+            () => `producto-detalle-${slugParam.value}`,
             async () => {
+                const catalogPromise =
+                    catalogoProductos.value.length > 0
+                        ? Promise.resolve(catalogoProductos.value)
+                        : sanity.fetch<Producto[]>(CATALOG_PRODUCTS_QUERY);
+
                 const [prod, cfg, todos] = await Promise.all([
                     sanity.fetch<(Producto & { comentarios?: Comentario[] }) | null>(
                         `*[_type == "producto" && activo == true && slug.current == $slug][0]{
@@ -126,7 +171,7 @@ if (initialProducto === undefined) {
                             umbralStockBajo
                         }`
                     ),
-                    sanity.fetch<Producto[]>(CATALOG_PRODUCTS_QUERY),
+                    catalogPromise,
                 ]);
 
                 return {
@@ -135,8 +180,22 @@ if (initialProducto === undefined) {
                     config: cfg ?? null,
                     catalogo: todos ?? [],
                 };
+            },
+            {
+                lazy: true,
+                watch: [slugParam],
             }
         );
+
+        watch(slugParam, (nextSlug, prevSlug) => {
+            if (nextSlug && nextSlug !== prevSlug) {
+                comentarios.value = [];
+                if (!hydrateFromCatalogCache(nextSlug)) {
+                    producto.value = null;
+                    pendingDetalle.value = true;
+                }
+            }
+        });
 
         watch(
             () => data.value,
@@ -154,7 +213,8 @@ if (initialProducto === undefined) {
         watch(
             () => pending.value,
             (isPending) => {
-                pendingDetalle.value = isPending;
+                // Evita mostrar skeleton cuando la ficha ya se hidrató desde la caché del catálogo
+                pendingDetalle.value = Boolean(isPending) && !producto.value;
             },
             { immediate: true, flush: 'sync' }
         );
@@ -717,23 +777,23 @@ try {
             <template v-if="producto?.categoria?.nombre">
                 <li aria-hidden="true">›</li>
                 <li>
-                    <a
-                        :href="`/?cat=${encodeURIComponent(producto.categoria.slug?.current ?? producto.categoria.nombre)}`"
+                    <NuxtLink
+                        :to="`/?cat=${encodeURIComponent(producto.categoria.slug?.current ?? producto.categoria.nombre)}`"
                         class="hover:text-brand-secundario hover:underline"
                     >
                         {{ producto.categoria.nombre }}
-                    </a>
+                    </NuxtLink>
                 </li>
             </template>
             <template v-if="subcategoriaPrincipal?.nombre">
                 <li aria-hidden="true">›</li>
                 <li>
-                    <a
-                        :href="`/?cat=${encodeURIComponent(producto?.categoria?.slug?.current ?? producto?.categoria?.nombre ?? '')}&sub=${encodeURIComponent(subcategoriaPrincipal.slug?.current ?? subcategoriaPrincipal.nombre)}`"
+                    <NuxtLink
+                        :to="`/?cat=${encodeURIComponent(producto?.categoria?.slug?.current ?? producto?.categoria?.nombre ?? '')}&sub=${encodeURIComponent(subcategoriaPrincipal.slug?.current ?? subcategoriaPrincipal.nombre)}`"
                         class="hover:text-brand-secundario hover:underline"
                     >
                         {{ subcategoriaPrincipal.nombre }}
-                    </a>
+                    </NuxtLink>
                 </li>
             </template>
             <li aria-hidden="true">›</li>
