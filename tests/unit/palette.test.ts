@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import defaultPalettePlugin, {
     ejecutarPluginPaleta,
     generarCssVariablesRoot,
+    hasHydratedPaletteStyle,
     normalizarHexToken,
     PALETAS_PREDEFINIDAS,
     resolverTokensPaleta,
@@ -137,5 +138,44 @@ describe('UT-VUE-14 & UT-VUE-15: Plugin de Paleta de Colores (RF-15)', () => {
             fetchConfig: async () => ({ paletaActiva: 'cenote' }),
         });
         expect(css).toContain('--color-brand-primario:#0f766e');
+    });
+
+    it('hasHydratedPaletteStyle detecta si la etiqueta de estilo SSG/SSR ya fue inyectada', () => {
+        document.getElementById('lector-pobre-palette')?.remove();
+        expect(hasHydratedPaletteStyle()).toBe(false);
+
+        const styleEl = document.createElement('style');
+        styleEl.id = 'lector-pobre-palette';
+        document.head.appendChild(styleEl);
+
+        try {
+            expect(hasHydratedPaletteStyle()).toBe(true);
+        } finally {
+            styleEl.remove();
+        }
+    });
+
+    it('el plugin Nuxt evita bloquear el arranque cuando la paleta ya está hidratada', async () => {
+        vi.resetModules();
+        vi.stubGlobal('defineNuxtPlugin', (cb: () => Promise<void>) => cb);
+        const styleEl = document.createElement('style');
+        styleEl.id = 'lector-pobre-palette';
+        document.head.appendChild(styleEl);
+        localStorage.setItem('lp:theme', 'dark');
+
+        try {
+            const { default: nuxtPlugin } = await import('~/plugins/palette');
+            await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            styleEl.remove();
+            await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+        } finally {
+            styleEl.remove();
+            localStorage.removeItem('lp:theme');
+            document.documentElement.classList.remove('dark');
+            vi.unstubAllGlobals();
+            vi.resetModules();
+        }
     });
 });
