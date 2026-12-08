@@ -9,28 +9,10 @@
   @satisfies RF-01, RF-03, RF-06, RF-14, RF-15, RF-16, RF-17, RNF-05
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import {
-    Check,
-    CircleAlert,
-    Image as ImageIcon,
-    Layers,
-    ShoppingBag,
-    SlidersHorizontal,
-    Star,
-} from 'lucide-vue-next';
+import { Image as ImageIcon, Layers, Star } from 'lucide-vue-next';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
-import {
-    getActiveVariants,
-    getProductPriceSummary,
-    getProductTotalStock,
-    hasProductVariants,
-} from '~/composables/catalog/productVariants';
-import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
-import { useCartFeedback } from '~/composables/useCartFeedback';
-import { useSanityImage } from '~/composables/useSanityImage';
-import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
+import { useProductCardState } from '~/composables/catalog/useProductCardState';
 import type { Producto } from '~/types/sanity';
 
 export interface ProductCardProps {
@@ -44,99 +26,25 @@ const emit = defineEmits<{
     (e: 'agregar', producto: Producto): void;
 }>();
 
-const { urlFor } = useSanityImage();
-const { addItem, getItemQuantity } = useCart();
-const { openQuickSelect } = useVariantQuickSelect();
 const {
-    recentlyAdded: recienAgregado,
-    stockLimitReached: limiteStockAlcanzado,
-    triggerAdded,
-    triggerStockLimit,
-} = useCartFeedback();
-
-const errorImagen = ref(false);
-
-const imagenUrl = computed<string | null>(() => {
-    if (errorImagen.value || !producto.imagenPrincipal) {
-        return null;
-    }
-    return urlFor(producto.imagenPrincipal, {
-        width: 600,
-        height: 600,
-        preset: 'card',
-    });
+    imageUrl,
+    detailHref,
+    activeOptionsCount,
+    totalStock,
+    isOutOfStock,
+    isButtonDisabled,
+    formattedPrice,
+    buttonClasses,
+    ctaMeta,
+    announcementText,
+    markImageError,
+    handleAdd,
+} = useProductCardState(() => producto, {
+    priceFallback: 'Cotizar',
+    formatAddedAnnouncement: (item) => `${item.nombre} agregado a tu carrito`,
+    formatLimitAnnouncement: (item) => `Stock máximo alcanzado en carrito para ${item.nombre}`,
+    onAdded: (item) => emit('agregar', item),
 });
-
-const detalleHref = computed<string>(() => {
-    const slug = producto.slug?.current ?? producto._id;
-    return `/product/${slug}`;
-});
-
-const tieneVariantes = computed<boolean>(() => hasProductVariants(producto));
-
-const cantidadOpcionesActivas = computed<number>(
-    () => getActiveVariants(producto).length
-);
-
-const stockTotal = computed<number>(() => getProductTotalStock(producto));
-
-const agotado = computed<boolean>(() => stockTotal.value <= 0);
-
-const cantidadEnCarrito = computed<number>(() =>
-    tieneVariantes.value ? 0 : getItemQuantity(producto._id)
-);
-
-const limiteCarritoAlcanzado = computed<boolean>(
-    () => !agotado.value && !tieneVariantes.value && stockTotal.value - cantidadEnCarrito.value <= 0
-);
-
-const mostrarLimiteStock = computed<boolean>(
-    () => limiteStockAlcanzado.value || (limiteCarritoAlcanzado.value && !recienAgregado.value)
-);
-
-const botonDeshabilitado = computed<boolean>(
-    () => agotado.value || (limiteCarritoAlcanzado.value && !recienAgregado.value)
-);
-
-const precioFormateado = computed<string>(
-    () => getProductPriceSummary(producto, 'Cotizar').formatted
-);
-
-const clasesBotonAgregar = computed<string>(() =>
-    obtenerClasesBotonPedido(
-        agotado.value,
-        recienAgregado.value,
-        'hard-sm',
-        mostrarLimiteStock.value
-    )
-);
-
-const estadoAnuncio = computed<string>(() => {
-    if (mostrarLimiteStock.value) {
-        return `Stock máximo alcanzado en carrito para ${producto.nombre}`;
-    }
-    if (recienAgregado.value) {
-        return `${producto.nombre} agregado a tu carrito`;
-    }
-    return '';
-});
-
-const manejarAgregar = (ev: MouseEvent): void => {
-    if (agotado.value) return;
-
-    if (tieneVariantes.value) {
-        openQuickSelect(producto, ev.currentTarget as HTMLElement | null);
-        return;
-    }
-
-    const exito = addItem(producto, 1);
-    if (exito) {
-        emit('agregar', producto);
-        triggerAdded(1200);
-    } else {
-        triggerStockLimit(2000);
-    }
-};
 </script>
 
 <template>
@@ -147,18 +55,18 @@ const manejarAgregar = (ev: MouseEvent): void => {
         <!-- Marco 1:1 de imagen con badges flotantes -->
         <div class="aspect-square bg-zinc-50 dark:bg-slate-900/60 relative overflow-hidden border-b border-zinc-100 dark:border-slate-700/60">
             <NuxtLink
-                :to="detalleHref"
+                :to="detailHref"
                 class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 :aria-label="`Ver detalles de ${producto.nombre}`"
             >
                 <ProtectedImage
-                    v-if="imagenUrl"
-                    :src="imagenUrl"
+                    v-if="imageUrl"
+                    :src="imageUrl"
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
                     img-class="w-full h-full object-cover duration-300 group-hover:scale-105"
-                    @error="errorImagen = true"
+                    @error="markImageError"
                 />
                 <div
                     v-else
@@ -174,11 +82,11 @@ const manejarAgregar = (ev: MouseEvent): void => {
 
             <!-- Badge de Stock flotante superior izquierdo (solo agotado total para bajo ruido) -->
             <div
-                v-if="agotado"
+                v-if="isOutOfStock"
                 class="absolute top-2 sm:top-2.5 left-2 sm:left-2.5 z-10 max-w-[calc(100%-1rem)]"
             >
                 <StockIndicator
-                    :stock="stockTotal"
+                    :stock="totalStock"
                     :umbral-stock-bajo="umbralStockBajo"
                 />
             </div>
@@ -206,7 +114,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
 
                 <h3 class="font-display font-bold text-sm sm:text-base text-brand-texto group-hover:text-brand-primario transition-colors line-clamp-2">
                     <NuxtLink
-                        :to="detalleHref"
+                        :to="detailHref"
                         class="focus-visible:outline-none focus-visible:underline"
                     >
                         {{ producto.nombre }}
@@ -214,12 +122,12 @@ const manejarAgregar = (ev: MouseEvent): void => {
                 </h3>
 
                 <span
-                    v-if="cantidadOpcionesActivas > 1"
+                    v-if="activeOptionsCount > 1"
                     class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-zinc-500 dark:text-slate-400"
                     data-testid="product-options-count"
                 >
                     <Layers class="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{{ cantidadOpcionesActivas }} opciones</span>
+                    <span>{{ activeOptionsCount }} opciones</span>
                 </span>
 
                 <p
@@ -237,44 +145,32 @@ const manejarAgregar = (ev: MouseEvent): void => {
                         class="font-mono font-bold text-sm sm:text-base text-brand-texto"
                         data-testid="product-price"
                     >
-                        {{ precioFormateado }}
+                        {{ formattedPrice }}
                     </span>
                 </div>
 
                 <button
                     type="button"
-                    :disabled="botonDeshabilitado"
-                    :aria-disabled="botonDeshabilitado"
+                    :disabled="isButtonDisabled"
+                    :aria-disabled="isButtonDisabled"
                     :class="[
                         'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
-                        clasesBotonAgregar,
+                        buttonClasses,
                     ]"
                     data-testid="add-to-order-button"
-                    @click="manejarAgregar($event)"
+                    @click="handleAdd($event)"
                 >
-                    <template v-if="agotado">
-                        <span>Agotado</span>
-                    </template>
-                    <template v-else-if="tieneVariantes">
-                        <SlidersHorizontal class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Elegir opción</span>
-                    </template>
-                    <template v-else-if="mostrarLimiteStock">
-                        <CircleAlert class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Stock máximo en carrito</span>
-                    </template>
-                    <template v-else-if="recienAgregado">
-                        <Check class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Agregado a mi carrito</span>
-                    </template>
-                    <template v-else>
-                        <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Agregar al carrito</span>
-                    </template>
+                    <component
+                        :is="ctaMeta.icon"
+                        v-if="ctaMeta.icon"
+                        class="w-4 h-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span>{{ ctaMeta.fullLabel }}</span>
                 </button>
 
-                <output v-if="estadoAnuncio" class="sr-only" aria-live="polite">
-                    {{ estadoAnuncio }}
+                <output v-if="announcementText" class="sr-only" aria-live="polite">
+                    {{ announcementText }}
                 </output>
             </div>
         </div>

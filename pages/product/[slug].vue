@@ -21,14 +21,15 @@ import {
 import {
     Check,
     CircleAlert,
-    Image as ImageIcon,
     ShoppingBag,
     Tag,
 } from 'lucide-vue-next';
 import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import CommentForm, { type RatingUpdatedPayload } from '~/components/CommentForm.vue';
 import ProductDetailSkeleton from '~/components/ProductDetailSkeleton.vue';
-import ProtectedImage from '~/components/ProtectedImage.vue';
+import ProductGallery from '~/components/ProductGallery.vue';
+import ProductMobileStickyBar from '~/components/ProductMobileStickyBar.vue';
+import ProductSecondaryInfo from '~/components/ProductSecondaryInfo.vue';
 import QuantityStepper from '~/components/QuantityStepper.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import SimilarProducts from '~/components/SimilarProducts.vue';
@@ -38,6 +39,7 @@ import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import VariantSelector from '~/components/VariantSelector.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { getProductSubcategories } from '~/composables/catalog/catalogFilters';
+import { applyOptimisticRatingUpdate } from '~/composables/catalog/productRatingState';
 import {
     findBestInitialVariant,
     getActiveVariants,
@@ -69,8 +71,6 @@ import type {
     ProductoVariante,
     SanityImage,
 } from '~/types/sanity';
-
-const MAX_VISIBLE_TAGS = 6;
 
 export interface ProductDetailPageProps {
     initialProducto?: Producto | null;
@@ -369,29 +369,6 @@ const resolvedActiveImageRef = computed<string | null>(
         null
 );
 
-const indiceImagenActiva = ref(0);
-const errorImagenActiva = ref(false);
-
-watch(resolvedActiveImageRef, (nextRef, prevRef) => {
-    if (nextRef !== prevRef) {
-        indiceImagenActiva.value = 0;
-        errorImagenActiva.value = false;
-    }
-});
-
-const imagenActivaUrl = computed<string | null>(() => {
-    if (errorImagenActiva.value) return null;
-    const imagen =
-        galeriaImagenes.value[indiceImagenActiva.value] ??
-        galeriaImagenes.value[0];
-    if (!imagen) return null;
-    return urlFor(imagen, { width: 800, height: 800, preset: 'detail' });
-});
-
-const obtenerMiniaturaGaleria = (img: SanityImage): string | null => {
-    return urlFor(img, { width: 140, height: 140, preset: 'thumb' });
-};
-
 const precioActivo = computed<number | undefined>(() =>
     tieneVariantes.value ? varianteActiva.value?.precio : producto.value?.precio
 );
@@ -409,19 +386,6 @@ watch(stockRestanteParaAgregar, (maxDisponible) => {
         cantidadSeleccionada.value = 1;
     }
 });
-
-const mostrarTodasEtiquetas = ref(false);
-const palabrasClaveTotales = computed<string[]>(
-    () => producto.value?.palabrasClave ?? []
-);
-const palabrasClaveVisibles = computed<string[]>(() =>
-    mostrarTodasEtiquetas.value
-        ? palabrasClaveTotales.value
-        : palabrasClaveTotales.value.slice(0, MAX_VISIBLE_TAGS)
-);
-const etiquetasOcultasCount = computed<number>(() =>
-    Math.max(0, palabrasClaveTotales.value.length - MAX_VISIBLE_TAGS)
-);
 
 const extractFirstQueryValue = (rawParam: unknown): string | null => {
     if (typeof rawParam === 'string') {
@@ -530,59 +494,12 @@ const manejarAgregarLista = (): void => {
 
 const manejarRatingActualizado = (evento: RatingUpdatedPayload | number): void => {
     if (!producto.value) return;
-    const nuevoValor = typeof evento === 'number' ? evento : evento.nuevoValor;
-    const valorPrevio = typeof evento === 'number' ? null : (evento.valorPrevio ?? null);
-    const eraModificacion = typeof evento === 'number' ? false : evento.eraModificacion;
-    const count = Math.max(0, producto.value.ratingCount ?? 0);
-    const promActual = producto.value.calificacionPromedio ?? 0;
-
-    const r1 = Math.max(0, producto.value.rating1Count ?? 0);
-    const r2 = Math.max(0, producto.value.rating2Count ?? 0);
-    const r3 = Math.max(0, producto.value.rating3Count ?? 0);
-    const r4 = Math.max(0, producto.value.rating4Count ?? 0);
-    const r5 = Math.max(0, producto.value.rating5Count ?? 0);
-    const counts: Record<number, number> = { 1: r1, 2: r2, 3: r3, 4: r4, 5: r5 };
-    const totalDesglosePrevio = r1 + r2 + r3 + r4 + r5;
-    const sumaActual =
-        totalDesglosePrevio === count && count > 0
-            ? r1 * 1 + r2 * 2 + r3 * 3 + r4 * 4 + r5 * 5
-            : promActual * count;
-
-    let nuevoCount = count;
-    let nuevaSuma: number;
-
-    if (eraModificacion && valorPrevio && valorPrevio >= 1 && valorPrevio <= 5) {
-        if (count > 0) {
-            nuevaSuma = Math.max(nuevoValor, sumaActual - valorPrevio + nuevoValor);
-            counts[valorPrevio] = Math.max(0, (counts[valorPrevio] ?? 1) - 1);
-        } else {
-            nuevoCount = 1;
-            nuevaSuma = nuevoValor;
-            counts[valorPrevio] = 0;
-        }
-        counts[nuevoValor] = (counts[nuevoValor] ?? 0) + 1;
-    } else {
-        nuevoCount = count + 1;
-        nuevaSuma = sumaActual + nuevoValor;
-        counts[nuevoValor] = (counts[nuevoValor] ?? 0) + 1;
-    }
-
-    const nuevoPromedio = nuevoCount > 0
-        ? Number((nuevaSuma / nuevoCount).toFixed(1))
-        : null;
-
-    producto.value = {
-        ...producto.value,
-        ratingCount: nuevoCount,
-        calificacionPromedio: nuevoPromedio,
-        rating1Count: counts[1],
-        rating2Count: counts[2],
-        rating3Count: counts[3],
-        rating4Count: counts[4],
-        rating5Count: counts[5],
-    };
-
-    trackRatingSubmitted(producto.value._id, nuevoValor);
+    const { productoActualizado, nuevoValor } = applyOptimisticRatingUpdate(
+        producto.value,
+        evento
+    );
+    producto.value = productoActualizado;
+    trackRatingSubmitted(productoActualizado._id, nuevoValor);
 };
 
 // Barra sticky inferior exclusiva móvil (< lg) observando el Buy Box y el footer
@@ -675,9 +592,6 @@ watch(
         if (id && producto.value) {
             registrarVistoReciente(producto.value);
             trackProductView(producto.value._id, producto.value.nombre);
-            indiceImagenActiva.value = 0;
-            errorImagenActiva.value = false;
-            mostrarTodasEtiquetas.value = false;
             selectedVariantKey.value =
                 findBestInitialVariant(producto.value, initialVariantKey ?? null)?._key ?? '';
             if (initialProducto === undefined) {
@@ -808,68 +722,13 @@ try {
             class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
             <!-- Columna izquierda: Galería 1:1 y miniaturas -->
-            <div class="lg:col-span-6 space-y-3 sm:space-y-4">
-                <div class="aspect-square w-full bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm overflow-hidden flex items-center justify-center transition-colors">
-                    <ProtectedImage
-                        v-if="imagenActivaUrl"
-                        :src="imagenActivaUrl"
-                        :alt="
-                            varianteActiva
-                                ? `${producto.nombre} (${varianteActiva.nombre})`
-                                : producto.nombre
-                        "
-                        :width="800"
-                        :height="800"
-                        loading="eager"
-                        fetchpriority="high"
-                        img-test-id="detail-main-image"
-                        @error="errorImagenActiva = true"
-                    />
-                    <div
-                        v-else
-                        class="w-full h-full flex flex-col items-center justify-center gap-3 p-8 bg-zinc-50 dark:bg-slate-950 text-zinc-400 dark:text-slate-500"
-                        data-testid="detail-image-placeholder"
-                    >
-                        <ImageIcon class="w-16 h-16 stroke-[1.5]" aria-hidden="true" />
-                        <span class="font-sans text-sm font-medium tracking-wide">
-                            ¡Ups! El periquito perdió la foto.
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Tira de miniaturas si existen imágenes adicionales -->
-                <fieldset
-                    v-if="galeriaImagenes.length > 1"
-                    class="grid grid-cols-5 gap-2.5 sm:gap-3 m-0 p-0 border-0 min-w-0"
-                    aria-label="Miniaturas del producto"
-                    data-testid="detail-thumbnails"
-                >
-                    <button
-                        v-for="(img, idx) in galeriaImagenes"
-                        :key="img.asset?._ref ?? idx"
-                        type="button"
-                        class="min-h-[44px] aspect-square bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
-                        :class="
-                            idx === indiceImagenActiva
-                                ? 'ring-2 ring-brand-secundario border-brand-secundario shadow-sm'
-                                : 'opacity-75 hover:opacity-100'
-                        "
-                        :aria-label="`Ver imagen ${idx + 1} de ${producto.nombre}`"
-                        @click="
-                            indiceImagenActiva = idx;
-                            errorImagenActiva = false;
-                        "
-                    >
-                        <ProtectedImage
-                            v-if="obtenerMiniaturaGaleria(img)"
-                            :src="obtenerMiniaturaGaleria(img) ?? ''"
-                            :alt="`${producto.nombre} miniatura ${idx + 1}`"
-                            :width="140"
-                            :height="140"
-                        />
-                    </button>
-                </fieldset>
-            </div>
+            <ProductGallery
+                :product-id="producto._id"
+                :product-name="producto.nombre"
+                :active-variant-name="varianteActiva?.nombre"
+                :images="galeriaImagenes"
+                :active-image-ref="resolvedActiveImageRef"
+            />
 
             <!-- Columna derecha: Conversión above-the-fold antes que descripción y tags -->
             <div class="lg:col-span-6 space-y-6">
@@ -886,15 +745,15 @@ try {
                                 <span>{{ producto.categoria.nombre }}</span>
                             </span>
 
-                            <a
+                            <NuxtLink
                                 v-for="sub in subcategoriasProducto"
                                 :key="sub.slug?.current ?? sub.nombre"
-                                :href="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(sub.slug?.current ?? sub.nombre)}`"
+                                :to="`/?cat=${encodeURIComponent(producto.categoria?.slug?.current ?? producto.categoria?.nombre ?? '')}&sub=${encodeURIComponent(sub.slug?.current ?? sub.nombre)}`"
                                 class="inline-flex items-center px-3 py-1 rounded-full bg-brand-acento/25 dark:bg-amber-950/40 hover:bg-brand-acento/45 border border-brand-acento/60 dark:border-amber-700/60 font-sans text-xs font-semibold text-zinc-900 dark:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                                 data-testid="detail-subcategory"
                             >
                                 {{ sub.nombre }}
-                            </a>
+                            </NuxtLink>
                         </div>
 
                         <StockIndicator
@@ -1012,50 +871,10 @@ try {
                     </div>
 
                     <!-- 5. Información secundaria debajo del Buy Box: Descripción y etiquetas colapsables -->
-                    <div
-                        v-if="producto.descripcion || palabrasClaveTotales.length > 0"
-                        class="pt-4 border-t border-zinc-100 dark:border-slate-800 space-y-3"
-                        data-testid="detail-secondary-info"
-                    >
-                        <p
-                            v-if="producto.descripcion"
-                            class="font-sans text-sm sm:text-base text-zinc-600 dark:text-slate-300 leading-relaxed"
-                            data-testid="detail-description"
-                        >
-                            {{ producto.descripcion }}
-                        </p>
-
-                        <section
-                            v-if="palabrasClaveTotales.length > 0"
-                            class="flex flex-wrap items-center gap-1.5"
-                            aria-label="Palabras clave del producto"
-                            data-testid="detail-tags-list"
-                        >
-                            <span
-                                v-for="tag in palabrasClaveVisibles"
-                                :key="tag"
-                                class="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700 font-sans text-xs text-zinc-600 dark:text-slate-300"
-                                data-testid="detail-tag-chip"
-                            >
-                                #{{ tag }}
-                            </span>
-
-                            <button
-                                v-if="etiquetasOcultasCount > 0"
-                                type="button"
-                                class="min-h-[44px] inline-flex items-center px-3 py-1 rounded-full bg-zinc-50 dark:bg-slate-800/70 hover:bg-zinc-200 dark:hover:bg-slate-700 border border-zinc-300 dark:border-slate-600 font-mono text-xs font-bold text-brand-secundario dark:text-sky-300 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                                :aria-expanded="mostrarTodasEtiquetas"
-                                data-testid="detail-tags-toggle"
-                                @click="mostrarTodasEtiquetas = !mostrarTodasEtiquetas"
-                            >
-                                {{
-                                    mostrarTodasEtiquetas
-                                        ? 'Ver menos'
-                                        : `+${etiquetasOcultasCount} etiquetas más`
-                                }}
-                            </button>
-                        </section>
-                    </div>
+                    <ProductSecondaryInfo
+                        :description="producto.descripcion"
+                        :tags="producto.palabrasClave"
+                    />
                 </div>
 
                 <!-- Calificación por estrellas y desglose (RF-06) -->
@@ -1116,34 +935,12 @@ try {
             />
         </template>
 
-        <!-- Barra sticky inferior exclusiva móvil (< lg) cuando el Buy Box sale del viewport y no tapa el footer -->
-        <Transition name="lp-sticky-bar">
-            <div
-                v-if="mostrarBarraStickyMovil"
-                class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
-                data-testid="mobile-sticky-cta"
-            >
-                <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <p class="font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300 truncate">
-                            {{ etiquetaStickyMovil }}
-                        </p>
-                        <p class="font-mono font-extrabold text-base text-brand-primario leading-tight">
-                            {{ precioFormateado }}
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-primario text-white font-display text-sm font-bold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                        data-testid="mobile-sticky-add-button"
-                        @click="manejarAgregarLista"
-                    >
-                        <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Agregar</span>
-                    </button>
-                </div>
-            </div>
-        </Transition>
+        <!-- Barra sticky inferior exclusiva móvil (< lg) -->
+        <ProductMobileStickyBar
+            :visible="mostrarBarraStickyMovil"
+            :label="etiquetaStickyMovil"
+            :price-formatted="precioFormateado"
+            @add="manejarAgregarLista"
+        />
     </div>
 </template>
