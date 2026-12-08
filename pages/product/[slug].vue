@@ -27,6 +27,7 @@ import {
 } from 'lucide-vue-next';
 import CatalogBreadcrumbNav from '~/components/CatalogBreadcrumbNav.vue';
 import CommentForm, { type RatingUpdatedPayload } from '~/components/CommentForm.vue';
+import ProductDetailSkeleton from '~/components/ProductDetailSkeleton.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import QuantityStepper from '~/components/QuantityStepper.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
@@ -77,6 +78,7 @@ export interface ProductDetailPageProps {
     initialConfig?: Partial<ConfiguracionGlobal> | null;
     initialCatalogo?: Producto[];
     initialVariantKey?: string;
+    initialPending?: boolean;
 }
 
 const {
@@ -85,6 +87,7 @@ const {
     initialConfig = undefined,
     initialCatalogo = undefined,
     initialVariantKey = undefined,
+    initialPending = false,
 } = defineProps<ProductDetailPageProps>();
 
 const producto = ref<Producto | null>(initialProducto ?? null);
@@ -93,6 +96,7 @@ const configGlobal = ref<Partial<ConfiguracionGlobal> | null>(
     initialConfig ?? null
 );
 const catalogoProductos = ref<Producto[]>(initialCatalogo ?? []);
+const pendingDetalle = ref<boolean>(initialPending);
 
 // Consulta en entorno Nuxt cuando no se inyectan props de prueba
 if (initialProducto === undefined) {
@@ -101,7 +105,7 @@ if (initialProducto === undefined) {
         const slugParam = computed(() => String(route.params.slug ?? ''));
         const sanity = useSanity();
 
-        const { data } = useAsyncData(
+        const { data, pending } = useAsyncData(
             `producto-detalle-${slugParam.value}`,
             async () => {
                 const [prod, cfg, todos] = await Promise.all([
@@ -146,6 +150,16 @@ if (initialProducto === undefined) {
             },
             { immediate: true, flush: 'sync' }
         );
+
+        if (pending) {
+            watch(
+                () => pending.value,
+                (isPending) => {
+                    pendingDetalle.value = isPending;
+                },
+                { immediate: true, flush: 'sync' }
+            );
+        }
     } catch {
         // Fallback seguro en entorno de pruebas unitarias
     }
@@ -1000,6 +1014,9 @@ try {
                 />
             </div>
         </div>
+
+        <!-- Skeleton estructural mientras resuelve la carga asíncrona en cliente -->
+        <ProductDetailSkeleton v-else-if="pendingDetalle" />
 
         <!-- Estado de producto no encontrado -->
         <div

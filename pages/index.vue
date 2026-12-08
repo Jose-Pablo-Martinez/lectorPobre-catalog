@@ -27,6 +27,7 @@ import CatalogSearchToolbar from '~/components/CatalogSearchToolbar.vue';
 import MobileFilterSheet from '~/components/MobileFilterSheet.vue';
 import MobileFloatingFilterBar from '~/components/MobileFloatingFilterBar.vue';
 import ProductCard from '~/components/ProductCard.vue';
+import ProductCardSkeleton from '~/components/ProductCardSkeleton.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import {
@@ -771,23 +772,17 @@ try {
 
         <!-- Ancla para scroll suave hacia resultados -->
         <div id="catalog-results-grid" ref="resultsSectionRef" class="scroll-mt-24">
-            <!-- Estado de carga -->
-            <div
+            <!-- Estado de carga progresiva en 8 tarjetas espejo para evitar CLS -->
+            <section
                 v-if="pending && productos.length === 0"
                 class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
                 aria-busy="true"
                 aria-label="Cargando catálogo"
+                data-testid="catalog-loading-skeleton"
             >
-                <div
-                    v-for="n in 4"
-                    :key="n"
-                    class="h-80 bg-white dark:bg-slate-800/80 rounded-xl border border-zinc-200 dark:border-slate-700 shadow-sm animate-pulse p-4 flex flex-col justify-between"
-                >
-                    <div class="aspect-square rounded-lg bg-zinc-100 dark:bg-slate-700/60" />
-                    <div class="h-4 rounded bg-zinc-100 dark:bg-slate-700/60 w-3/4 mt-3" />
-                    <div class="h-8 rounded-lg bg-zinc-100 dark:bg-slate-700/60 w-full mt-2" />
-                </div>
-            </div>
+                <output class="sr-only">Cargando catálogo de productos...</output>
+                <ProductCardSkeleton v-for="n in 8" :key="n" />
+            </section>
 
             <!-- Rejilla Mobile-First del catálogo (2 cols móvil, 3 cols md, 4 cols lg) -->
             <section
