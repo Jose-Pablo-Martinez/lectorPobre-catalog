@@ -204,7 +204,7 @@ lectorpobre/
 │   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / Info & Legal cards
 │
 ├── composables/                 # Vue 3 business logic (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (pure review filtering, sorting & compact summary helpers)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
 │   ├── ui/                      # focusTrap.ts (shared WAI-ARIA dialog focus management)
@@ -529,7 +529,7 @@ lectorpobre/
 │   └── SimilarProducts.vue / RecentlyViewed.vue / WhatsAppButton.vue / PrimaryButton.vue / StockIndicator.vue / tarjetas Info y Legal
 │
 ├── composables/                 # Lógica de negocio Vue 3 (Composition API)
-│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useSmartStickyBar.ts
+│   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (utilidades puras de filtrado, orden y resumen de reseñas)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
 │   ├── ui/                      # focusTrap.ts (gestión compartida de foco WAI-ARIA en modales)
