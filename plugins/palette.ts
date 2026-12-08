@@ -211,8 +211,29 @@ export async function ejecutarPluginPaleta(deps: PalettePluginDeps = {}): Promis
     return cssRule;
 }
 
+/**
+ * Indica si el documento HTML ya cuenta con los tokens de paleta inyectados durante SSG/SSR.
+ */
+export function hasHydratedPaletteStyle(): boolean {
+    return typeof document !== 'undefined' && Boolean(document.getElementById('lector-pobre-palette'));
+}
+
 export default typeof defineNuxtPlugin !== 'undefined'
     ? defineNuxtPlugin(async () => {
+          if (hasHydratedPaletteStyle() || typeof window !== 'undefined') {
+              // En cliente no bloquear la hidratación ni el primer render con peticiones de red en 3G
+              if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+                  try {
+                      if (localStorage.getItem('lp:theme') === 'dark') {
+                          document.documentElement.classList.add('dark');
+                      }
+                  } catch {
+                      // Ignorar si localStorage no está disponible
+                  }
+              }
+              void ejecutarPluginPaleta().catch(() => null);
+              return;
+          }
           await ejecutarPluginPaleta();
       })
     : ejecutarPluginPaleta;

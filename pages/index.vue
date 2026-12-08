@@ -27,6 +27,7 @@ import CatalogSearchToolbar from '~/components/CatalogSearchToolbar.vue';
 import MobileFilterSheet from '~/components/MobileFilterSheet.vue';
 import MobileFloatingFilterBar from '~/components/MobileFloatingFilterBar.vue';
 import ProductCard from '~/components/ProductCard.vue';
+import ProductCardSkeleton from '~/components/ProductCardSkeleton.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
 import {
@@ -553,7 +554,9 @@ try {
                         :alt="productoRecomendado.nombre"
                         :width="600"
                         :height="600"
-                        img-class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        loading="eager"
+                        fetchpriority="high"
+                        img-class="w-full h-full object-cover duration-300 hover:scale-105"
                         @error="errorImagenDestacado = true"
                     />
                     <div
@@ -678,15 +681,15 @@ try {
 
             <!-- Botones de acción: ancho completo debajo en móvil, alineados en columna 2 en escritorio -->
             <div class="col-span-2 sm:col-span-1 sm:col-start-2 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
-                <a
-                    :href="detalleRecomendadoHref"
+                <NuxtLink
+                    :to="detalleRecomendadoHref"
                     class="min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-brand-secundario text-white px-3 sm:px-4 py-2 font-display font-bold text-xs sm:text-sm border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:opacity-95 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario touch-manipulation"
                     data-testid="featured-detail-link"
                 >
                     <span class="sm:hidden">Ver más</span>
                     <span class="hidden sm:inline">Más información del artículo</span>
                     <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-                </a>
+                </NuxtLink>
 
                 <button
                     type="button"
@@ -771,23 +774,17 @@ try {
 
         <!-- Ancla para scroll suave hacia resultados -->
         <div id="catalog-results-grid" ref="resultsSectionRef" class="scroll-mt-24">
-            <!-- Estado de carga -->
-            <div
+            <!-- Estado de carga progresiva en 8 tarjetas espejo para evitar CLS -->
+            <section
                 v-if="pending && productos.length === 0"
-                class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
+                class="relative grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
                 aria-busy="true"
                 aria-label="Cargando catálogo"
+                data-testid="catalog-loading-skeleton"
             >
-                <div
-                    v-for="n in 4"
-                    :key="n"
-                    class="h-80 bg-white dark:bg-slate-800/80 rounded-xl border border-zinc-200 dark:border-slate-700 shadow-sm animate-pulse p-4 flex flex-col justify-between"
-                >
-                    <div class="aspect-square rounded-lg bg-zinc-100 dark:bg-slate-700/60" />
-                    <div class="h-4 rounded bg-zinc-100 dark:bg-slate-700/60 w-3/4 mt-3" />
-                    <div class="h-8 rounded-lg bg-zinc-100 dark:bg-slate-700/60 w-full mt-2" />
-                </div>
-            </div>
+                <output class="sr-only">Cargando catálogo de productos...</output>
+                <ProductCardSkeleton v-for="n in 8" :key="n" />
+            </section>
 
             <!-- Rejilla Mobile-First del catálogo (2 cols móvil, 3 cols md, 4 cols lg) -->
             <section

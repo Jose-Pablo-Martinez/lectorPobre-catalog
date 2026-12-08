@@ -10,6 +10,7 @@ import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import ActiveFilterChips from '~/components/ActiveFilterChips.vue';
+import ActionLinkButton from '~/components/ActionLinkButton.vue';
 import CatalogSearchToolbar from '~/components/CatalogSearchToolbar.vue';
 import MobileFilterSheet from '~/components/MobileFilterSheet.vue';
 import MobileFloatingFilterBar from '~/components/MobileFloatingFilterBar.vue';
@@ -353,5 +354,43 @@ describe('CatalogSearchToolbar.vue', () => {
         // Exposed focus helper executes cleanly
         (wrapper.vm as unknown as { focusSearchInput: () => void }).focusSearchInput();
         vi.useRealTimers();
+    });
+});
+
+describe('ActionLinkButton.vue', () => {
+    it('renderiza rutas internas mediante NuxtLink y externas con anchor estándar conservando min-h-[44px]', () => {
+        const internalWrapper = mount(ActionLinkButton, {
+            props: {
+                href: '/',
+                variant: 'secondary',
+                size: 'sm',
+            },
+            slots: {
+                default: 'Volver al catálogo',
+            },
+        });
+
+        const internalLink = internalWrapper.find('a');
+        expect(internalLink.exists()).toBe(true);
+        expect(internalLink.attributes('href')).toBe('/');
+        expect(internalLink.classes()).toContain('min-h-[44px]');
+        internalWrapper.unmount();
+
+        const externalWrapper = mount(ActionLinkButton, {
+            props: {
+                href: 'https://instagram.com/lector_pobre',
+                variant: 'primary',
+                fullWidthMobile: true,
+            },
+            slots: {
+                default: 'Visitar Instagram',
+            },
+        });
+
+        const externalLink = externalWrapper.find('a');
+        expect(externalLink.exists()).toBe(true);
+        expect(externalLink.attributes('href')).toBe('https://instagram.com/lector_pobre');
+        expect(externalLink.classes()).toContain('min-h-[44px]');
+        externalWrapper.unmount();
     });
 });

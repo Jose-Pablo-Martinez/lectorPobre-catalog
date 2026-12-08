@@ -344,15 +344,15 @@ onBeforeUnmount(() => {
                     </template>
                 </button>
 
-                <a
-                    :href="detailHref"
+                <NuxtLink
+                    :to="detailHref"
                     class="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2 px-4 text-xs font-display font-bold text-brand-secundario dark:text-sky-300 hover:bg-brand-secundario/10 dark:hover:bg-sky-950/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     data-testid="quick-select-detail-link"
                     @click="handleNavigateToDetail"
                 >
                     <span>Ver ficha completa</span>
                     <ArrowRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                </a>
+                </NuxtLink>
             </footer>
         </div>
         </dialog>

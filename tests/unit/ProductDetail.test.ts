@@ -551,6 +551,8 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                 catalogo: Producto[];
             } | null>(null);
 
+            const asyncPendingRef = ref<boolean>(true);
+
             vi.stubGlobal('useRoute', () => ({
                 params: { slug: 'sticker-psycho' },
                 query: {},
@@ -560,15 +562,18 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             }));
             vi.stubGlobal('useAsyncData', () => ({
                 data: asyncDataRef,
+                pending: asyncPendingRef,
             }));
 
             try {
-                // Durante el setup inicial data es null -> selectedVariantKey queda vacío ('')
+                // Durante el setup inicial data es null y pending es true -> muestra skeleton sin falso error
                 const wrapper = mount(ProductDetailPage, {
                     attachTo: document.body,
                 });
+                expect(wrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(true);
+                expect(wrapper.find('[data-testid="product-not-found"]').exists()).toBe(false);
 
-                // Simulamos resolución posterior (como ocurre en SSR de Nuxt)
+                // Simulamos resolución posterior (como ocurre en SSR/navegación cliente de Nuxt)
                 asyncDataRef.value = {
                     producto: {
                         ...DETALLE_VARIANTES,
@@ -584,6 +589,7 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                     },
                     catalogo: [DETALLE_VARIANTES],
                 };
+                asyncPendingRef.value = false;
                 await flushPromises();
 
                 // Debe seleccionar Chico · Holográfico (primera con stock > 0), NO Chico · Normal (stock 0)
@@ -591,6 +597,105 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
                     'Chico · Holográfico'
                 );
                 expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$15.00 MXN');
+
+                wrapper.unmount();
+            } finally {
+                vi.unstubAllGlobals();
+            }
+        });
+
+        it('UT-SKEL-03: renderiza ProductDetailSkeleton cuando initialPending es true y evita falso product-not-found', () => {
+            const loadingWrapper = mount(ProductDetailPage, {
+                props: {
+                    initialProducto: null,
+                    initialPending: true,
+                    initialConfig: null,
+                    initialComentarios: [],
+                    initialCatalogo: [],
+                },
+            });
+
+            expect(loadingWrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(true);
+            expect(loadingWrapper.find('[data-testid="product-not-found"]').exists()).toBe(false);
+            loadingWrapper.unmount();
+
+            const notFoundWrapper = mount(ProductDetailPage, {
+                props: {
+                    initialProducto: null,
+                    initialPending: false,
+                    initialConfig: null,
+                    initialComentarios: [],
+                    initialCatalogo: [],
+                },
+            });
+
+            expect(notFoundWrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(false);
+            expect(notFoundWrapper.find('[data-testid="product-not-found"]').exists()).toBe(true);
+            notFoundWrapper.unmount();
+        });
+
+        it('hidrata de inmediato desde useNuxtData cuando el catálogo ya está cacheado y reutiliza la lista en memoria', async () => {
+            const { ref } = await import('vue');
+            const slugRef = ref('sticker-de-psycho-clown');
+            const sanityFetch = vi.fn().mockResolvedValue(null);
+            const asyncDataRef = ref<{
+                producto: Producto | null;
+                comentarios: never[];
+                config: { numeroWhatsApp: string; umbralStockBajo: number } | null;
+                catalogo: Producto[];
+            } | null>(null);
+            const asyncPendingRef = ref<boolean>(true);
+            const asyncFactories: Array<() => Promise<unknown>> = [];
+
+            vi.stubGlobal('useRoute', () => ({
+                params: {
+                    get slug() {
+                        return slugRef.value;
+                    },
+                },
+                query: {},
+            }));
+            vi.stubGlobal('useSanity', () => ({
+                fetch: sanityFetch,
+            }));
+            vi.stubGlobal('useNuxtData', (key: string) => ({
+                data: ref(
+                    key === 'catalogo-lectorpobre'
+                        ? {
+                              productos: [DETALLE_VARIANTES],
+                              configGlobal: { numeroWhatsApp: '5219991234567' },
+                          }
+                        : null
+                ),
+            }));
+            vi.stubGlobal('useAsyncData', (_key: unknown, handler: () => Promise<unknown>) => {
+                asyncFactories.push(handler);
+                return {
+                    data: asyncDataRef,
+                    pending: asyncPendingRef,
+                };
+            });
+
+            try {
+                const wrapper = mount(ProductDetailPage, {
+                    attachTo: document.body,
+                });
+
+                // Aunque useAsyncData siga pendiente, ya renderiza el producto desde caché sin skeleton ni falso error
+                expect(wrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(false);
+                expect(wrapper.find('[data-testid="product-not-found"]').exists()).toBe(false);
+                expect(wrapper.find('[data-testid="detail-title"]').text()).toBe('Sticker de Psycho Clown');
+
+                // Al ejecutar el fetcher en segundo plano solo hace 2 fetches (detalle + config), reutilizando catálogo
+                expect(asyncFactories).toHaveLength(1);
+                sanityFetch.mockClear();
+                await asyncFactories[0]?.();
+                expect(sanityFetch).toHaveBeenCalledTimes(2);
+
+                // Si navega por NuxtLink a un slug no cacheado, limpia el producto anterior y muestra skeleton
+                slugRef.value = 'otro-producto-no-cacheado';
+                await flushPromises();
+                expect(wrapper.find('[data-testid="product-detail-skeleton"]').exists()).toBe(true);
 
                 wrapper.unmount();
             } finally {

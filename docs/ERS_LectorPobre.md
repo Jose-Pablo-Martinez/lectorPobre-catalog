@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software (ERS)
 ## Proyecto: Plataforma Web "LectorPobre"
 
-**Versión:** 1.4 (alineada con `v1.7.2` en producción y la evolución `v1.9.0` de Productos Simples + Variantes/Subproductos; incluye subcategorías multi-selección AND, renovación UI/UX de búsqueda/filtros y hoja móvil de filtros, ordenación dinámica, filtro de precios con stepper propio, lista de pedido / carrito multi-variante, Dark Mode con hidratación SSR segura, páginas `/info` y `/terminos`, sitemap dinámico, redirecciones SEO 301 y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública, v1.9.0 Variantes y Release 2 Panel de Control propio — ver `planImplementacion_v1.9.0_variantes.md` y `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
+**Versión:** 1.5 (alineada con `v1.9.0` en producción —Productos Simples + Variantes/Subproductos— y `v1.9.1` con skeletons de carga progresiva e indicador global de navegación para redes lentas; incluye subcategorías multi-selección AND, renovación UI/UX de búsqueda/filtros y hoja móvil de filtros, ordenación dinámica, filtro de precios con stepper propio, lista de pedido / carrito multi-variante, modal de reseñas con filtros sin estrellas, Dark Mode con hidratación SSR segura, páginas `/info` y `/terminos`, sitemap dinámico, redirecciones SEO 301 y protección Nivel 2 de imágenes vía `/media`; división de alcance en Release 1 tienda pública con variantes `v1.9.0`/`v1.9.1` y Release 2 Panel de Control propio — ver `panelControlImplementacion.md`). Incluye la ampliación v1.1: búsqueda avanzada y recomendaciones basadas en contenido (§7.4 y §7.5)
 **Basado en:** `Requisitos_LectorPobre_Final.pdf`, `Arquitectura_Detallada_LectorPobre.pdf`, `Stack_Tecnologico_LectorPobre.pdf`
 **Plantilla de redacción de requisitos:** "El [Sistema / Actor] debe [Acción] [Condición o Complemento]"
 **Principio de atomicidad:** cada requisito describe una única acción, sin detalles de implementación técnica.
@@ -124,16 +124,18 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Criterios de aceptación sugeridos:**
   - Al acceder a la página principal, se listan todos los productos activos del catálogo (mostrando 1 tarjeta por diseño principal cuando tenga variantes/subproductos, evitando tarjetas repetidas).
   - Cada tarjeta de producto muestra al menos: imagen, nombre, precio fijo o `"Desde $X"` en rangos de variantes, micro-indicador de opciones cuando aplique y estado de disponibilidad agregado.
-- **Componente arquitectónico:** Frontend Nuxt.js (SSG) — contenido pre-renderizado en build time a partir de Sanity.io (`ProductCard.vue`, `productVariants.ts`).
+  - Durante la carga inicial en conexiones lentas (`pending && productos.length === 0`), se muestran 8 skeletons estructurales (`ProductCardSkeleton.vue`) y shimmer cache-safe en `ProtectedImage.vue` preservando geometría `1:1` sin saltos de layout (`CLS < 0.1`).
+- **Componente arquitectónico:** Frontend Nuxt.js (SSG) — contenido pre-renderizado en build time a partir de Sanity.io (`ProductCard.vue`, `ProductCardSkeleton.vue`, `ProtectedImage.vue`, `productVariants.ts`).
 
 **RF-02**
 - **Descripción:** El sistema debe mostrar la información detallada de un producto cuando el usuario general lo seleccione.
 - **Actor:** Usuario General
 - **Prioridad:** Must
 - **Criterios de aceptación sugeridos:**
-  - Al seleccionar un producto, se navega a una vista de detalle (`/product/[slug]`, soportando `?variante=` para deep-linking) con prioridad Mobile-First: selector táctil visible de variantes (`VariantSelector.vue`) sin `<select>` nativos, precio y stock dinámicos, botones de compra/WhatsApp arriba del pliegue antes de descripción y tags colapsables, galería de imágenes protegidas (`/media` + `ProtectedImage.vue`) sincronizada por variante (`coalesce`) y atributos relevantes.
+  - Al seleccionar un producto, se navega a una vista de detalle (`/product/[slug]`, soportando `?variante=` para deep-linking) con prioridad Mobile-First: selector táctil visible de variantes (`VariantSelector.vue`) sin `<select>` nativos, precio y stock dinámicos, botones de compra/WhatsApp arriba del pliegue antes de descripción y tags colapsables, galería de imágenes protegidas (`/media` + `ProtectedImage.vue`) sincronizada por variante (`coalesce`) con shimmer durante cambio de fotografía y atributos relevantes.
+  - Mientras `pending` resuelve en navegación cliente sobre redes lentas, la vista presenta `ProductDetailSkeleton.vue` replicando el Split Layout en lugar de un falso estado de producto no encontrado.
   - La URL de detalle es única y compartible por producto y por variante.
-- **Componente arquitectónico:** Frontend Nuxt.js (`pages/product/[slug].vue`, `VariantSelector.vue`) + Proxy de imágenes Go (`/api/media/image` reescrito desde `/media`).
+- **Componente arquitectónico:** Frontend Nuxt.js (`pages/product/[slug].vue`, `ProductDetailSkeleton.vue`, `VariantSelector.vue`, `ProtectedImage.vue`) + Proxy de imágenes Go (`/api/media/image` reescrito desde `/media`).
 
 **RF-03**
 - **Descripción:** El sistema debe mostrar el estado actual de inventario (stock) cuando el usuario general visualice los detalles del producto.
@@ -251,9 +253,9 @@ Cada requisito se presenta con: **Descripción** (texto literal de la fuente), *
 - **Actor:** Usuario General
 - **Prioridad:** Could (marcado como opcional en la fuente)
 - **Criterios de aceptación sugeridos:**
-  - El usuario puede escribir y enviar un comentario asociado al producto (máximo 1000 caracteres y calificación opcional asociada).
+  - El usuario puede escribir y enviar un comentario asociado al producto (máximo 1000 caracteres y calificación obligatoria asociada), filtrar comentarios por estrellas o sin estrellas (`CommentFilterBar.vue`), ordenar con `BaseSelect.vue` y abrir el listado completo en `CommentsModal.vue` cuando existan más de 4 comentarios activos.
   - El comentario pasa por validación de entrada (longitud, sanitización, rate limiting) antes de persistirse con **moderación previa obligatoria** (`estado: 'pendiente'`, visible en la tienda únicamente cuando pasa a `'aprobado'`).
-- **Componente arquitectónico:** Función serverless en Go (`/api/comment` / `/api/comentar`) → escritura validada en Sanity.io.
+- **Componente arquitectónico:** Frontend Nuxt.js (`CommentForm.vue`, `CommentsModal.vue`, `CommentFilterBar.vue`, `CommentItemCard.vue`) + Función serverless en Go (`/api/comment` / `/api/comentar`) → escritura validada en Sanity.io.
 
 **RF-17**
 - **Descripción:** El sistema debe habilitar una vía de comunicación directa hacia WhatsApp desde la vista detallada del producto para que el usuario general inicie el proceso de compra.
@@ -366,8 +368,8 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 **RNF-02 — Rendimiento de interfaz**
 - **Descripción:** El sistema debe procesar y mostrar animaciones en la interfaz de usuario sin generar un impacto negativo perceptible en el rendimiento y la velocidad de carga.
 - **Categoría:** Rendimiento / Eficiencia
-- **Criterio de aceptación sugerido:** Las animaciones no deben degradar métricas Core Web Vitals (p. ej. LCP, CLS, INP); se recomienda validar con Lighthouse/PageSpeed Insights en cada release.
-- **Componente arquitectónico:** Frontend Nuxt.js + Tailwind CSS (animaciones vía CSS/utilidades ligeras, evitando librerías pesadas de JS).
+- **Criterio de aceptación sugerido:** Las animaciones, skeletons de carga progresiva (`motion-safe:animate-pulse`, respetando `@media (prefers-reduced-motion: reduce)`) e indicador global de navegación (`<NuxtLoadingIndicator />` con `:throttle="150"`) no deben degradar métricas Core Web Vitals (`LCP <= 2.5 s`, `CLS < 0.1`, `INP <= 200 ms`); se recomienda validar con Lighthouse/PageSpeed Insights en cada release.
+- **Componente arquitectónico:** Frontend Nuxt.js (`app.vue`, `ProtectedImage.vue`, `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue`) + Tailwind CSS (animaciones CSS/GPU ligeras, evitando librerías pesadas de JS).
 
 **RNF-03 — Consistencia de datos en tiempo real**
 - **Descripción:** El sistema debe consultar en tiempo real el stock del producto con la base de datos principal al momento de desplegar sus detalles al usuario.
@@ -384,8 +386,8 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 **RNF-05 — Compatibilidad / Diseño responsivo**
 - **Descripción:** El sistema debe adaptar todos sus elementos visuales y estructurales para garantizar una navegación funcional en pantallas de dispositivos móviles.
 - **Categoría:** Portabilidad / Compatibilidad
-- **Criterio de aceptación sugerido:** El sitio debe ser completamente funcional y legible en anchos de viewport desde ~320px hasta escritorio, siguiendo un enfoque mobile-first.
-- **Componente arquitectónico:** Tailwind CSS (sistema de utilidades responsivas) + Frontend Nuxt.js.
+- **Criterio de aceptación sugerido:** El sitio debe ser completamente funcional y legible en anchos de viewport desde `320px` (diseño prioritario `360×800`) hasta escritorio bajo enfoque Mobile-First y conformidad **WCAG 2.2 AA**: objetivos táctiles `>= 44×44 px`, `focus-visible` sin quedar oculto tras barras sticky, regiones dinámicas (`<output>` / `aria-live`) y estados de carga anunciados (`aria-busy`).
+- **Componente arquitectónico:** Tailwind CSS + Frontend Nuxt.js (`VariantSelector.vue`, `VariantQuickSelectModal.vue`, `CommentsModal.vue`, `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue`, `MobileFilterSheet.vue`).
 
 **RNF-06 — Observabilidad de tráfico**
 - **Descripción:** El sistema debe registrar el tráfico de visitantes y sus interacciones en la plataforma mediante la integración de un servicio de analítica externo.
@@ -411,13 +413,13 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 
 | Requisito | Frontend (Nuxt.js/Vue/Tailwind) | Backend Serverless (Go) | CMS (Sanity.io) | Infraestructura (Vercel) |
 |---|:---:|:---:|:---:|:---:|
-| RF-01 | ✔ (SSG, `/info`, `/terminos`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
-| RF-02 | ✔ (SSG, `/product/[slug]`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
+| RF-01 | ✔ (SSG, `ProductCard`, `ProductCardSkeleton`, `/info`, `/terminos`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
+| RF-02 | ✔ (SSG, `/product/[slug]`, `ProductDetailSkeleton`, `ProtectedImage`) | ✔ (`/media` proxy) | ✔ (fuente) | ✔ (CDN) |
 | RF-03 | ✔ (consulta `useStock`) | | ✔ (real time) | |
 | RF-04 | ✔ (subcategorías AND, orden, precio) | | ✔ (esquemas `categoria` + `subcategoria`) | |
 | RF-05 | ✔ (footer IG/FB/YT + `useSafeUrl`) | | ✔ (`configuracionGlobal`) | |
 | RF-06 | ✔ (UI `StarRating`) | ✔ (validación/escritura + HMAC) | ✔ (persistencia + `patch.inc`) | |
-| RF-07 | ✔ (UI `CommentForm`) | ✔ (validación/escritura) | ✔ (persistencia + moderación) | |
+| RF-07 | ✔ (UI `CommentForm`, `CommentsModal`, `CommentFilterBar`) | ✔ (validación/escritura) | ✔ (persistencia + moderación) | |
 | RF-08 | ✔ (login UI) | ✔ (autenticación) | | |
 | RF-09 | ✔ (UI) | ✔ (invalidación sesión) | | |
 | RF-10 | ✔ (rutas protegidas) | ✔ (validación token) | | |
@@ -435,10 +437,10 @@ Los RNF se clasifican según categorías de calidad de software (basadas en ISO/
 | RF-22 | ✔ (`localStorage`, catálogo + detalle) | | | |
 | RF-23 | | | ✔ (campos de palabras clave y sinónimos) | ✔ (rebuild) |
 | RNF-01 | ✔ | | | |
-| RNF-02 | ✔ | | | |
+| RNF-02 | ✔ (skeletons CSS, shimmer `ProtectedImage`, `NuxtLoadingIndicator`) | | | |
 | RNF-03 | ✔ (consulta `useStock`) | | ✔ | |
 | RNF-04 | ✔ (`ProtectedImage`) | ✔ (`api/*`, `/media` proxy) | | ✔ (env vars + headers CSP/HSTS) |
-| RNF-05 | ✔ | | | |
+| RNF-05 | ✔ (Mobile-First, WCAG 2.2 AA, `aria-busy`, `<output>`) | | | |
 | RNF-06 | ✔ (`useAnalytics` / Plausible) | | | (Plausible Analytics) |
 | RNF-07 | ✔ (búsqueda client-side) | | | ✔ (build + CDN) |
 | RNF-08 | ✔ (interfaces y adaptadores) | | | ✔ (script de build) |

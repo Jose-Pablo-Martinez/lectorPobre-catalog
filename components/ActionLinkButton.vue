@@ -38,6 +38,8 @@ const SIZE_CLASSES: Record<'sm' | 'md', string> = {
     md: 'px-4 py-2.5 text-xs sm:text-sm',
 };
 
+const isInternalRoute = computed<boolean>(() => props.href.startsWith('/'));
+
 const computedClasses = computed<string[]>(() => [
     'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg font-display font-bold border-2 transition-all',
     'shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)]',
@@ -50,7 +52,20 @@ const computedClasses = computed<string[]>(() => [
 </script>
 
 <template>
-    <a :href="href" :class="computedClasses">
+    <NuxtLink
+        v-if="isInternalRoute"
+        :to="href"
+        :class="computedClasses"
+    >
+        <slot name="icon-left" />
+        <slot />
+        <slot name="icon-right" />
+    </NuxtLink>
+    <a
+        v-else
+        :href="href"
+        :class="computedClasses"
+    >
         <slot name="icon-left" />
         <slot />
         <slot name="icon-right" />

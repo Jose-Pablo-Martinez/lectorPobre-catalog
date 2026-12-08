@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import defaultVariantPlugin, {
     ejecutarPluginVariante,
+    hasHydratedVariantClass,
     resolverClaseVariante,
     resolverEstilosPatron,
     VARIANTES_PERMITIDAS,
@@ -87,5 +88,36 @@ describe('UT-VUE-17: Plugin de Variante Visual (RF-16)', () => {
             fetchConfig: async () => ({ varianteVisual: 'minimalista' }),
         });
         expect(res?.claseVariante ?? 'variante-minimalista').toBe('variante-minimalista');
+    });
+
+    it('hasHydratedVariantClass detecta clases de variante ya presentes en documentElement', () => {
+        for (const v of VARIANTES_PERMITIDAS) {
+            document.documentElement.classList.remove(`variante-${v}`);
+        }
+        expect(hasHydratedVariantClass()).toBe(false);
+
+        document.documentElement.classList.add('variante-moderno');
+        expect(hasHydratedVariantClass()).toBe(true);
+        document.documentElement.classList.remove('variante-moderno');
+    });
+
+    it('el plugin Nuxt evita bloquear el arranque cuando la variante visual ya está hidratada', async () => {
+        vi.resetModules();
+        vi.stubGlobal('defineNuxtPlugin', (cb: () => Promise<void>) => cb);
+        document.documentElement.classList.add('variante-clasico');
+
+        try {
+            const { default: nuxtPlugin } = await import('~/plugins/variant');
+            await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+
+            document.documentElement.classList.remove('variante-clasico');
+            await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+        } finally {
+            for (const v of VARIANTES_PERMITIDAS) {
+                document.documentElement.classList.remove(`variante-${v}`);
+            }
+            vi.unstubAllGlobals();
+            vi.resetModules();
+        }
     });
 });

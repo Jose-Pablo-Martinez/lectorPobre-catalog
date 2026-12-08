@@ -146,8 +146,8 @@ const manejarAgregar = (ev: MouseEvent): void => {
     >
         <!-- Marco 1:1 de imagen con badges flotantes -->
         <div class="aspect-square bg-zinc-50 dark:bg-slate-900/60 relative overflow-hidden border-b border-zinc-100 dark:border-slate-700/60">
-            <a
-                :href="detalleHref"
+            <NuxtLink
+                :to="detalleHref"
                 class="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 :aria-label="`Ver detalles de ${producto.nombre}`"
             >
@@ -157,7 +157,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
-                    img-class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    img-class="w-full h-full object-cover duration-300 group-hover:scale-105"
                     @error="errorImagen = true"
                 />
                 <div
@@ -170,7 +170,7 @@ const manejarAgregar = (ev: MouseEvent): void => {
                         Artículo del catálogo
                     </span>
                 </div>
-            </a>
+            </NuxtLink>
 
             <!-- Badge de Stock flotante superior izquierdo (solo agotado total para bajo ruido) -->
             <div
@@ -205,12 +205,12 @@ const manejarAgregar = (ev: MouseEvent): void => {
                 </span>
 
                 <h3 class="font-display font-bold text-sm sm:text-base text-brand-texto group-hover:text-brand-primario transition-colors line-clamp-2">
-                    <a
-                        :href="detalleHref"
+                    <NuxtLink
+                        :to="detalleHref"
                         class="focus-visible:outline-none focus-visible:underline"
                     >
                         {{ producto.nombre }}
-                    </a>
+                    </NuxtLink>
                 </h3>
 
                 <span

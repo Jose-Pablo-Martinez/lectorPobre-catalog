@@ -148,8 +148,8 @@ const urlYouTube = computed(() =>
         <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-zinc-200 dark:border-slate-800 transition-colors duration-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.25rem] sm:min-h-[6rem] py-2 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
                 <!-- Identidad de marca con logotipo del periquito artesano y tipografía -->
-                <a
-                    href="/"
+                <NuxtLink
+                    to="/"
                     class="inline-flex items-center gap-2.5 sm:gap-4 min-h-[44px] py-0.5 sm:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
                     aria-label="Ir al inicio del catálogo de Lector Pobre"
                 >
@@ -170,16 +170,16 @@ const urlYouTube = computed(() =>
                             Arte &amp; Artesanías
                         </span>
                     </div>
-                </a>
+                </NuxtLink>
 
                 <!-- Acciones del Header: Navegación + Conmutador Dark Mode + Botón Táctil Lista de Pedido -->
                 <div class="flex items-center gap-2.5 sm:gap-4">
-                    <a
-                        href="/"
+                    <NuxtLink
+                        to="/"
                         class="hidden sm:inline-flex items-center min-h-[44px] px-3 py-2 font-display font-bold text-sm text-brand-texto hover:text-brand-secundario transition-colors focus-visible:outline-none focus-visible:underline"
                     >
                         Catálogo
-                    </a>
+                    </NuxtLink>
 
                     <!-- Botón Conmutador de Modo Oscuro (RF-15, RNF-05) con contraste >= 4.5:1 -->
                     <button
@@ -234,15 +234,15 @@ const urlYouTube = computed(() =>
                         class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1"
                         data-testid="footer-info-links"
                     >
-                        <a
+                        <NuxtLink
                             v-for="footerLink in FOOTER_INFO_LINKS"
                             :key="footerLink.href"
-                            :href="footerLink.href"
+                            :to="footerLink.href"
                             class="min-h-[44px] inline-flex items-center font-display text-xs sm:text-sm font-bold text-brand-secundario dark:text-sky-300 hover:text-brand-primario dark:hover:text-pink-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded"
                             :data-testid="footerLink.testId"
                         >
                             {{ footerLink.label }}
-                        </a>
+                        </NuxtLink>
                     </nav>
                 </div>
 

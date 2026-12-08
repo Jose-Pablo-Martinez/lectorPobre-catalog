@@ -43,12 +43,12 @@ withDefaults(defineProps<CatalogBreadcrumbNavProps>(), {
             :data-testid="breadcrumbsTestId"
         >
             <li>
-                <a
-                    href="/"
+                <NuxtLink
+                    to="/"
                     class="hover:text-brand-secundario hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded px-1"
                 >
                     Catálogo
-                </a>
+                </NuxtLink>
             </li>
             <slot />
         </ol>
