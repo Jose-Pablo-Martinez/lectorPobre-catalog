@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
             class="fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] cursor-default"
             data-testid="quick-select-backdrop"
             @click="closeQuickSelect()"
-        />
+        ></button>
 
         <div
             ref="panelRef"

@@ -885,7 +885,7 @@ try {
                             {{ producto.descripcion }}
                         </p>
 
-                        <div
+                        <section
                             v-if="palabrasClaveTotales.length > 0"
                             class="flex flex-wrap items-center gap-1.5"
                             aria-label="Palabras clave del producto"
@@ -914,7 +914,7 @@ try {
                                         : `+${etiquetasOcultasCount} etiquetas más`
                                 }}
                             </button>
-                        </div>
+                        </section>
                     </div>
                 </div>
 

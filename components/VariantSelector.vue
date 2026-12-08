@@ -218,7 +218,6 @@ const liveAnnouncement = computed<string>(() => {
                 :data-testid="`variant-dimension-${dim.name}`"
             >
                 <legend
-                    :id="`${baseId}-dim-${dimIdx}`"
                     class="font-sans text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
                 >
                     {{ dim.name }}:
@@ -228,13 +227,13 @@ const liveAnnouncement = computed<string>(() => {
                 </legend>
 
                 <div
-                    :aria-labelledby="`${baseId}-dim-${dimIdx}`"
                     data-variant-group
                     class="flex flex-wrap gap-2"
                 >
                     <label
                         v-for="(option, optIdx) in dim.values"
                         :key="`${dim.name}-${option.value}`"
+                        :for="`${baseId}-dim-${dimIdx}-opt-${optIdx}`"
                         :class="
                             getOptionButtonClasses(
                                 isDimensionValueSelected(dim.name, option.value),
@@ -242,9 +241,9 @@ const liveAnnouncement = computed<string>(() => {
                             )
                         "
                         :data-testid="`variant-option-${dimIdx}-${optIdx}`"
-                        @click="selectDimensionValue(dim.name, option.value)"
                     >
                         <input
+                            :id="`${baseId}-dim-${dimIdx}-opt-${optIdx}`"
                             type="radio"
                             class="sr-only"
                             :name="`${baseId}-dim-${dimIdx}`"
@@ -285,7 +284,6 @@ const liveAnnouncement = computed<string>(() => {
             data-testid="variant-dimension-flat"
         >
             <legend
-                :id="`${baseId}-flat`"
                 class="font-sans text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
             >
                 Opciones:
@@ -295,13 +293,13 @@ const liveAnnouncement = computed<string>(() => {
             </legend>
 
             <div
-                :aria-labelledby="`${baseId}-flat`"
                 data-variant-group
                 class="flex flex-wrap gap-2"
             >
                 <label
                     v-for="(variante, idx) in activeVariants"
                     :key="variante._key"
+                    :for="`${baseId}-flat-opt-${idx}`"
                     :class="
                         getOptionButtonClasses(
                             selectedVariant?._key === variante._key,
@@ -309,9 +307,9 @@ const liveAnnouncement = computed<string>(() => {
                         )
                     "
                     :data-testid="`variant-flat-option-${idx}`"
-                    @click="selectFlatVariant(variante._key)"
                 >
                     <input
+                        :id="`${baseId}-flat-opt-${idx}`"
                         type="radio"
                         class="sr-only"
                         :name="`${baseId}-flat`"

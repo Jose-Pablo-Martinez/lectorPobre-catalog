@@ -422,7 +422,7 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             );
 
             // Al seleccionar Chico · Normal (que hereda IMG_PADRE igual que Chico · Holográfico), NO reinicia la galería
-            await wrapper.find('[data-testid="variant-option-1-0"]').trigger('click');
+            await wrapper.find('[data-testid="variant-option-1-0"] input[type="radio"]').setValue(true);
             expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$10.00 MXN');
             expect(wrapper.find('[data-testid="stock-agotado"]').exists()).toBe(true);
             expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
@@ -430,8 +430,8 @@ describe('UT-VUE-06 & UT-VUE-07: Detalle de Producto y Enlaces de WhatsApp', () 
             );
 
             // Al seleccionar Grande · Holográfico (foto propia IMG_HOLO), reinicia galería al índice 0 mostrando IMG_HOLO
-            await wrapper.find('[data-testid="variant-option-0-1"]').trigger('click');
-            await wrapper.find('[data-testid="variant-option-1-1"]').trigger('click');
+            await wrapper.find('[data-testid="variant-option-0-1"] input[type="radio"]').setValue(true);
+            await wrapper.find('[data-testid="variant-option-1-1"] input[type="radio"]').setValue(true);
             await flushPromises();
             expect(wrapper.find('[data-testid="detail-price"]').text()).toBe('$25.00 MXN');
             expect(wrapper.find('[data-testid="detail-main-image"]').attributes('src')).toContain(
