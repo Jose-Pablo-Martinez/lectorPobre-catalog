@@ -129,8 +129,25 @@ export async function ejecutarPluginVariante(
     return { claseVariante, estilosExtra };
 }
 
+/**
+ * Indica si el elemento raíz `<html>` ya cuenta con una clase de variante aplicada en SSG/SSR.
+ */
+export function hasHydratedVariantClass(): boolean {
+    if (typeof document === 'undefined') {
+        return false;
+    }
+    return VARIANTES_PERMITIDAS.some((v) =>
+        document.documentElement.classList.contains(`variante-${v}`)
+    );
+}
+
 export default typeof defineNuxtPlugin !== 'undefined'
     ? defineNuxtPlugin(async () => {
+          if (hasHydratedVariantClass() || typeof window !== 'undefined') {
+              // Refrescar en segundo plano en cliente sin bloquear el primer render en redes lentas
+              void ejecutarPluginVariante().catch(() => null);
+              return;
+          }
           await ejecutarPluginVariante();
       })
     : ejecutarPluginVariante;
