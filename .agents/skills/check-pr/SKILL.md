@@ -3,9 +3,9 @@ name: check-pr
 description: >-
   Ejecuta la auditoría integral pre-commit y pre-PR de Lector Pobre (seguridad Git/secretos,
   Go test + vet, vue-tsc, Vitest con cobertura >= 90% en código nuevo, build SSG, auditoría
-  SonarQube/<1% duplicación/UI-UX/testing sin mocks innecesarios y generación del comando
-  manual de git commit en Conventional Commits). Usar al invocar /check-pr o antes de preparar
-  un commit o Pull Request.
+  SonarQube/<1% duplicación/UI-UX/testing sin mocks innecesarios y generación de comandos
+  manuales divididos en commits atómicos en Conventional Commits). Usar al invocar /check-pr
+  o antes de preparar un commit o Pull Request.
 ---
 
 # Skill `/check-pr` — Auditoría Integral Pre-Commit / Pre-PR (`lectorpobre`)
@@ -69,14 +69,29 @@ Inspecciona los cambios verificando cada puerta de calidad del proyecto:
 
 ---
 
-## Paso 4: Reporte de Auditoría y Comando Manual de Commit
+## Paso 4: Reporte de Auditoría y Comandos Manuales de Commits Atómicos
 **PROHIBIDO ejecutar `git commit` o `git push`.** Entrega al usuario exactamente:
 
 1. **Tabla resumen de verificaciones** (comando/criterio, estado real observado y cobertura exacta de archivos nuevos/modificados).
 2. **Checklist de `.github/PULL_REQUEST_TEMPLATE.md` prellenado** con lo validado en esta corrida.
-3. **Comando listo para auditoría y ejecución manual en Conventional Commits:**
+3. **Plan de commits atómicos y comandos listos para ejecución manual:**
+   - Analiza todos los archivos de `git status --short` y **divide el trabajo en múltiples commits atómicos, lógicos y ordenados por dependencia** (nunca mezcles capas o propósitos distintos en un solo mega-commit).
+   - Orden sugerido cuando aplique:
+     1. Esquemas Sanity y tipos generados (`sanity/`, `types/`).
+     2. Backend Go (`api/`, `pkg/`).
+     3. Lógica frontend y utilidades (`composables/`, `server/`, `scripts/`).
+     4. Componentes, layouts y páginas UI (`components/`, `pages/`, `layouts/`, `assets/`).
+     5. Pruebas (`tests/`, `**/*_test.go`) si no van emparejadas con cada módulo.
+     6. Documentación y configuración (`docs/`, `README.md`, `.agents/`, config).
+   - Si todos los cambios pertenecen a una sola unidad pequeña y cohesiva, propón 1 solo commit (sin fragmentar artificialmente). Si un mismo archivo mezcla cambios independientes, indícalo y sugiere `git add -p <archivo>`. Cada commit debe dejar el árbol en estado coherente y compilable.
+   - Entrega los comandos numerados y listos para copiar y ejecutar manualmente uno por uno:
 
 ```bash
-git add <archivos-revisados>
+# Commit 1: <propósito breve>
+git add <ruta-1> <ruta-2>
 git commit -m "<tipo>(<scope>): <descripción clara en español> [RF-XX]"
+
+# Commit 2: <propósito breve>
+git add <ruta-3> <ruta-4>
+git commit -m "<tipo>(<scope>): <descripción clara en español> [RF-YY]"
 ```

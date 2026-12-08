@@ -90,16 +90,22 @@ pnpm run generate
 
 ---
 
-## 7. Política Obligatoria de Commit Manual (PROHIBIDO COMMIT AUTOMÁTICO)
+## 7. Política Obligatoria de Commits Manuales y Atómicos (PROHIBIDO COMMIT AUTOMÁTICO)
 
 - **NUNCA ejecutes `git commit` ni `git push` automáticamente.**
+- **Divide siempre el trabajo en múltiples commits atómicos por responsabilidad/capa** ordenados por dependencia (esquemas/tipos → backend Go → lógica/composables → UI → tests → docs/config; usa 1 solo commit únicamente si todo es un cambio pequeño cohesivo). Cada commit debe dejar el repositorio en estado coherente y compilable.
 - Al finalizar cualquier tarea o al ejecutar `/check-pr`, entrega siempre al usuario:
   1. Un resumen claro de los archivos tocados y resultados reales obtenidos (`go test`, `go vet`, `vue-tsc`, cobertura `>= 90 %`, `pnpm run generate`).
-  2. El **comando exacto listo para copiar, auditar y ejecutar manualmente** en formato **Conventional Commits** en español con trazabilidad al ERS:
+  2. Todos los pares ordenados `git add <rutas>` + `git commit -m "..."` en **Conventional Commits** en español con trazabilidad al ERS (`[RF-XX]`) listos para auditar y ejecutar manualmente:
 
 ```bash
-git add <archivos-revisados>
+# Commit 1: <propósito breve>
+git add <ruta-1> <ruta-2>
 git commit -m "<tipo>(<scope>): <descripción clara en español> [RF-XX]"
+
+# Commit 2: <propósito breve>
+git add <ruta-3> <ruta-4>
+git commit -m "<tipo>(<scope>): <descripción clara en español> [RF-YY]"
 ```
 
 Tipos permitidos: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `perf`, `style`.
