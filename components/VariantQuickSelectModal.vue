@@ -35,14 +35,12 @@ import {
 } from '~/composables/catalog/productVariants';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import { useCartFeedback } from '~/composables/useCartFeedback';
+import { getFocusableElements, handleFocusTrapTab } from '~/composables/ui/focusTrap';
 import { useSanityImage } from '~/composables/useSanityImage';
 import { useStock } from '~/composables/useStock';
 import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import { formatearPrecioMXN } from '~/composables/useWhatsApp';
 import type { ProductoVariante } from '~/types/sanity';
-
-const FOCUSABLE_SELECTOR =
-    'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
 const titleId = useId();
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
@@ -128,32 +126,6 @@ const addButtonClasses = computed<string>(() =>
         showCartLimitState.value
     )
 );
-
-const getFocusableElements = (container: HTMLElement | null): HTMLElement[] => {
-    if (!container) return [];
-    return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-};
-
-const handleFocusTrapTab = (
-    ev: KeyboardEvent,
-    container: HTMLElement | null
-): void => {
-    const focusables = getFocusableElements(container);
-    if (focusables.length === 0) return;
-    const first = focusables[0]!;
-    const last = focusables.at(-1)!;
-    const current = document.activeElement;
-
-    if (ev.shiftKey && (current === first || !container?.contains(current))) {
-        ev.preventDefault();
-        last.focus();
-        return;
-    }
-    if (!ev.shiftKey && current === last) {
-        ev.preventDefault();
-        first.focus();
-    }
-};
 
 const handleKeydown = (ev: KeyboardEvent): void => {
     if (!isOpen.value || !activeProduct.value) return;
