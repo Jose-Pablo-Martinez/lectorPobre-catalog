@@ -35,6 +35,11 @@ const emit = defineEmits<{
     'update:modelValue': [variantKey: string];
 }>();
 
+const OUT_OF_STOCK_BADGE_CLASSES =
+    'px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/70 border border-rose-300 dark:border-rose-700 font-mono text-[10px] font-extrabold uppercase tracking-wide text-rose-800 dark:text-rose-200 leading-none';
+
+const OUT_OF_STOCK_LABEL_CLASSES = 'line-through decoration-rose-500/80 decoration-2';
+
 const baseId = useId();
 
 const activeVariants = computed<ProductoVariante[]>(() =>
@@ -153,26 +158,31 @@ const handleFlatKeydown = (
     void focusRadioButtonInGroup(sourceEl, nextIndex);
 };
 
+const resolveOptionStateClasses = (
+    isSelected: boolean,
+    isOutOfStock: boolean
+): string => {
+    if (isOutOfStock) {
+        return isSelected
+            ? 'border-dashed border-rose-600 dark:border-rose-400 bg-rose-100/80 dark:bg-rose-950/60 text-rose-950 dark:text-rose-100 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]'
+            : 'border-dashed border-rose-300 dark:border-rose-700/80 bg-rose-50/70 dark:bg-rose-950/30 text-zinc-700 dark:text-slate-300 hover:border-rose-500 dark:hover:border-rose-500';
+    }
+    return isSelected
+        ? 'border-brand-texto dark:border-sky-400 bg-brand-acento/25 dark:bg-sky-950/60 text-brand-texto dark:text-slate-100 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]'
+        : 'border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-zinc-800 dark:text-slate-100 hover:border-brand-texto dark:hover:border-slate-500';
+};
+
 const getOptionButtonClasses = (
     isSelected: boolean,
     isOutOfStock: boolean
 ): string => {
     const paddingClass = compact ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2 text-xs sm:text-sm';
-    const stateClasses = isSelected
-        ? 'border-brand-texto dark:border-sky-400 bg-brand-acento/25 dark:bg-sky-950/60 text-brand-texto dark:text-slate-100 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]'
-        : 'border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-zinc-800 dark:text-slate-100 hover:border-brand-texto dark:hover:border-slate-500';
-    const stockClasses = isOutOfStock
-        ? 'opacity-60 border-dashed line-through decoration-1'
-        : '';
 
     return [
         'min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border-2 font-sans font-bold transition-all cursor-pointer touch-manipulation focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-secundario',
         paddingClass,
-        stateClasses,
-        stockClasses,
-    ]
-        .filter(Boolean)
-        .join(' ');
+        resolveOptionStateClasses(isSelected, isOutOfStock),
+    ].join(' ');
 };
 
 const getDimensionTabIndex = (
@@ -265,12 +275,14 @@ const liveAnnouncement = computed<string>(() => {
                             class="w-3.5 h-3.5 shrink-0 stroke-[2.5]"
                             aria-hidden="true"
                         />
-                        <span>{{ option.value }}</span>
+                        <span :class="{ [OUT_OF_STOCK_LABEL_CLASSES]: !option.available }">
+                            {{ option.value }}
+                        </span>
                         <span
                             v-if="!option.available"
-                            class="font-mono text-[10px] font-semibold no-underline inline-block"
+                            :class="OUT_OF_STOCK_BADGE_CLASSES"
                         >
-                            (Agotado)
+                            Agotado
                         </span>
                     </label>
                 </div>
@@ -329,12 +341,19 @@ const liveAnnouncement = computed<string>(() => {
                         class="w-3.5 h-3.5 shrink-0 stroke-[2.5]"
                         aria-hidden="true"
                     />
-                    <span>{{ variante.nombre }}</span>
+                    <span
+                        :class="{
+                            [OUT_OF_STOCK_LABEL_CLASSES]:
+                                getVariantStock(variante, stockPorVariante) <= 0,
+                        }"
+                    >
+                        {{ variante.nombre }}
+                    </span>
                     <span
                         v-if="getVariantStock(variante, stockPorVariante) <= 0"
-                        class="font-mono text-[10px] font-semibold no-underline inline-block"
+                        :class="OUT_OF_STOCK_BADGE_CLASSES"
                     >
-                        (Agotado)
+                        Agotado
                     </span>
                 </label>
             </div>

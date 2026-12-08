@@ -102,11 +102,15 @@ describe('VariantSelector.vue: radios nativos HTML5 y teclado', () => {
         await chicoInput.setValue(true);
         expect(wrapper.emitted('update:modelValue')?.[1]).toEqual(['chico-holo']);
 
-        // Opción agotada (Acabado: Normal cuando Tamaño=Chico) sigue clickeable y marcada como Agotado
+        // Opción agotada (Acabado: Normal cuando Tamaño=Chico) sigue clickeable y marcada con badge Agotado sin tachar el badge
         const normalLabel = wrapper.find('[data-testid="variant-option-1-0"]');
         const normalInput = normalLabel.find('input[type="radio"]');
         expect(normalInput.attributes('aria-label')).toContain('Agotado');
-        expect(normalLabel.text()).toContain('(Agotado)');
+        expect(normalLabel.classes()).not.toContain('opacity-60');
+        expect(normalLabel.text()).toContain('Agotado');
+        const textSpan = normalLabel.find('span.line-through');
+        expect(textSpan.exists()).toBe(true);
+        expect(textSpan.text()).toBe('Normal');
 
         // Región <output aria-live="polite"> anuncia la selección activa
         const live = wrapper.find('output[data-testid="variant-live-announcement"]');
@@ -155,7 +159,8 @@ describe('VariantSelector.vue: radios nativos HTML5 y teclado', () => {
         expect(opt1Label.attributes('for')).toBeTruthy();
         expect(opt1Label.attributes('for')).toBe(opt1Input.attributes('id'));
         expect(opt0Label.classes()).toContain('min-h-[44px]');
-        expect(opt1Label.text()).toContain('(Agotado)');
+        expect(opt1Label.text()).toContain('Agotado');
+        expect(opt1Label.find('span.line-through').text()).toBe('Argolla Estrella');
 
         await opt1Input.setValue(true);
         expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['estrella']);
