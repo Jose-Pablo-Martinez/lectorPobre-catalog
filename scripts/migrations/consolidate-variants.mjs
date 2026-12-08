@@ -528,48 +528,65 @@ function printPlanReport(plan, dataset, execute, existingSubIds) {
     console.log(`  • Apto para --execute:      ${plan.summary.canExecute ? 'SÍ' : 'NO'}`);
 }
 
-async function deleteIfUnreferenced(client, docId, label) {
-    const refCount = await client.fetch('count(*[references($id)])', { id: docId });
-    if (refCount > 0) {
-        throw new Error(`Abortando borrado de ${label} (${docId}): aún tiene ${refCount} referencia(s).`);
+async function verifyZeroReferences(client, ids, label) {
+    if (ids.length === 0) return;
+    const conflicted = await client.fetch(
+        `*[_id in $ids]{ _id, "refCount": count(*[references(^._id)]) }[refCount > 0]`,
+        { ids }
+    );
+    if (conflicted.length > 0) {
+        const summary = conflicted.map((d) => `${d._id} (${d.refCount})`).join(', ');
+        throw new Error(`Abortando borrado de ${label}: referencias activas en ${summary}.`);
     }
-    await client.delete(docId);
 }
 
 async function applyPlanMutations(client, plan, existingSubIds) {
     const readyPlans = plan.groupPlans.filter((gp) => gp.status === 'ready' && gp.patch);
 
-    // 1. Parchear documentos padre con `variantes[]` antes de mover referencias o borrar
-    await Promise.all(
-        readyPlans.map((gp) =>
-            client.patch(gp.parentId).set(gp.patch.set).unset(gp.patch.unset).commit()
-        )
-    );
+    // 1. Parchear todos los documentos padre en una sola transacción atómica
+    if (readyPlans.length > 0) {
+        let patchTx = client.transaction();
+        for (const gp of readyPlans) {
+            patchTx = patchTx.patch(gp.parentId, (p) => p.set(gp.patch.set).unset(gp.patch.unset));
+        }
+        await patchTx.commit();
+    }
 
-    // 2. Re-apuntar todas las reseñas (`comentario` y `calificacion`) hacia su nuevo padre
-    const repointTasks = readyPlans.flatMap((gp) =>
-        gp.repoints.map((repoint) =>
-            client
-                .patch(repoint.docId)
-                .set({ producto: { _type: 'reference', _ref: repoint.toProductId } })
-                .commit()
-        )
-    );
-    await Promise.all(repointTasks);
+    // 2. Re-apuntar todas las reseñas (`comentario` y `calificacion`) en transacción
+    const allRepoints = readyPlans.flatMap((gp) => gp.repoints);
+    if (allRepoints.length > 0) {
+        let repointTx = client.transaction();
+        for (const repoint of allRepoints) {
+            repointTx = repointTx.patch(repoint.docId, (p) =>
+                p.set({ producto: { _type: 'reference', _ref: repoint.toProductId } })
+            );
+        }
+        await repointTx.commit();
+    }
 
-    // 3. Eliminar documentos absorbidos verificando cero referencias entrantes
-    const absorbedTasks = readyPlans.flatMap((gp) =>
-        gp.absorbedIds.map((absorbedId) =>
-            deleteIfUnreferenced(client, absorbedId, `producto absorbido (${gp.newName})`)
-        )
-    );
-    await Promise.all(absorbedTasks);
+    // 3. Verificar cero referencias entrantes en una consulta y borrar productos absorbidos
+    const allAbsorbedIds = readyPlans.flatMap((gp) => gp.absorbedIds);
+    await verifyZeroReferences(client, allAbsorbedIds, 'productos absorbidos');
+    if (allAbsorbedIds.length > 0) {
+        let deleteProdTx = client.transaction();
+        for (const absorbedId of allAbsorbedIds) {
+            deleteProdTx = deleteProdTx.delete(absorbedId);
+        }
+        await deleteProdTx.commit();
+    }
 
-    // 4. Eliminar subcategorías obsoletas activas tras verificar cero referencias
-    const obsoleteSubTasks = plan.obsoleteSubcategoryIds
-        .filter((subId) => existingSubIds.has(subId))
-        .map((subId) => deleteIfUnreferenced(client, subId, 'subcategoría obsoleta'));
-    await Promise.all(obsoleteSubTasks);
+    // 4. Verificar cero referencias y eliminar subcategorías obsoletas activas
+    const activeObsoleteSubIds = plan.obsoleteSubcategoryIds.filter((subId) =>
+        existingSubIds.has(subId)
+    );
+    await verifyZeroReferences(client, activeObsoleteSubIds, 'subcategorías obsoletas');
+    if (activeObsoleteSubIds.length > 0) {
+        let deleteSubTx = client.transaction();
+        for (const subId of activeObsoleteSubIds) {
+            deleteSubTx = deleteSubTx.delete(subId);
+        }
+        await deleteSubTx.commit();
+    }
 }
 
 async function main() {
