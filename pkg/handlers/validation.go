@@ -65,7 +65,7 @@ func ValidateComment(p CommentPayload) error {
 		return errors.New("el texto no puede exceder 1000 caracteres")
 	}
 	if p.Rating != 0 && (p.Rating < 1 || p.Rating > 5) {
-		return errors.New("calificación fuera de rango [1, 5]")
+		return errors.New("la calificación debe estar entre 1 y 5 estrellas")
 	}
 	return nil
 }
@@ -85,10 +85,10 @@ func ValidateRating(p RatingPayload) error {
 		return err
 	}
 	if p.Value < 1 || p.Value > 5 {
-		return errors.New("calificación fuera de rango [1, 5]")
+		return errors.New("la calificación debe estar entre 1 y 5 estrellas")
 	}
 	if p.PreviousValue != 0 && (p.PreviousValue < 1 || p.PreviousValue > 5) {
-		return errors.New("calificación previa fuera de rango [1, 5]")
+		return errors.New("la calificación previa debe estar entre 1 y 5 estrellas")
 	}
 	return nil
 }

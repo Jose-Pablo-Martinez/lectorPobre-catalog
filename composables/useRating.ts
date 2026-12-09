@@ -12,6 +12,7 @@ import {
     getStoredUserReview,
     saveStoredUserReview,
 } from '~/composables/useReviewStorage';
+import { REVIEW_MESSAGES } from '~/composables/ui/userMessages';
 import type { ApiResponse, RatingPayload, StarRatingValue } from '~/types/api';
 
 export interface UseRatingOptions {
@@ -73,19 +74,18 @@ export function useRating(productoId: string, options: UseRatingOptions = {}) {
         error.value = null;
 
         if (!productoId || productoId.trim().length === 0) {
-            error.value = 'Producto no válido.';
+            error.value = REVIEW_MESSAGES.invalidProduct;
             return false;
         }
 
         if (!Number.isInteger(valor) || valor < 1 || valor > 5) {
-            error.value =
-                'La calificación debe ser un número entero entre 1 y 5 estrellas.';
+            error.value = REVIEW_MESSAGES.ratingRange;
             return false;
         }
 
         const prev = valorPrevio ?? calificacionUsuario.value ?? undefined;
         if (prev === valor && enviado.value) {
-            error.value = 'Ya calificaste este producto con la misma puntuación.';
+            error.value = REVIEW_MESSAGES.ratingDuplicate;
             return false;
         }
 
@@ -112,11 +112,10 @@ export function useRating(productoId: string, options: UseRatingOptions = {}) {
             }
 
             error.value =
-                res?.error ?? 'No fue posible registrar tu calificación.';
+                res?.error ?? REVIEW_MESSAGES.ratingSaveError;
             return false;
         } catch {
-            error.value =
-                'No fue posible conectar con el servidor para registrar tu calificación.';
+            error.value = REVIEW_MESSAGES.ratingNetworkError;
             return false;
         } finally {
             enviando.value = false;

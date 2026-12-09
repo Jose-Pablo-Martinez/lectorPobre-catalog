@@ -8,6 +8,7 @@
  */
 
 import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import { STOCK_MESSAGES } from '~/composables/ui/userMessages';
 import type { ProductoVariante } from '~/types/sanity';
 
 export interface LiveStockVariantItem {
@@ -148,7 +149,7 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
             return stock.value;
         } catch {
             if (seq === requestSeq) {
-                error.value = 'No se pudo verificar el stock en tiempo real.';
+                error.value = STOCK_MESSAGES.fetchError;
             }
             return stock.value;
         } finally {
