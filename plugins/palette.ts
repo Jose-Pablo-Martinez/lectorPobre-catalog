@@ -175,6 +175,27 @@ export interface PalettePluginDeps {
 /**
  * Ejecuta la lógica de inicialización de paleta con dependencias inyectables para pruebas.
  */
+function applyChangedCssVars(tokens: Record<string, string>): void {
+    if (typeof document === 'undefined') return;
+    const rootStyle = document.documentElement.style;
+    for (const [key, value] of Object.entries(tokens)) {
+        if (rootStyle.getPropertyValue(key) !== value) {
+            rootStyle.setProperty(key, value);
+        }
+    }
+}
+
+function applyStoredDarkThemeQuickly(): void {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    try {
+        if (localStorage.getItem('lp:theme') !== 'dark') return;
+        document.documentElement.classList.add('dark');
+        applyChangedCssVars(PALETA_DARK_BASE);
+    } catch {
+        // Ignorar si localStorage no está disponible
+    }
+}
+
 export async function ejecutarPluginPaleta(deps: PalettePluginDeps = {}): Promise<string> {
     const configData = await fetchGlobalConfigSafe(
         'paletaActiva, paletaCustomPrimario, paletaCustomSecundario, paletaCustomAcento, paletaCustomFondo, paletaCustomTexto',
@@ -200,16 +221,10 @@ export async function ejecutarPluginPaleta(deps: PalettePluginDeps = {}): Promis
     }
 
     if (typeof document !== 'undefined') {
-        const root = document.documentElement;
         if (isDark) {
-            root.classList.add('dark');
+            document.documentElement.classList.add('dark');
         }
-        const rootStyle = root.style;
-        for (const [key, value] of Object.entries(tokens)) {
-            if (rootStyle.getPropertyValue(key) !== value) {
-                rootStyle.setProperty(key, value);
-            }
-        }
+        applyChangedCssVars(tokens);
     }
 
     return cssRule;
@@ -226,22 +241,7 @@ export default typeof defineNuxtPlugin !== 'undefined'
     ? defineNuxtPlugin(async () => {
           if (hasHydratedPaletteStyle() || typeof window !== 'undefined') {
               // En cliente no bloquear la hidratación ni el primer render con peticiones de red en 3G
-              if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-                  try {
-                      if (localStorage.getItem('lp:theme') === 'dark') {
-                          const root = document.documentElement;
-                          root.classList.add('dark');
-                          const rootStyle = root.style;
-                          for (const [key, value] of Object.entries(PALETA_DARK_BASE)) {
-                              if (rootStyle.getPropertyValue(key) !== value) {
-                                  rootStyle.setProperty(key, value);
-                              }
-                          }
-                      }
-                  } catch {
-                      // Ignorar si localStorage no está disponible
-                  }
-              }
+              applyStoredDarkThemeQuickly();
               void ejecutarPluginPaleta().catch(() => null);
               return;
           }
