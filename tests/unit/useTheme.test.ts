@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
     initTheme,
+    isDomDarkThemeActive,
     setTheme,
     THEME_STORAGE_KEY,
     toggleTheme,
@@ -51,10 +52,14 @@ describe('useTheme: Gestión del Modo Oscuro (RF-15, RNF-05)', () => {
         setTheme(true);
         expect(isDark.value).toBe(true);
         expect(document.documentElement.classList.contains('dark')).toBe(true);
+        expect(document.documentElement.style.colorScheme).toBe('dark');
+        expect(isDomDarkThemeActive()).toBe(true);
 
         setTheme(false);
         expect(isDark.value).toBe(false);
         expect(document.documentElement.classList.contains('dark')).toBe(false);
+        expect(document.documentElement.style.colorScheme).toBe('light');
+        expect(isDomDarkThemeActive()).toBe(false);
     });
 
     it('resolverTokensPaleta aplica tokens oscuros sin alterar los colores de marca de Sanity', () => {

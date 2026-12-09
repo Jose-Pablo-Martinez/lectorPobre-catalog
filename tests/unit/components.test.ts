@@ -14,6 +14,7 @@ import PrimaryButton from '~/components/PrimaryButton.vue';
 import StarRating from '~/components/StarRating.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
+import { REVIEW_MESSAGES } from '~/composables/ui/userMessages';
 import { CART_STORAGE_KEY, isValidCartItem, useCart } from '~/composables/useCart';
 import { PUBLIC_COMMENTS_GROQ_FIELDS } from '~/composables/useCatalog';
 import { useComment } from '~/composables/useComment';
@@ -189,7 +190,7 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
             },
         });
         expect(await rFalloRed.enviarCalificacion(4)).toBe(false);
-        expect(rFalloRed.error.value).toContain('conectar con el servidor');
+        expect(rFalloRed.error.value).toBe(REVIEW_MESSAGES.ratingNetworkError);
     });
 
     it('UT-VUE-12: CommentForm y useComment validan estrellas obligatorias, comentarios opcionales, filtros y límites', async () => {
@@ -297,7 +298,9 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         await wrapper.find('[data-testid="comment-form"]').trigger('submit.prevent');
         await flushPromises();
         expect(wrapper.find('[data-testid="comment-error"]').exists()).toBe(true);
-        expect(wrapper.find('[data-testid="comment-error"]').text()).toContain('Debes seleccionar una calificación');
+        expect(wrapper.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.ratingRequired
+        );
 
         // Seleccionar 5 estrellas sin comentario -> botón "Enviar calificación"
         await wrapper.find('[data-testid="star-select-button-5"]').trigger('click');

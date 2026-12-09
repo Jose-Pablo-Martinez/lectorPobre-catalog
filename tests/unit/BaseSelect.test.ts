@@ -80,10 +80,15 @@ describe('BaseSelect.vue', () => {
 
         const trigger = wrapper.find('[data-testid="demo-select-trigger"]');
 
-        // Cierre mediante botón close móvil
+        // Cierre mediante botón close móvil y viñeta táctil
         await trigger.trigger('click');
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="demo-select-close"]').classes()).toContain('min-h-[44px]');
         await wrapper.find('[data-testid="demo-select-close"]').trigger('click');
+        expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
+
+        await trigger.trigger('click');
+        await wrapper.find('[data-testid="demo-select-handle"]').trigger('click');
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
 
         // Cierre mediante backdrop móvil

@@ -216,12 +216,15 @@ describe('MobileFilterSheet.vue', () => {
         await wrapper.find('[data-testid="mobile-filter-sheet-reset"]').trigger('click');
         expect(wrapper.emitted('resetAll')).toHaveLength(1);
 
+        expect(wrapper.find('[data-testid="mobile-filter-sheet-close"]').classes()).toContain('min-h-[44px]');
+
         await wrapper.find('[data-testid="mobile-filter-sheet-apply"]').trigger('click');
         await wrapper.find('[data-testid="mobile-filter-sheet-close"]').trigger('click');
+        await wrapper.find('[data-testid="mobile-filter-sheet-handle"]').trigger('click');
         await wrapper.find('[data-testid="mobile-filter-sheet-backdrop"]').trigger('click');
         globalThis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-        expect(wrapper.emitted('close')).toHaveLength(4);
+        expect(wrapper.emitted('close')).toHaveLength(5);
         wrapper.unmount();
     });
 });

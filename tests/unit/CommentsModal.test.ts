@@ -252,11 +252,18 @@ describe('CommentsModal: modal completo móvil/escritorio con resumen, filtros y
             expect(document.body.style.overflow).toBe('');
             expect(document.activeElement).toBe(triggerBtn);
 
-            // Reabrir y cerrar mediante backdrop
+            // Reabrir y cerrar mediante backdrop y mediante viñeta superior
             open.value = true;
             await wrapper.setProps({ open: true });
             await flushPromises();
             await wrapper.find('[data-testid="comments-modal-backdrop"]').trigger('click');
+            await flushPromises();
+            expect(open.value).toBe(false);
+
+            open.value = true;
+            await wrapper.setProps({ open: true });
+            await flushPromises();
+            await wrapper.find('[data-testid="comments-modal-handle"]').trigger('click');
             await flushPromises();
             expect(open.value).toBe(false);
         } finally {
