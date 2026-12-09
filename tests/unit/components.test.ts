@@ -16,8 +16,13 @@ import StockIndicator from '~/components/StockIndicator.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
 import { REVIEW_MESSAGES, STOCK_MESSAGES } from '~/composables/ui/userMessages';
 import { CART_STORAGE_KEY, isValidCartItem, useCart } from '~/composables/useCart';
+import { getApprovedComments } from '~/composables/comments/commentFilters';
+import {
+    COMMENT_MAX_LENGTH,
+    COMMENT_MIN_LENGTH,
+    useComment,
+} from '~/composables/useComment';
 import { PUBLIC_COMMENTS_GROQ_FIELDS } from '~/composables/useCatalog';
-import { useComment } from '~/composables/useComment';
 import { useRating } from '~/composables/useRating';
 import {
     getOrCreateUserId,
@@ -191,6 +196,24 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         });
         expect(await rFalloRed.enviarCalificacion(4)).toBe(false);
         expect(rFalloRed.error.value).toBe(REVIEW_MESSAGES.ratingNetworkError);
+
+        // Cubre envío duplicado y respuestas ok:false con y sin mensaje explícito en useRating
+        const rDuplicado = useRating('prod-star-dup', { fetcher: mockFetcher });
+        expect(await rDuplicado.enviarCalificacion(5)).toBe(true);
+        expect(await rDuplicado.enviarCalificacion(5)).toBe(false);
+        expect(rDuplicado.error.value).toBe(REVIEW_MESSAGES.ratingDuplicate);
+
+        const rSinMsg = useRating('prod-star-fail', {
+            fetcher: async () => ({ ok: false }),
+        });
+        expect(await rSinMsg.enviarCalificacion(3)).toBe(false);
+        expect(rSinMsg.error.value).toBe(REVIEW_MESSAGES.ratingSaveError);
+
+        const rConMsg = useRating('prod-star-fail-2', {
+            fetcher: async () => ({ ok: false, error: 'Error remoto de rating' }),
+        });
+        expect(await rConMsg.enviarCalificacion(3)).toBe(false);
+        expect(rConMsg.error.value).toBe('Error remoto de rating');
     });
 
     it('UT-VUE-12: CommentForm y useComment validan estrellas obligatorias, comentarios opcionales, filtros y límites', async () => {
@@ -363,16 +386,122 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
             expect.objectContaining({ nuevoValor: 4, valorPrevio: 5, eraModificacion: true })
         );
 
-        // Validaciones directas de useComment
+        // Validaciones directas de useComment y ramas de error en CommentForm
+        const cInvalido = useComment('', {
+            fetcher: async () => ({ ok: true }),
+        });
+        expect(cInvalido.validarComentario('hola')).toBe(REVIEW_MESSAGES.invalidProduct);
+
         const cCorto = useComment('prod-com-2', {
             fetcher: async () => ({ ok: false, error: 'Rechazado' }),
         });
+        expect(cCorto.validarComentario('   ', false)).toBe(REVIEW_MESSAGES.commentEmpty);
+        expect(cCorto.validarComentario('   ', true)).toBeNull();
         cCorto.texto.value = 'ab';
         expect(await cCorto.enviarComentario()).toBe(false);
+        expect(cCorto.error.value).toBe(REVIEW_MESSAGES.commentTooShort(COMMENT_MIN_LENGTH));
+
+        cCorto.texto.value = 'x'.repeat(COMMENT_MAX_LENGTH + 1);
+        expect(await cCorto.enviarComentario()).toBe(false);
+        expect(cCorto.error.value).toBe(REVIEW_MESSAGES.commentTooLong(COMMENT_MAX_LENGTH));
 
         cCorto.texto.value = 'Comentario suficientemente largo';
         expect(await cCorto.enviarComentario()).toBe(false);
         expect(cCorto.error.value).toBe('Rechazado');
+
+        const cSinMsg = useComment('prod-com-3', {
+            fetcher: async () => ({ ok: false }),
+        });
+        cSinMsg.texto.value = 'Comentario de prueba';
+        expect(await cSinMsg.enviarComentario()).toBe(false);
+        expect(cSinMsg.error.value).toBe(REVIEW_MESSAGES.commentSaveError);
+
+        const cRed = useComment('prod-com-4', {
+            fetcher: async () => {
+                throw new Error('timeout');
+            },
+        });
+        cRed.texto.value = 'Comentario de prueba red';
+        expect(await cRed.enviarComentario()).toBe(false);
+        expect(cRed.error.value).toBe(REVIEW_MESSAGES.commentNetworkError);
+
+        // CommentForm: validación de comentario corto/largo y fallos en rating/comment/red
+        const formShort = mount(CommentForm, {
+            props: {
+                productoId: 'prod-cf-errors',
+                ratingFetcher: async () => ({ ok: false }),
+                commentFetcher: async () => ({ ok: false }),
+            },
+        });
+        await formShort.find('[data-testid="star-select-button-5"]').trigger('click');
+        await formShort.find('[data-testid="comment-textarea"]').setValue('ab');
+        await formShort.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        expect(formShort.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.commentTooShort(COMMENT_MIN_LENGTH)
+        );
+
+        await formShort
+            .find('[data-testid="comment-textarea"]')
+            .setValue('z'.repeat(COMMENT_MAX_LENGTH + 1));
+        await formShort.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        expect(formShort.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.commentTooLong(COMMENT_MAX_LENGTH)
+        );
+
+        // Fallo de rating sin mensaje explícito -> usa REVIEW_MESSAGES.ratingSaveError
+        await formShort.find('[data-testid="comment-textarea"]').setValue('Excelente acabado.');
+        await formShort.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        await flushPromises();
+        expect(formShort.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.ratingSaveError
+        );
+
+        // Rating exitoso + fallo de comentario con y sin error
+        const formCommentFail = mount(CommentForm, {
+            props: {
+                productoId: 'prod-cf-comment-fail',
+                ratingFetcher: async () => ({ ok: true }),
+                commentFetcher: async () => ({ ok: false }),
+            },
+        });
+        await formCommentFail.find('[data-testid="star-select-button-4"]').trigger('click');
+        await formCommentFail.find('[data-testid="comment-textarea"]').setValue('Buen producto');
+        await formCommentFail.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        await flushPromises();
+        expect(formCommentFail.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.commentSaveError
+        );
+
+        const formCommentCustomErr = mount(CommentForm, {
+            props: {
+                productoId: 'prod-cf-comment-custom',
+                ratingFetcher: async () => ({ ok: true }),
+                commentFetcher: async () => ({ ok: false, error: 'Comentario rechazado' }),
+            },
+        });
+        await formCommentCustomErr.find('[data-testid="star-select-button-4"]').trigger('click');
+        await formCommentCustomErr.find('[data-testid="comment-textarea"]').setValue('Buen producto');
+        await formCommentCustomErr.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        await flushPromises();
+        expect(formCommentCustomErr.find('[data-testid="comment-error"]').text()).toBe(
+            'Comentario rechazado'
+        );
+
+        // Error de red en CommentForm -> usa REVIEW_MESSAGES.commentNetworkError
+        const formNetworkErr = mount(CommentForm, {
+            props: {
+                productoId: 'prod-cf-net-fail',
+                ratingFetcher: async () => {
+                    throw new Error('network down');
+                },
+            },
+        });
+        await formNetworkErr.find('[data-testid="star-select-button-3"]').trigger('click');
+        await formNetworkErr.find('[data-testid="comment-form"]').trigger('submit.prevent');
+        await flushPromises();
+        expect(formNetworkErr.find('[data-testid="comment-error"]').text()).toBe(
+            REVIEW_MESSAGES.commentNetworkError
+        );
     });
 
     it('UT-VUE-13: CartDrawer, useCart, useStock y useSanityImage cubren operaciones completas', async () => {

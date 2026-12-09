@@ -102,8 +102,20 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
             expect(wrapper.emitted('dragOffset')?.at(-1)).toEqual([0]);
             expect(wrapper.emitted('close')).toHaveLength(2);
 
-            // Dos gestos rápidos consecutivos limpian timer pendiente y al desmontar con timer activo no quedan fugas
+            // Arrastre y eventos huérfanos (< 8 px o sin inicio) no alteran estado ni emiten errores
             vi.advanceTimersByTime(100);
+            await handle.trigger('pointermove', { clientY: 99 });
+            await handle.trigger('pointerdown', { clientY: 100 });
+            await handle.trigger('pointermove', { clientY: 103 });
+            await handle.trigger('pointerup');
+
+            // Dos gestos rápidos consecutivos limpian timer pendiente y cancelación touch reinicia desplazamiento
+            vi.advanceTimersByTime(100);
+            await handle.trigger('touchstart', { touches: [{ clientY: 10 }] });
+            await handle.trigger('touchmove', { touches: [{ clientY: 25 }] });
+            await handle.trigger('touchcancel');
+            expect(wrapper.emitted('dragOffset')?.at(-1)).toEqual([0]);
+
             await handle.trigger('touchstart', { touches: [{ clientY: 10 }] });
             await handle.trigger('touchmove', { touches: [{ clientY: 25 }] });
             await handle.trigger('touchend');

@@ -75,6 +75,11 @@ describe('useTheme: Gestión del Modo Oscuro (RF-15, RNF-05)', () => {
         expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
         queuedCallbacks.at(-1)?.(32);
         expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
+
+        // Fallback cuando requestAnimationFrame no existe en el entorno
+        vi.stubGlobal('requestAnimationFrame', undefined);
+        toggleTheme();
+        expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
     });
 
     it('establece explícitamente el tema con setTheme()', () => {

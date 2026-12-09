@@ -142,6 +142,21 @@ describe('BaseSelect.vue', () => {
             key: 'Escape',
         });
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
+
+        // Arrastre sobre la viñeta móvil actualiza transform inline y Escape en botón cerrar devuelve foco
+        await trigger.trigger('click');
+        const handle = wrapper.find('[data-testid="demo-select-handle"]');
+        const panel = wrapper.find('[data-testid="demo-select-panel"]');
+        await handle.trigger('pointerdown', { clientY: 50 });
+        await handle.trigger('pointermove', { clientY: 74 });
+        expect(panel.attributes('style')).toContain('translateY(24px)');
+        await handle.trigger('pointercancel');
+        expect(panel.attributes('style') ?? '').not.toContain('translateY');
+
+        await wrapper.find('[data-testid="demo-select-close"]').trigger('keydown', {
+            key: 'Escape',
+        });
+        expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
     });
 
     it('mantiene sm:z-20 debajo del header y cierra al hacer scroll de página en PC pero no en móvil ni dentro del menú', async () => {
