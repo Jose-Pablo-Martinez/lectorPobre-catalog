@@ -125,6 +125,11 @@ export default defineNuxtConfig({
                     : []),
             ],
             script: [
+                {
+                    id: 'lector-pobre-theme-init',
+                    innerHTML:
+                        "(function(){try{if(localStorage.getItem('lp:theme')==='dark'){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark';d.style.setProperty('--color-brand-fondo','#0f1217');d.style.setProperty('--color-brand-texto','#f1f5f9');}}catch(e){}})();",
+                },
                 ...(process.env.NUXT_PUBLIC_PLAUSIBLE_DOMAIN
                     ? [
                           {

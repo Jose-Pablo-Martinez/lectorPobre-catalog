@@ -16,7 +16,7 @@ import CartDrawer from '~/components/CartDrawer.vue';
 import VariantQuickSelectModal from '~/components/VariantQuickSelectModal.vue';
 import { useCart } from '~/composables/useCart';
 import { sanitizarUrlRed } from '~/composables/useSafeUrl';
-import { useTheme } from '~/composables/useTheme';
+import { isDomDarkThemeActive, useTheme } from '~/composables/useTheme';
 import { resolverTokensPaleta } from '~/plugins/palette';
 import { resolverClaseVariante, VARIANTES_PERMITIDAS } from '~/plugins/variant';
 import type { ConfiguracionGlobal } from '~/types/sanity';
@@ -83,8 +83,9 @@ try {
                     });
                     document.documentElement.classList.add(clase);
 
-                    // Sincronización reactiva inmediata de tokens de paleta
-                    const tokens = resolverTokensPaleta(val, isDark.value);
+                    // Sincronización reactiva inmediata de tokens de paleta respetando .dark pre-aplicado
+                    const effectiveDark = isDark.value || isDomDarkThemeActive();
+                    const tokens = resolverTokensPaleta(val, effectiveDark);
                     for (const [key, propVal] of Object.entries(tokens)) {
                         document.documentElement.style.setProperty(key, propVal);
                     }

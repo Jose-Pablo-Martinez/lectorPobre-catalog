@@ -203,6 +203,7 @@ export async function ejecutarPluginPaleta(deps: PalettePluginDeps = {}): Promis
         if (isDark) {
             document.documentElement.classList.add('dark');
         }
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
         for (const [key, value] of Object.entries(tokens)) {
             document.documentElement.style.setProperty(key, value);
         }
@@ -225,7 +226,17 @@ export default typeof defineNuxtPlugin !== 'undefined'
               if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
                   try {
                       if (localStorage.getItem('lp:theme') === 'dark') {
-                          document.documentElement.classList.add('dark');
+                          const root = document.documentElement;
+                          root.classList.add('dark');
+                          root.style.colorScheme = 'dark';
+                          root.style.setProperty(
+                              '--color-brand-fondo',
+                              PALETA_DARK_BASE['--color-brand-fondo']
+                          );
+                          root.style.setProperty(
+                              '--color-brand-texto',
+                              PALETA_DARK_BASE['--color-brand-texto']
+                          );
                       }
                   } catch {
                       // Ignorar si localStorage no está disponible

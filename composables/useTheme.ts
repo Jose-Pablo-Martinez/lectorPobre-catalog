@@ -26,6 +26,18 @@ function applyThemeClass(dark: boolean): void {
     } else {
         document.documentElement.classList.remove('dark');
     }
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+}
+
+/**
+ * Indica si el elemento raíz `<html>` ya posee la clase `.dark` aplicada en DOM
+ * (por ejemplo desde el script síncrono pre-pintado antes de montar `onMounted`).
+ */
+export function isDomDarkThemeActive(): boolean {
+    return (
+        typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('dark')
+    );
 }
 
 /**
