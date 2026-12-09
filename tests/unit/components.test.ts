@@ -14,7 +14,7 @@ import PrimaryButton from '~/components/PrimaryButton.vue';
 import StarRating from '~/components/StarRating.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
-import { REVIEW_MESSAGES } from '~/composables/ui/userMessages';
+import { REVIEW_MESSAGES, STOCK_MESSAGES } from '~/composables/ui/userMessages';
 import { CART_STORAGE_KEY, isValidCartItem, useCart } from '~/composables/useCart';
 import { PUBLIC_COMMENTS_GROQ_FIELDS } from '~/composables/useCatalog';
 import { useComment } from '~/composables/useComment';
@@ -466,7 +466,7 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
             },
         });
         await stockErrorState.consultarStock();
-        expect(stockErrorState.error.value).toContain('No se pudo verificar');
+        expect(stockErrorState.error.value).toBe(STOCK_MESSAGES.fetchError);
 
         // useSanityImage y buildSanityImageUrl
         const { urlFor } = useSanityImage();

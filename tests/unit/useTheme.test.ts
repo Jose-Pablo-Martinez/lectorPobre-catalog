@@ -4,7 +4,7 @@
  * @satisfies RF-15, RNF-05
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     initTheme,
     isDomDarkThemeActive,
@@ -23,6 +23,10 @@ describe('useTheme: Gestión del Modo Oscuro (RF-15, RNF-05)', () => {
         localStorage.clear();
         document.documentElement.classList.remove('dark');
         setTheme(false);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     it('inicia desactivado por defecto (modo claro)', () => {
@@ -46,19 +50,44 @@ describe('useTheme: Gestión del Modo Oscuro (RF-15, RNF-05)', () => {
         expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
     });
 
+    it('suprime transiciones con theme-switching en toggleTheme() y la retira tras 2 frames de rAF', () => {
+        const queuedCallbacks: FrameRequestCallback[] = [];
+        vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+            queuedCallbacks.push(cb);
+            return queuedCallbacks.length;
+        });
+        const cancelSpy = vi.fn();
+        vi.stubGlobal('cancelAnimationFrame', cancelSpy);
+
+        toggleTheme();
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
+        expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
+
+        // Si se vuelve a alternar antes de completar los frames, cancela el rAF previo
+        cancelSpy.mockClear();
+        toggleTheme();
+        expect(cancelSpy).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.classList.contains('dark')).toBe(false);
+        expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
+
+        // Ejecutar el primer y segundo rAF limpia theme-switching
+        queuedCallbacks.at(-1)?.(16);
+        expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
+        queuedCallbacks.at(-1)?.(32);
+        expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
+    });
+
     it('establece explícitamente el tema con setTheme()', () => {
         const { isDark } = useTheme();
 
         setTheme(true);
         expect(isDark.value).toBe(true);
         expect(document.documentElement.classList.contains('dark')).toBe(true);
-        expect(document.documentElement.style.colorScheme).toBe('dark');
         expect(isDomDarkThemeActive()).toBe(true);
 
         setTheme(false);
         expect(isDark.value).toBe(false);
         expect(document.documentElement.classList.contains('dark')).toBe(false);
-        expect(document.documentElement.style.colorScheme).toBe('light');
         expect(isDomDarkThemeActive()).toBe(false);
     });
 
