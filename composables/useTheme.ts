@@ -19,14 +19,47 @@ export const THEME_STORAGE_KEY = 'lp:theme';
 const isDark = ref<boolean>(false);
 const initialized = ref<boolean>(false);
 
-function applyThemeClass(dark: boolean): void {
-    if (typeof document === 'undefined') return;
-    if (dark) {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
+const THEME_SWITCHING_CLASS = 'theme-switching';
+let pendingSwitchFrameId: number | null = null;
+
+function cancelPendingSwitchFrame(): void {
+    if (
+        pendingSwitchFrameId !== null &&
+        typeof globalThis.cancelAnimationFrame === 'function'
+    ) {
+        globalThis.cancelAnimationFrame(pendingSwitchFrameId);
     }
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    pendingSwitchFrameId = null;
+}
+
+function scheduleThemeSwitchCleanup(root: HTMLElement): void {
+    cancelPendingSwitchFrame();
+    if (typeof globalThis.requestAnimationFrame !== 'function') {
+        root.classList.remove(THEME_SWITCHING_CLASS);
+        return;
+    }
+    pendingSwitchFrameId = globalThis.requestAnimationFrame(() => {
+        pendingSwitchFrameId = globalThis.requestAnimationFrame(() => {
+            root.classList.remove(THEME_SWITCHING_CLASS);
+            pendingSwitchFrameId = null;
+        });
+    });
+}
+
+function applyThemeClass(dark: boolean, suppressTransitions = false): void {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (suppressTransitions) {
+        root.classList.add(THEME_SWITCHING_CLASS);
+    }
+    if (dark) {
+        root.classList.add('dark');
+    } else {
+        root.classList.remove('dark');
+    }
+    if (suppressTransitions) {
+        scheduleThemeSwitchCleanup(root);
+    }
 }
 
 /**
@@ -57,9 +90,9 @@ export function initTheme(): void {
  */
 export function toggleTheme(): void {
     const next = !isDark.value;
+    applyThemeClass(next, true);
     isDark.value = next;
     writeLocalStorageSafe(THEME_STORAGE_KEY, next ? 'dark' : 'light');
-    applyThemeClass(next);
 }
 
 /**
@@ -68,9 +101,9 @@ export function toggleTheme(): void {
  * @param dark True para modo oscuro, false para modo claro.
  */
 export function setTheme(dark: boolean): void {
+    applyThemeClass(dark, true);
     isDark.value = dark;
     writeLocalStorageSafe(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
-    applyThemeClass(dark);
 }
 
 /**
