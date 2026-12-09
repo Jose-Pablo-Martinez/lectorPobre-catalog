@@ -6,8 +6,9 @@
   @satisfies RF-04, RNF-05
 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
-import { Check, SlidersHorizontal, Tag, X } from 'lucide-vue-next';
+import { Check, SlidersHorizontal, Tag } from 'lucide-vue-next';
+import BottomSheetDialog from '~/components/BottomSheetDialog.vue';
+import CloseButton from '~/components/CloseButton.vue';
 import PriceFilterPanel from '~/components/PriceFilterPanel.vue';
 import SubcategoryChipsList from '~/components/SubcategoryChipsList.vue';
 import { formatResultsCtaLabel } from '~/composables/catalog/activeFilterChips';
@@ -33,9 +34,21 @@ export interface MobileFilterSheetProps {
     activeFilterCount: number;
 }
 
-const props = withDefaults(defineProps<MobileFilterSheetProps>(), {
-    priceError: '',
-});
+const {
+    open,
+    categorias,
+    selectedCategory,
+    subcategoriasActivas,
+    selectedSubcategories,
+    sortValue,
+    pricePreset,
+    priceActive,
+    minPrice,
+    maxPrice,
+    priceError = '',
+    resultsCount,
+    activeFilterCount,
+} = defineProps<MobileFilterSheetProps>();
 
 const emit = defineEmits<{
     close: [];
@@ -51,83 +64,47 @@ const emit = defineEmits<{
 }>();
 
 const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nombre;
-
-const handleKeydown = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape' && props.open) {
-        emit('close');
-    }
-};
-
-onMounted(() => {
-    if (typeof globalThis.addEventListener === 'function') {
-        globalThis.addEventListener('keydown', handleKeydown);
-    }
-});
-
-onBeforeUnmount(() => {
-    if (typeof globalThis.removeEventListener === 'function') {
-        globalThis.removeEventListener('keydown', handleKeydown);
-    }
-});
 </script>
 
 <template>
-    <Transition name="lp-sheet">
-        <dialog
-            v-if="open"
-            open
-            class="fixed inset-0 z-50 flex items-end justify-center w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
-            aria-modal="true"
-            aria-labelledby="mobile-filter-sheet-title"
-            data-testid="mobile-filter-sheet"
-        >
-            <button
-                type="button"
-                tabindex="-1"
-                aria-label="Cerrar panel de filtros"
-                class="lp-overlay-backdrop fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px] cursor-default"
-                data-testid="mobile-filter-sheet-backdrop"
-                @click="emit('close')"
-            ></button>
-
-            <aside
-                class="lp-sheet-panel relative z-10 w-full max-w-full min-w-0 max-h-[88vh] bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden"
-            >
-            <!-- Cabecera del Bottom Sheet -->
-            <header class="px-4 pt-2.5 pb-3 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
-                <div
-                    class="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-slate-700"
-                    aria-hidden="true"
-                />
-                <div class="flex items-center justify-between gap-2 min-w-0">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <SlidersHorizontal class="w-4 h-4 text-brand-secundario shrink-0" aria-hidden="true" />
-                        <h2
-                            id="mobile-filter-sheet-title"
-                            class="font-display font-extrabold text-base text-brand-texto dark:text-slate-100 truncate"
-                        >
-                            Filtros
-                        </h2>
-                        <span
-                            v-if="activeFilterCount > 0"
-                            class="px-2 py-0.5 rounded-full bg-brand-acento text-zinc-950 font-mono text-[11px] font-extrabold border border-zinc-950 shrink-0"
-                            data-testid="mobile-filter-sheet-count"
-                        >
-                            {{ activeFilterCount }}
-                        </span>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                        aria-label="Cerrar panel de filtros"
-                        data-testid="mobile-filter-sheet-close"
-                        @click="emit('close')"
+    <BottomSheetDialog
+        :open="open"
+        labelled-by="mobile-filter-sheet-title"
+        close-label="Cerrar panel de filtros"
+        desktop-variant="sheet"
+        dialog-test-id="mobile-filter-sheet"
+        backdrop-test-id="mobile-filter-sheet-backdrop"
+        panel-test-id="mobile-filter-sheet-panel"
+        handle-test-id="mobile-filter-sheet-handle"
+        @close="emit('close')"
+    >
+        <!-- Cabecera del Bottom Sheet -->
+        <header class="px-4 pt-0.5 pb-3 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <SlidersHorizontal class="w-4 h-4 text-brand-secundario shrink-0" aria-hidden="true" />
+                    <h2
+                        id="mobile-filter-sheet-title"
+                        class="font-display font-extrabold text-base text-brand-texto dark:text-slate-100 truncate"
                     >
-                        <X class="w-5 h-5" aria-hidden="true" />
-                    </button>
+                        Filtros
+                    </h2>
+                    <span
+                        v-if="activeFilterCount > 0"
+                        class="px-2 py-0.5 rounded-full bg-brand-acento text-zinc-950 font-mono text-[11px] font-extrabold border border-zinc-950 shrink-0"
+                        data-testid="mobile-filter-sheet-count"
+                    >
+                        {{ activeFilterCount }}
+                    </span>
                 </div>
-            </header>
+
+                <CloseButton
+                    aria-label="Cerrar panel de filtros"
+                    test-id="mobile-filter-sheet-close"
+                    @click="emit('close')"
+                />
+            </div>
+        </header>
 
             <!-- Cuerpo desplazable -->
             <div class="flex-1 overflow-y-auto overflow-x-hidden min-w-0 px-4 py-4 space-y-5">
@@ -243,26 +220,24 @@ onBeforeUnmount(() => {
                 </fieldset>
             </div>
 
-            <!-- Pie pegajoso en zona del pulgar -->
-            <footer class="px-4 py-3 pb-5 bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
-                <button
-                    type="button"
-                    class="min-h-[44px] shrink-0 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
-                    data-testid="mobile-filter-sheet-reset"
-                    @click="emit('resetAll')"
-                >
-                    Limpiar todo
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 min-w-0 min-h-[44px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
-                    data-testid="mobile-filter-sheet-apply"
-                    @click="emit('close')"
-                >
-                    {{ formatResultsCtaLabel(resultsCount) }}
-                </button>
-            </footer>
-        </aside>
-        </dialog>
-    </Transition>
+                <!-- Pie pegajoso en zona del pulgar -->
+                <footer class="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
+                    <button
+                        type="button"
+                        class="min-h-[44px] shrink-0 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        data-testid="mobile-filter-sheet-reset"
+                        @click="emit('resetAll')"
+                    >
+                        Limpiar todo
+                    </button>
+                    <button
+                        type="button"
+                        class="flex-1 min-w-0 min-h-[44px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
+                        data-testid="mobile-filter-sheet-apply"
+                        @click="emit('close')"
+                    >
+                        {{ formatResultsCtaLabel(resultsCount) }}
+                    </button>
+                </footer>
+    </BottomSheetDialog>
 </template>

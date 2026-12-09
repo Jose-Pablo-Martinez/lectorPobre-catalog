@@ -286,6 +286,14 @@ describe('UT-VAR-03: Carrito Multi-Variante, CartDrawer y WhatsApp', () => {
 
         await wrapper.find('[data-testid="decrease-qty"]').trigger('click');
         expect(items.value[0]?.cantidad).toBe(1);
+
+        // El botón cerrar cumple objetivo táctil >= 44px y la viñeta cierra el drawer
+        const closeBtn = wrapper.find('[data-testid="close-cart-button"]');
+        expect(closeBtn.classes()).toContain('min-h-[44px]');
+        expect(closeBtn.classes()).toContain('min-w-[44px]');
+
+        await wrapper.find('[data-testid="cart-drawer-handle"]').trigger('click');
+        expect(wrapper.find('[data-testid="cart-drawer"]').exists()).toBe(false);
     });
 
     it('useWhatsApp formatea variantes con plantilla por defecto, token {{variante}} y carrito', () => {

@@ -6,23 +6,15 @@
   @satisfies RF-01, RF-02, RF-03, RF-14, RF-15, RNF-05
 -->
 <script setup lang="ts">
-import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    onMounted,
-    ref,
-    useId,
-    useTemplateRef,
-    watch,
-} from 'vue';
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import {
     ArrowRight,
     CircleAlert,
     Image as ImageIcon,
     ShoppingBag,
-    X,
 } from 'lucide-vue-next';
+import BottomSheetDialog from '~/components/BottomSheetDialog.vue';
+import CloseButton from '~/components/CloseButton.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import QuantityStepper from '~/components/QuantityStepper.vue';
 import StockIndicator from '~/components/StockIndicator.vue';
@@ -35,7 +27,7 @@ import {
 } from '~/composables/catalog/productVariants';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import { useCartFeedback } from '~/composables/useCartFeedback';
-import { getFocusableElements, handleFocusTrapTab } from '~/composables/ui/focusTrap';
+import { getFocusableElements } from '~/composables/ui/focusTrap';
 import { useSanityImage } from '~/composables/useSanityImage';
 import { useStock } from '~/composables/useStock';
 import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
@@ -43,7 +35,7 @@ import { formatearPrecioMXN } from '~/composables/useWhatsApp';
 import type { ProductoVariante } from '~/types/sanity';
 
 const titleId = useId();
-const panelRef = useTemplateRef<HTMLElement>('panelRef');
+const sheetRef = useTemplateRef<{ panelRef: HTMLElement | null }>('sheetRef');
 
 const { activeProduct, isOpen, closeQuickSelect } = useVariantQuickSelect();
 const { addItem, openCart, getItemQuantity } = useCart();
@@ -127,18 +119,6 @@ const addButtonClasses = computed<string>(() =>
     )
 );
 
-const handleKeydown = (ev: KeyboardEvent): void => {
-    if (!isOpen.value || !activeProduct.value) return;
-    if (ev.key === 'Escape') {
-        ev.preventDefault();
-        closeQuickSelect();
-        return;
-    }
-    if (ev.key === 'Tab') {
-        handleFocusTrapTab(ev, panelRef.value);
-    }
-};
-
 watch(
     [isOpen, activeProduct],
     ([open, prod]) => {
@@ -152,7 +132,7 @@ watch(
             void consultarStock(prod._id);
         }
         void nextTick(() => {
-            const focusables = getFocusableElements(panelRef.value);
+            const focusables = getFocusableElements(sheetRef.value?.panelRef ?? null);
             focusables[0]?.focus();
         });
     },
@@ -192,46 +172,25 @@ const handleAddToCart = (): void => {
 const handleNavigateToDetail = (): void => {
     closeQuickSelect({ restoreFocus: false });
 };
-
-onMounted(() => {
-    if (typeof globalThis.addEventListener === 'function') {
-        globalThis.addEventListener('keydown', handleKeydown);
-    }
-});
-
-onBeforeUnmount(() => {
-    if (typeof globalThis.removeEventListener === 'function') {
-        globalThis.removeEventListener('keydown', handleKeydown);
-    }
-});
 </script>
 
 <template>
-    <Transition name="lp-modal">
-        <dialog
-            v-if="isOpen && activeProduct"
-            open
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            class="fixed inset-0 z-50 flex items-end md:items-center justify-center w-full h-full max-w-none max-h-none m-0 p-0 md:p-4 bg-transparent border-0"
-            data-testid="variant-quick-select-modal"
-        >
-            <button
-                type="button"
-                tabindex="-1"
-                aria-label="Cerrar selector de opciones"
-                class="lp-overlay-backdrop fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] cursor-default"
-                data-testid="quick-select-backdrop"
-                @click="closeQuickSelect()"
-            ></button>
-
-            <div
-                ref="panelRef"
-                class="lp-modal-panel relative z-10 w-full max-h-[88vh] md:max-w-md bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl md:rounded-2xl border-t-2 border-x-2 md:border-2 border-brand-texto dark:border-slate-600 shadow-2xl flex flex-col overflow-hidden transition-colors"
-                data-testid="quick-select-panel"
-            >
+    <BottomSheetDialog
+        ref="sheetRef"
+        :open="Boolean(isOpen && activeProduct)"
+        :labelled-by="titleId"
+        close-label="Cerrar selector de opciones"
+        desktop-variant="centered"
+        panel-max-width-class="md:max-w-md"
+        dialog-test-id="variant-quick-select-modal"
+        backdrop-test-id="quick-select-backdrop"
+        panel-test-id="quick-select-panel"
+        handle-test-id="quick-select-handle"
+        @close="closeQuickSelect()"
+    >
+        <template v-if="activeProduct">
             <!-- Cabecera con miniatura sincronizada, título, precio y stock en vivo -->
-            <header class="flex items-start gap-3 px-4 pt-3 pb-3.5 border-b border-zinc-200 dark:border-slate-800 shrink-0">
+            <header class="flex items-start gap-3 px-4 pt-1.5 md:pt-3.5 pb-3.5 border-b border-zinc-200 dark:border-slate-800 shrink-0">
                 <div class="w-16 h-16 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
                     <ProtectedImage
                         v-if="previewImageUrl"
@@ -272,15 +231,11 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    class="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                <CloseButton
                     aria-label="Cerrar selector de opciones"
-                    data-testid="quick-select-close"
+                    test-id="quick-select-close"
                     @click="closeQuickSelect()"
-                >
-                    <X class="w-5 h-5" aria-hidden="true" />
-                </button>
+                />
             </header>
 
             <!-- Cuerpo desplazable: Selector de variantes y cantidad -->
@@ -354,7 +309,6 @@ onBeforeUnmount(() => {
                     <ArrowRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </NuxtLink>
             </footer>
-        </div>
-        </dialog>
-    </Transition>
+        </template>
+    </BottomSheetDialog>
 </template>

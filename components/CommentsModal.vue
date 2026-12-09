@@ -7,17 +7,11 @@
   @satisfies RF-06, RF-07, RF-15, RNF-05
 -->
 <script setup lang="ts">
-import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    onMounted,
-    useId,
-    useTemplateRef,
-    watch,
-} from 'vue';
-import { ArrowUpDown, MessageSquare, Star, X } from 'lucide-vue-next';
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue';
+import { ArrowUpDown, MessageSquare, Star } from 'lucide-vue-next';
 import BaseSelect from '~/components/BaseSelect.vue';
+import BottomSheetDialog from '~/components/BottomSheetDialog.vue';
+import CloseButton from '~/components/CloseButton.vue';
 import CommentFilterBar from '~/components/CommentFilterBar.vue';
 import CommentItemCard from '~/components/CommentItemCard.vue';
 import {
@@ -29,7 +23,6 @@ import {
     type CommentRatingFilter,
     type CommentSortOrder,
 } from '~/composables/comments/commentFilters';
-import { handleFocusTrapTab } from '~/composables/ui/focusTrap';
 import type { Comentario } from '~/types/sanity';
 
 const isOpen = defineModel<boolean>('open', { required: true });
@@ -49,10 +42,7 @@ const {
 }>();
 
 const titleId = useId();
-const dialogPanelRef = useTemplateRef<HTMLElement>('dialogPanelRef');
-const closeButtonRef = useTemplateRef<HTMLButtonElement>('closeButtonRef');
-
-let previousBodyOverflow = '';
+const closeButtonRef = useTemplateRef<{ focus: () => void }>('closeButtonRef');
 
 const ratingCounts = computed(() => countCommentsByRating(comments));
 
@@ -94,87 +84,37 @@ const closeModal = (): void => {
     isOpen.value = false;
 };
 
-const restoreBodyOverflow = (): void => {
-    if (typeof document !== 'undefined') {
-        document.body.style.overflow = previousBodyOverflow;
-    }
-};
-
 watch(isOpen, async (opened) => {
     if (opened) {
-        if (typeof document !== 'undefined') {
-            previousBodyOverflow = document.body.style.overflow;
-            document.body.style.overflow = 'hidden';
-        }
         await nextTick();
         closeButtonRef.value?.focus();
         return;
     }
 
-    restoreBodyOverflow();
     await nextTick();
     triggerElement?.focus();
-});
-
-const handleWindowKeydown = (ev: KeyboardEvent): void => {
-    if (!isOpen.value) return;
-    if (ev.key === 'Escape' && !ev.defaultPrevented) {
-        ev.preventDefault();
-        closeModal();
-        return;
-    }
-    if (ev.key === 'Tab') {
-        handleFocusTrapTab(ev, dialogPanelRef.value);
-    }
-};
-
-onMounted(() => {
-    if (typeof globalThis.addEventListener === 'function') {
-        globalThis.addEventListener('keydown', handleWindowKeydown);
-    }
-});
-
-onBeforeUnmount(() => {
-    if (typeof globalThis.removeEventListener === 'function') {
-        globalThis.removeEventListener('keydown', handleWindowKeydown);
-    }
-    if (isOpen.value) {
-        restoreBodyOverflow();
-    }
 });
 </script>
 
 <template>
-    <Transition name="lp-modal">
-        <dialog
-            v-if="isOpen"
-            open
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            class="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-end md:items-center justify-center bg-transparent p-0 md:p-4 border-0"
-            data-testid="comments-modal"
-        >
-            <button
-                type="button"
-                tabindex="-1"
-                aria-label="Cerrar ventana de comentarios"
-                class="lp-overlay-backdrop fixed inset-0 bg-zinc-950/60 backdrop-blur-[2px] cursor-default"
-                data-testid="comments-modal-backdrop"
-                @click="closeModal"
-            ></button>
-
-            <div
-                ref="dialogPanelRef"
-                class="lp-modal-panel relative z-10 w-full md:max-w-3xl max-h-[92vh] md:max-h-[86vh] flex flex-col bg-white dark:bg-slate-900 text-brand-texto dark:text-slate-100 rounded-t-2xl md:rounded-2xl border-t-2 border-x-2 md:border-2 border-brand-texto dark:border-slate-600 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)] transition-colors"
-                data-testid="comments-modal-panel"
-            >
-                <!-- Cabecera compacta: prioriza el título y mantiene las estrellas como dato discreto -->
-                <header class="px-4 sm:px-5 pt-2.5 md:pt-3.5 pb-2.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
-                    <div
-                        class="mx-auto mb-2 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-slate-700 md:hidden"
-                        aria-hidden="true"
-                    />
-                    <div class="flex items-start justify-between gap-3">
+    <BottomSheetDialog
+        :open="isOpen"
+        :labelled-by="titleId"
+        close-label="Cerrar ventana de comentarios"
+        desktop-variant="centered"
+        panel-max-width-class="md:max-w-3xl"
+        panel-max-height-class="max-h-[92vh] md:max-h-[86vh]"
+        panel-class="md:shadow-hard md:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)]"
+        :lock-body-scroll="true"
+        dialog-test-id="comments-modal"
+        backdrop-test-id="comments-modal-backdrop"
+        panel-test-id="comments-modal-panel"
+        handle-test-id="comments-modal-handle"
+        @close="closeModal"
+    >
+        <!-- Cabecera compacta: prioriza el título y mantiene las estrellas como dato discreto -->
+        <header class="px-4 sm:px-5 pt-1 md:pt-3.5 pb-2.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
+            <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2 min-w-0">
                                 <MessageSquare
@@ -208,16 +148,12 @@ onBeforeUnmount(() => {
                             </p>
                         </div>
 
-                        <button
+                        <CloseButton
                             ref="closeButtonRef"
-                            type="button"
-                            class="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border-2 border-transparent text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                             aria-label="Cerrar comentarios"
-                            data-testid="comments-modal-close"
+                            test-id="comments-modal-close"
                             @click="closeModal"
-                        >
-                            <X class="w-5 h-5" aria-hidden="true" />
-                        </button>
+                        />
                     </div>
                 </header>
 
@@ -280,7 +216,5 @@ onBeforeUnmount(() => {
                         {{ getEmptyFilterMessage(selectedFilter) }}
                     </p>
                 </div>
-            </div>
-        </dialog>
-    </Transition>
+    </BottomSheetDialog>
 </template>

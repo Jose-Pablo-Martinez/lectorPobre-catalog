@@ -80,10 +80,15 @@ describe('BaseSelect.vue', () => {
 
         const trigger = wrapper.find('[data-testid="demo-select-trigger"]');
 
-        // Cierre mediante botón close móvil
+        // Cierre mediante botón close móvil y viñeta táctil
         await trigger.trigger('click');
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="demo-select-close"]').classes()).toContain('min-h-[44px]');
         await wrapper.find('[data-testid="demo-select-close"]').trigger('click');
+        expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
+
+        await trigger.trigger('click');
+        await wrapper.find('[data-testid="demo-select-handle"]').trigger('click');
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
 
         // Cierre mediante backdrop móvil
@@ -134,6 +139,21 @@ describe('BaseSelect.vue', () => {
         );
 
         await wrapper.find('[data-testid="demo-select-option-aleatorio"]').trigger('keydown', {
+            key: 'Escape',
+        });
+        expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
+
+        // Arrastre sobre la viñeta móvil actualiza transform inline y Escape en botón cerrar devuelve foco
+        await trigger.trigger('click');
+        const handle = wrapper.find('[data-testid="demo-select-handle"]');
+        const panel = wrapper.find('[data-testid="demo-select-panel"]');
+        await handle.trigger('pointerdown', { clientY: 50 });
+        await handle.trigger('pointermove', { clientY: 74 });
+        expect(panel.attributes('style')).toContain('translateY(24px)');
+        await handle.trigger('pointercancel');
+        expect(panel.attributes('style') ?? '').not.toContain('translateY');
+
+        await wrapper.find('[data-testid="demo-select-close"]').trigger('keydown', {
             key: 'Escape',
         });
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);

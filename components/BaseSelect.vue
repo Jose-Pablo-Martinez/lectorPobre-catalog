@@ -6,8 +6,10 @@
   @satisfies RF-01, RF-04, RF-15, RNF-05
 -->
 <script setup lang="ts">
-import { Check, ChevronDown, X } from 'lucide-vue-next';
+import { Check, ChevronDown } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import CloseButton from '~/components/CloseButton.vue';
+import SheetDragHandle from '~/components/SheetDragHandle.vue';
 
 export interface BaseSelectOption {
     value: string;
@@ -38,11 +40,20 @@ const emit = defineEmits<{
 }>();
 
 const abierto = ref(false);
+const dragOffset = ref(0);
 const containerRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const triggerRef = ref<HTMLButtonElement | null>(null);
 
 const panelId = computed(() => `${props.id}-panel`);
+
+const panelDragStyle = computed<Record<string, string> | undefined>(() => {
+    if (dragOffset.value <= 0) return undefined;
+    return {
+        transform: `translateY(${dragOffset.value}px)`,
+        transition: 'none',
+    };
+});
 
 const etiquetaSeleccionada = computed<string>(
     () => props.options.find((opt) => opt.value === props.modelValue)?.label ?? props.placeholder
@@ -54,6 +65,7 @@ const tituloDialogo = computed<string>(
 
 const cerrar = (devolverFoco = false): void => {
     abierto.value = false;
+    dragOffset.value = 0;
     if (devolverFoco) {
         triggerRef.value?.focus();
     }
@@ -207,28 +219,29 @@ onBeforeUnmount(() => {
             <div
                 v-if="abierto"
                 ref="panelRef"
-                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-6 pt-2.5 px-3 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:z-20 sm:w-64 sm:rounded-xl sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 sm:bg-white sm:dark:bg-slate-800 sm:shadow-hard sm:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] sm:p-1.5"
+                :style="panelDragStyle"
+                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-1.5 pt-0 px-3 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:z-20 sm:w-64 sm:rounded-xl sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 sm:bg-white sm:dark:bg-slate-800 sm:shadow-hard sm:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] sm:p-1.5"
                 :data-testid="`${testIdPrefix}-panel`"
             >
                 <div class="sm:hidden pb-2.5 mb-2 border-b border-zinc-200 dark:border-slate-800">
-                    <div
-                        class="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-slate-700"
-                        aria-hidden="true"
+                    <SheetDragHandle
+                        hide-on-desktop="sm"
+                        aria-label="Cerrar opciones"
+                        :test-id="`${testIdPrefix}-handle`"
+                        @close="cerrar(true)"
+                        @drag-offset="dragOffset = $event"
                     />
                     <div class="flex items-center justify-between gap-2 px-1">
                         <span class="font-display font-extrabold text-sm text-brand-texto dark:text-slate-100">
                             {{ tituloDialogo }}
                         </span>
-                        <button
-                            type="button"
-                            class="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        <CloseButton
+                            size="sm"
                             aria-label="Cerrar opciones"
-                            :data-testid="`${testIdPrefix}-close`"
+                            :test-id="`${testIdPrefix}-close`"
                             @click="cerrar(true)"
                             @keydown="manejarTecladoContenedor"
-                        >
-                            <X class="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        />
                     </div>
                 </div>
 

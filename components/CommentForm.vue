@@ -40,6 +40,7 @@ import {
     type CommentSortOrder,
 } from '~/composables/comments/commentFilters';
 import { COMMENT_MAX_LENGTH, COMMENT_MIN_LENGTH } from '~/composables/useComment';
+import { REVIEW_MESSAGES } from '~/composables/ui/userMessages';
 import {
     getOrCreateUserId,
     getStoredUserReview,
@@ -291,14 +292,14 @@ const ejecutarFetchComment = async (
 
 const validarEnvio = (): string | null => {
     if (!tieneEstrellas.value) {
-        return 'Debes seleccionar una calificación de 1 a 5 estrellas.';
+        return REVIEW_MESSAGES.ratingRequired;
     }
     if (!comentarioVacio.value) {
         if (comentarioLimpio.value.length < COMMENT_MIN_LENGTH) {
-            return `El comentario debe tener al menos ${COMMENT_MIN_LENGTH} caracteres.`;
+            return REVIEW_MESSAGES.commentTooShort(COMMENT_MIN_LENGTH);
         }
         if (comentarioLimpio.value.length > COMMENT_MAX_LENGTH) {
-            return `El comentario no puede superar los ${COMMENT_MAX_LENGTH} caracteres.`;
+            return REVIEW_MESSAGES.commentTooLong(COMMENT_MAX_LENGTH);
         }
     }
     return null;
@@ -325,7 +326,7 @@ const procesarEnvioRating = async (
 
     if (!resRating?.ok) {
         errorGeneral.value =
-            resRating?.error ?? 'Error al registrar tu calificación.';
+            resRating?.error ?? REVIEW_MESSAGES.ratingSaveError;
         return false;
     }
 
@@ -388,7 +389,7 @@ const procesarEnvioComentario = async (
 
     if (!resComment?.ok) {
         errorGeneral.value =
-            resComment?.error ?? 'Error al enviar tu comentario.';
+            resComment?.error ?? REVIEW_MESSAGES.commentSaveError;
         return false;
     }
 
@@ -458,8 +459,7 @@ const manejarSubmit = async (): Promise<void> => {
         stored.updatedAt = new Date().toISOString();
         saveStoredUserReview(props.productoId, stored);
     } catch {
-        errorGeneral.value =
-            'No fue posible conectar con el servidor. Inténtalo más tarde.';
+        errorGeneral.value = REVIEW_MESSAGES.commentNetworkError;
     } finally {
         enviando.value = false;
     }
