@@ -8,6 +8,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.3] - 2026-12-09
+
+### Corregido
+- **Parpadeo blanco inicial (FOUC) en Modo Oscuro (`RF-15`, `RNF-02`):** agregado script síncrono pre-pintado en `nuxt.config.ts` para aplicar `.dark`, `color-scheme: dark` y tokens oscuros base antes del primer pintado cuando `lp:theme === 'dark'` (manteniendo modo claro por defecto para usuarios nuevos), y corregida la sincronización inicial de paleta en `plugins/palette.ts`, `composables/useTheme.ts` (`isDomDarkThemeActive`) y `layouts/default.vue`.
+- **Mensajes de error más claros para el usuario (`RF-04`, `RF-06`, `RF-07`):** reemplazados textos técnicos con símbolos (`<=`, `[1, 5]`) por redacción natural en el rango de precios personalizado y validaciones de reseñas.
+
+### Estandarizado / Refactorizado
+- **Primitivas móviles unificadas (`RNF-05`):** creados `BottomSheetDialog.vue`, `SheetDragHandle.vue` y `CloseButton.vue` (`>= 44×44 px`), estandarizando el estilo visual Neo-Pop, botón de cierre y viñeta táctil interactiva (cierre por toque o arrastre hacia abajo) en `MobileFilterSheet.vue`, `VariantQuickSelectModal.vue`, `CartDrawer.vue`, `CommentsModal.vue` y `BaseSelect.vue`.
+- **Mensajes centralizados:** creado `composables/ui/userMessages.ts` con `validatePriceRange` en `composables/catalog/catalogFilters.ts`.
+
+### Añadido
+- Pruebas unitarias en `tests/unit/SheetPrimitivesAndMessages.test.ts` (`UT-UI-SHEET-01..04`) y actualización de `README.md` (`45 SFCs`), `docs/VyV_LectorPobre.md` (`v1.6`), `tests/unit/useTheme.test.ts`, `tests/unit/layout.test.ts`, `tests/unit/CatalogUiUxComponents.test.ts`, `tests/unit/useCart.test.ts`, `tests/unit/VariantQuickSelectModal.test.ts`, `tests/unit/CommentsModal.test.ts`, `tests/unit/BaseSelect.test.ts` y `tests/unit/CatalogControls.test.ts`.
+
+---
+
 ## [1.9.2] - 2026-12-08
 
 Consolidación en `main` (`#64`, `cd8820b`) junto con `v1.9.0` y `v1.9.1`.
@@ -217,6 +232,7 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
+[1.9.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/cd8820b...HEAD
 [1.9.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/01dce73...cd8820b
 [1.9.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/6b7be1f...01dce73
 [1.9.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b52b74d...6b7be1f

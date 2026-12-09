@@ -176,7 +176,10 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, HMAC verification (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Sanity write client using private token (client.go)
 │
-├── components/                  # Reusable Vue 3 components (42 SFCs)
+├── components/                  # Reusable Vue 3 components (45 SFCs)
+│   ├── BottomSheetDialog.vue    # Standardized Neo-Pop mobile bottom sheet & desktop modal/drawer primitive (RNF-05)
+│   ├── SheetDragHandle.vue      # Interactive top handle bar closing bottom sheets on tap or downward swipe
+│   ├── CloseButton.vue          # Standardized >= 44x44px modal/drawer close button across Lector Pobre
 │   ├── FeaturedProductCard.vue  # Featured "Me lo dijo un periquito..." card with explainability tooltip (RF-21)
 │   ├── DesktopStickySearchBar.vue # Desktop smart sticky quick-search & filter bar (RF-04, RF-18)
 │   ├── CatalogPagination.vue    # Touch-friendly Neo-Pop catalog pagination controls (>= 44px) (RF-19)
@@ -207,7 +210,7 @@ lectorpobre/
 │   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (pure review filtering, sorting & compact summary helpers)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
-│   ├── ui/                      # focusTrap.ts (shared WAI-ARIA dialog focus management)
+│   ├── ui/                      # focusTrap.ts, userMessages.ts (WAI-ARIA dialog focus trap & user-friendly error messages)
 │   ├── content/                 # storeInfoContent.ts, legalTermsContent.ts
 │   ├── useCatalog.ts            # Catalog fetch, filtering, search & sorting (RF-01, RF-04, RF-18)
 │   ├── useCart.ts / useCartFeedback.ts / useVariantQuickSelect.ts / useWhatsApp.ts / useTheme.ts / useStock.ts
@@ -298,7 +301,7 @@ Full technical documentation is available in the [`docs/`](docs/) folder and [`s
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Technology stack rationale |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Coding standards and style guide |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Branching, commits and PR workflow guide |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.5) test plan |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Verification & Validation (V&V v1.6) test plan |
 | [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Sanity NoSQL document model & schema reference (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | Fuzzy search & content-based recommendations ADR |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guide to add K-Means clustering over `product-vectors.json` |
@@ -501,7 +504,10 @@ lectorpobre/
 │   ├── middleware/              # CORS, rate limiting, verificación HMAC (hmac.go, cors.go, ratelimit.go)
 │   └── sanity/                  # Cliente de escritura Sanity (usa token privado) (client.go)
 │
-├── components/                  # Componentes Vue 3 reutilizables (42 SFCs)
+├── components/                  # Componentes Vue 3 reutilizables (45 SFCs)
+│   ├── BottomSheetDialog.vue    # Primitiva unificada Neo-Pop de bottom sheet móvil y modal/drawer de escritorio (RNF-05)
+│   ├── SheetDragHandle.vue      # Viñeta interactiva superior que cierra al tocar o deslizar hacia abajo
+│   ├── CloseButton.vue          # Botón de cierre estandarizado >= 44x44px en modales, filtros y carrito
 │   ├── FeaturedProductCard.vue  # Tarjeta destacada "Me lo dijo un periquito..." con tooltip explicativo (RF-21)
 │   ├── DesktopStickySearchBar.vue # Barra fija inteligente de búsqueda y filtros en escritorio (RF-04, RF-18)
 │   ├── CatalogPagination.vue    # Controles táctiles Neo-Pop de paginación (>= 44px) (RF-19)
@@ -532,7 +538,7 @@ lectorpobre/
 │   ├── catalog/                 # catalogFilters.ts, activeFilterChips.ts, productVariants.ts, productRatingState.ts, useProductCardState.ts, useSmartStickyBar.ts
 │   ├── comments/                # commentFilters.ts (utilidades puras de filtrado, orden y resumen de reseñas)
 │   ├── search/                  # fuseEngine.ts, normalize.ts, types.ts, useSearch.ts
-│   ├── ui/                      # focusTrap.ts (gestión compartida de foco WAI-ARIA en modales)
+│   ├── ui/                      # focusTrap.ts, userMessages.ts (gestión compartida de foco WAI-ARIA y mensajes de error amigables)
 │   ├── content/                 # storeInfoContent.ts, legalTermsContent.ts
 │   ├── useCatalog.ts            # Consulta, filtrado, búsqueda y ordenación (RF-01, RF-04, RF-18)
 │   ├── useCart.ts / useCartFeedback.ts / useVariantQuickSelect.ts / useWhatsApp.ts / useTheme.ts / useStock.ts
@@ -623,7 +629,7 @@ La documentación técnica completa se encuentra en la carpeta [`docs/`](docs/) 
 | [`Stack_Tecnologico_LectorPobre.md`](docs/Stack_Tecnologico_LectorPobre.md) | Justificación del stack tecnológico |
 | [`DEVELOPMENT_GUIDELINES.md`](docs/DEVELOPMENT_GUIDELINES.md) | Estándares de código y guía de estilo |
 | [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Guía de ramas, commits y flujo de Pull Requests |
-| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.5) |
+| [`VyV_LectorPobre.md`](docs/VyV_LectorPobre.md) | Plan de Verificación y Validación (V&V v1.6) |
 | [`Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md`](docs/Explicacion_BaseDatos_NoSQL_Esquemas_LectorPobre.md) | Modelo documental NoSQL en Sanity y referencia de esquemas (v2.0) |
 | [`Analisis_Busqueda_Recomendacion_LectorPobre.md`](docs/Analisis_Busqueda_Recomendacion_LectorPobre.md) | ADR de búsqueda difusa y recomendaciones basadas en contenido |
 | [`COMO_ANADIR_CLUSTERING.md`](docs/COMO_ANADIR_CLUSTERING.md) | Guía para añadir clustering K-Means sobre `product-vectors.json` |
