@@ -12,22 +12,22 @@ export const PRICE_FILTER_MESSAGES = {
 } as const;
 
 export const REVIEW_MESSAGES = {
-    invalidProduct: 'No pudimos identificar este producto. Recarga la página e inténtalo de nuevo.',
+    invalidProduct: 'El periquito no pudo identificar el producto. Recarga la página e inténtalo de nuevo.',
     ratingRequired: 'Selecciona una calificación entre 1 y 5 estrellas.',
     ratingRange: 'La calificación debe ser entre 1 y 5 estrellas.',
-    ratingDuplicate: 'Ya calificaste este producto con la misma puntuación.',
-    ratingSaveError: 'No pudimos guardar tu calificación. Inténtalo de nuevo.',
+    ratingDuplicate: 'Ya calificaste este producto con la misma puntuación antes.',
+    ratingSaveError: 'El periquito no pudo guardar tu calificación. Inténtalo de nuevo.',
     ratingNetworkError:
-        'No fue posible conectar para guardar tu calificación. Inténtalo más tarde.',
+        'El periquito tiene problemas de conexión para guardar tu calificación. Inténtalo más tarde.',
     commentEmpty: 'Escribe un comentario antes de enviarlo.',
     commentTooShort: (min: number): string =>
         `Tu comentario debe tener al menos ${min} caracteres.`,
     commentTooLong: (max: number): string =>
         `Tu comentario no puede superar los ${max} caracteres.`,
-    commentSaveError: 'No pudimos enviar tu comentario. Inténtalo de nuevo.',
-    commentNetworkError: 'No fue posible conectar con el servidor. Inténtalo más tarde.',
+    commentSaveError: 'El periquito no pudo enviar tu comentario. Inténtalo de nuevo.',
+    commentNetworkError: 'El periquito tiene problemas de conexión para enviar tu comentario. Inténtalo más tarde.',
 } as const;
 
 export const STOCK_MESSAGES = {
-    fetchError: 'No se pudo verificar el stock en tiempo real.',
+    fetchError: 'El periquito tiene problemas de conexión para verificar el stock en tiempo real.',
 } as const;
