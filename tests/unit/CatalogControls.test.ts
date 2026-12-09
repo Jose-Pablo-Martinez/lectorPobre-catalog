@@ -172,11 +172,14 @@ describe('PC-ST-CAT-01 & PC-ST-SRCH-01: Controles de Ordenación, Presupuesto y 
         expect(mockCatalogState.seleccionarPresetPrecio).toHaveBeenCalledWith('lt50');
         expect(wrapper.find('[data-testid="price-filter-clear"]').exists()).toBe(true);
 
-        // Rango invertido muestra alerta accesible
+        // Rango invertido muestra alerta accesible con lenguaje natural (sin símbolos <=)
         await wrapper.find('[data-testid="price-min-input"]').setValue('200');
         await wrapper.find('[data-testid="price-max-input"]').setValue('50');
         await wrapper.find('[data-testid="price-custom-apply"]').trigger('click');
-        expect(wrapper.find('[data-testid="price-error-message"]').exists()).toBe(true);
+        const priceErrorEl = wrapper.find('[data-testid="price-error-message"]');
+        expect(priceErrorEl.exists()).toBe(true);
+        expect(priceErrorEl.text()).toContain('precio mínimo no puede ser mayor');
+        expect(priceErrorEl.text()).not.toContain('<=');
 
         // Rango válido limpia error, aplica y muestra indicador activo al colapsar
         await wrapper.find('[data-testid="price-min-input"]').setValue('50');

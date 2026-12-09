@@ -7,6 +7,7 @@
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import DefaultLayout from '~/layouts/default.vue';
+import { PALETA_DARK_BASE } from '~/plugins/palette';
 import { sanitizarHrefWhatsApp, sanitizarUrlRed } from '~/composables/useSafeUrl';
 import { setTheme, THEME_STORAGE_KEY, useTheme } from '~/composables/useTheme';
 
@@ -78,6 +79,26 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
         expect(document.documentElement.classList.contains('dark')).toBe(true);
         expect(toggleBtn.attributes('aria-label')).toBe('Cambiar a modo claro');
         expect(toggleBtn.attributes('title')).toBe('Cambiar a modo claro');
+    });
+
+    it('preserva tokens oscuros cuando html.dark ya venía aplicado antes de montar (anti-FOUC)', () => {
+        localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+        document.documentElement.classList.add('dark');
+        document.documentElement.style.setProperty(
+            '--color-brand-fondo',
+            PALETA_DARK_BASE['--color-brand-fondo']
+        );
+
+        mount(DefaultLayout, {
+            global: {
+                stubs: STUBS_DEFAULT,
+            },
+        });
+
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
+        expect(document.documentElement.style.getPropertyValue('--color-brand-fondo')).toBe(
+            PALETA_DARK_BASE['--color-brand-fondo']
+        );
     });
 
     it('renderiza enlaces de redes sociales y carrito con contraste accesible', () => {

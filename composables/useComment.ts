@@ -13,6 +13,7 @@ import {
     getStoredUserReview,
     saveStoredUserReview,
 } from '~/composables/useReviewStorage';
+import { REVIEW_MESSAGES } from '~/composables/ui/userMessages';
 import type { ApiResponse, CommentPayload, StarRatingValue } from '~/types/api';
 
 export const COMMENT_MAX_LENGTH = 500;
@@ -43,17 +44,17 @@ export function useComment(productoId: string, options: UseCommentOptions = {}) 
         permitirVacio = false
     ): string | null => {
         if (!productoId || productoId.trim().length === 0) {
-            return 'Producto no válido.';
+            return REVIEW_MESSAGES.invalidProduct;
         }
         const limpio = rawText.trim();
         if (limpio.length === 0) {
-            return permitirVacio ? null : 'El comentario no puede estar vacío.';
+            return permitirVacio ? null : REVIEW_MESSAGES.commentEmpty;
         }
         if (limpio.length < COMMENT_MIN_LENGTH) {
-            return `El comentario debe tener al menos ${COMMENT_MIN_LENGTH} caracteres.`;
+            return REVIEW_MESSAGES.commentTooShort(COMMENT_MIN_LENGTH);
         }
         if (limpio.length > COMMENT_MAX_LENGTH) {
-            return `El comentario no puede superar los ${COMMENT_MAX_LENGTH} caracteres.`;
+            return REVIEW_MESSAGES.commentTooLong(COMMENT_MAX_LENGTH);
         }
         return null;
     };
@@ -112,11 +113,10 @@ export function useComment(productoId: string, options: UseCommentOptions = {}) 
                 return true;
             }
 
-            error.value = res?.error ?? 'No fue posible enviar tu comentario.';
+            error.value = res?.error ?? REVIEW_MESSAGES.commentSaveError;
             return false;
         } catch {
-            error.value =
-                'No fue posible conectar con el servidor. Inténtalo más tarde.';
+            error.value = REVIEW_MESSAGES.commentNetworkError;
             return false;
         } finally {
             enviando.value = false;

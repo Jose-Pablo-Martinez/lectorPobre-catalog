@@ -16,7 +16,7 @@ import CartDrawer from '~/components/CartDrawer.vue';
 import VariantQuickSelectModal from '~/components/VariantQuickSelectModal.vue';
 import { useCart } from '~/composables/useCart';
 import { sanitizarUrlRed } from '~/composables/useSafeUrl';
-import { useTheme } from '~/composables/useTheme';
+import { isDomDarkThemeActive, useTheme } from '~/composables/useTheme';
 import { resolverTokensPaleta } from '~/plugins/palette';
 import { resolverClaseVariante, VARIANTES_PERMITIDAS } from '~/plugins/variant';
 import type { ConfiguracionGlobal } from '~/types/sanity';
@@ -26,21 +26,27 @@ const { isDark, toggleTheme, initTheme } = useTheme();
 
 const configGlobal = ref<Partial<ConfiguracionGlobal> | null>(null);
 
-const aplicarTokensTema = (dark: boolean): void => {
-    if (typeof document !== 'undefined') {
-        const tokens = resolverTokensPaleta(configGlobal.value, dark);
-        for (const [key, propVal] of Object.entries(tokens)) {
-            document.documentElement.style.setProperty(key, propVal);
+const syncChangedCssTokens = (tokens: Record<string, string>): void => {
+    if (typeof document === 'undefined') return;
+    const rootStyle = document.documentElement.style;
+    for (const [key, propVal] of Object.entries(tokens)) {
+        if (rootStyle.getPropertyValue(key) !== propVal) {
+            rootStyle.setProperty(key, propVal);
         }
     }
 };
 
-// Sincronización reactiva de tokens CSS de paleta ante cambios de tema claro/oscuro
+const aplicarTokensTema = (dark: boolean): void => {
+    syncChangedCssTokens(resolverTokensPaleta(configGlobal.value, dark));
+};
+
+// Sincronización síncrona de tokens CSS dentro del mismo fotograma que .dark
 watch(
     () => isDark.value,
     (dark) => {
         aplicarTokensTema(dark);
-    }
+    },
+    { flush: 'sync' }
 );
 
 onMounted(() => {
@@ -83,11 +89,9 @@ try {
                     });
                     document.documentElement.classList.add(clase);
 
-                    // Sincronización reactiva inmediata de tokens de paleta
-                    const tokens = resolverTokensPaleta(val, isDark.value);
-                    for (const [key, propVal] of Object.entries(tokens)) {
-                        document.documentElement.style.setProperty(key, propVal);
-                    }
+                    // Sincronización reactiva inmediata de tokens de paleta respetando .dark pre-aplicado
+                    const effectiveDark = isDark.value || isDomDarkThemeActive();
+                    syncChangedCssTokens(resolverTokensPaleta(val, effectiveDark));
                 }
             }
         },

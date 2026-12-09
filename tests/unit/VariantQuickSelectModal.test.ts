@@ -247,6 +247,14 @@ describe('IT-VAR-01: ProductCard con variantes y VariantQuickSelectModal global'
             modalWrapper.find('[data-testid="variant-quick-select-modal"]').exists()
         ).toBe(false);
 
+        // La viñeta superior también permite cerrar el modal en móvil
+        openQuickSelect(PRODUCTO_CON_VARIANTES);
+        await flushPromises();
+        await modalWrapper.find('[data-testid="quick-select-handle"]').trigger('click');
+        expect(
+            modalWrapper.find('[data-testid="variant-quick-select-modal"]').exists()
+        ).toBe(false);
+
         // Reabrir y pulsar "Ver ficha completa" cierra modal
         openQuickSelect(PRODUCTO_CON_VARIANTES);
         await flushPromises();

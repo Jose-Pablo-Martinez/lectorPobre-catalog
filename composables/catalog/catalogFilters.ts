@@ -12,6 +12,7 @@ import {
     getVariantStock,
     hasProductVariants,
 } from '~/composables/catalog/productVariants';
+import { PRICE_FILTER_MESSAGES } from '~/composables/ui/userMessages';
 import type {
     CriterioOrdenCatalogo,
     Producto,
@@ -95,18 +96,29 @@ function tieneValorNoVacio(valor: unknown): boolean {
 }
 
 /**
- * Detecta si un rango personalizado contiene límites no válidos, negativos o invertidos (`min > max`).
+ * Valida un rango de precio personalizado y devuelve un mensaje claro para el usuario
+ * si algún monto es inválido o si el mínimo supera al máximo; retorna `null` si es válido.
  */
-export function esRangoPrecioInvalido(minRaw: unknown, maxRaw: unknown): boolean {
+export function validatePriceRange(minRaw: unknown, maxRaw: unknown): string | null {
     const hasMin = tieneValorNoVacio(minRaw);
     const hasMax = tieneValorNoVacio(maxRaw);
     const min = sanitizarPrecioLimite(minRaw);
     const max = sanitizarPrecioLimite(maxRaw);
 
     if ((hasMin && min === null) || (hasMax && max === null)) {
-        return true;
+        return PRICE_FILTER_MESSAGES.invalidAmount;
     }
-    return min !== null && max !== null && min > max;
+    if (min !== null && max !== null && min > max) {
+        return PRICE_FILTER_MESSAGES.minGreaterThanMax;
+    }
+    return null;
+}
+
+/**
+ * Detecta si un rango personalizado contiene límites no válidos, negativos o invertidos (`min > max`).
+ */
+export function esRangoPrecioInvalido(minRaw: unknown, maxRaw: unknown): boolean {
+    return validatePriceRange(minRaw, maxRaw) !== null;
 }
 
 /**

@@ -3,6 +3,7 @@
 @import 'tailwindcss/utilities';
 
 :root {
+  color-scheme: light;
   /* Paleta Oficial Lector Pobre (Rosa Mexicano, Azul Maya, Amarillo Cempasúchil, Verde Pastel Mérida — RF-15) */
   --color-brand-primario: #e4007c;
   --color-brand-secundario: #0091d5;
@@ -261,6 +262,7 @@ input[type="search"]::-webkit-search-results-decoration {
    Modo Oscuro (Dark Mode): Jerarquía de elevación sin negros puros y contraste accesible
    ============================================================================== */
 html.dark {
+  color-scheme: dark;
   /* Fondo y texto general: sin negros puros */
   --color-brand-fondo: #0f1217;
   --color-brand-texto: #f1f5f9;
@@ -287,6 +289,15 @@ html.dark {
 html.dark body {
   background-color: var(--color-brand-fondo, #0f1217);
   color: var(--color-brand-texto, #f1f5f9);
+}
+
+/* Suprime transiciones CSS en un solo fotograma al conmutar claro/oscuro para evitar jank de 100+ nodos */
+html.theme-switching.theme-switching,
+html.theme-switching.theme-switching *,
+html.theme-switching.theme-switching *::before,
+html.theme-switching.theme-switching *::after {
+  transition-duration: 0ms;
+  transition-delay: 0ms;
 }
 
 /* Adaptación de variantes en modo oscuro */

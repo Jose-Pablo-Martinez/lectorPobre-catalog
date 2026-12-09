@@ -28,9 +28,11 @@ import {
 import {
     parseSubcategoryFilterParam,
     resolverCriterioOrden,
+    validatePriceRange,
     type CriterioOrdenCatalogo,
     type FiltroPrecioPreset,
 } from '~/composables/catalog/catalogFilters';
+import { PRICE_FILTER_MESSAGES } from '~/composables/ui/userMessages';
 import { useSmartStickyBar } from '~/composables/catalog/useSmartStickyBar';
 import type { Suggestion } from '~/composables/search/types';
 import { useAnalytics } from '~/composables/useAnalytics';
@@ -215,14 +217,18 @@ const manejarSeleccionPresetPrecio = (preset: FiltroPrecioPreset): void => {
 };
 
 const manejarAplicarRangoPrecio = (): void => {
+    const mensajeError = validatePriceRange(inputPrecioMin.value, inputPrecioMax.value);
+    if (mensajeError) {
+        errorRangoPrecio.value = mensajeError;
+        return;
+    }
     errorRangoPrecio.value = '';
     const aplicado = aplicarRangoPrecioPersonalizado(
         inputPrecioMin.value,
         inputPrecioMax.value
     );
     if (!aplicado) {
-        errorRangoPrecio.value =
-            'Ingresa montos válidos iguales o mayores a 0 (mínimo <= máximo).';
+        errorRangoPrecio.value = PRICE_FILTER_MESSAGES.invalidAmount;
     }
 };
 

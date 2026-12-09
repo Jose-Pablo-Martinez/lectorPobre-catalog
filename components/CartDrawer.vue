@@ -7,15 +7,16 @@
   @satisfies RF-14, RF-15, RF-17, RNF-05
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed } from 'vue';
 import {
     Image as ImageIcon,
     Minus,
     Plus,
     ShoppingBag,
     Trash2,
-    X,
 } from 'lucide-vue-next';
+import BottomSheetDialog from '~/components/BottomSheetDialog.vue';
+import CloseButton from '~/components/CloseButton.vue';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import TermsNoticeLink from '~/components/TermsNoticeLink.vue';
 import WhatsAppButton from '~/components/WhatsAppButton.vue';
@@ -73,84 +74,53 @@ const obtenerHrefItem = (item: CartItem): string => {
 const obtenerNombreAccesibleItem = (item: CartItem): string =>
     item.variantLabel ? `${item.nombre} (${item.variantLabel})` : item.nombre;
 
-const manejarKeydown = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape' && isOpen.value) {
-        closeCart();
-    }
-};
-
 const obtenerMiniatura = (imagen?: SanityImage): string | null => {
     if (!imagen) return null;
     return urlFor(imagen, { width: 160, height: 160, preset: 'thumb' });
 };
-
-onMounted(() => {
-    if (typeof globalThis.addEventListener === 'function') {
-        globalThis.addEventListener('keydown', manejarKeydown);
-    }
-});
-
-onBeforeUnmount(() => {
-    if (typeof globalThis.removeEventListener === 'function') {
-        globalThis.removeEventListener('keydown', manejarKeydown);
-    }
-});
 </script>
 
 <template>
-    <Transition name="lp-drawer">
-        <dialog
-            v-if="isOpen"
-            open
-            class="fixed inset-0 z-50 flex justify-end items-end md:items-stretch w-full h-full max-w-none max-h-none m-0 p-0 bg-transparent border-0"
-            aria-modal="true"
-            aria-labelledby="cart-drawer-title"
-            data-testid="cart-drawer"
-        >
-            <!-- Fondo semitransparente -->
-            <div
-                class="lp-overlay-backdrop fixed inset-0 bg-zinc-900/50 backdrop-blur-[1px] transition-opacity"
-                aria-hidden="true"
-                @click="closeCart"
-                @keydown="manejarKeydown"
-            />
-
-            <!-- Panel del cotizador -->
-            <aside
-                class="lp-drawer-panel relative z-10 w-full max-h-[88vh] md:max-h-none md:max-w-md bg-zinc-50 dark:bg-slate-900 text-zinc-900 dark:text-slate-100 rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l border-zinc-200 dark:border-slate-800 shadow-xl flex flex-col justify-between overflow-hidden transition-colors"
-            >
-            <!-- Encabezado -->
-            <header class="flex items-center justify-between px-5 py-4 bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-800">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-lg bg-brand-secundario/10 dark:bg-sky-950/40 text-brand-secundario dark:text-sky-300">
-                        <ShoppingBag class="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                        <h2
-                            id="cart-drawer-title"
-                            class="font-display font-bold text-lg text-zinc-900 dark:text-slate-100 leading-tight"
-                        >
-                            Mi carrito de compras
-                        </h2>
-                        <p class="font-sans text-xs text-zinc-500 dark:text-slate-400">
-                            {{ totalItems }} {{ totalItems === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
-                        </p>
-                    </div>
+    <BottomSheetDialog
+        :open="isOpen"
+        labelled-by="cart-drawer-title"
+        close-label="Cerrar lista de pedido"
+        desktop-variant="drawer-right"
+        panel-max-width-class="md:max-w-md"
+        dialog-test-id="cart-drawer"
+        backdrop-test-id="cart-drawer-backdrop"
+        panel-test-id="cart-drawer-panel"
+        handle-test-id="cart-drawer-handle"
+        @close="closeCart"
+    >
+        <!-- Encabezado -->
+        <header class="flex items-center justify-between gap-2 px-4 md:px-5 pt-1 md:pt-4 pb-3.5 bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-800 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="p-2 rounded-lg bg-brand-secundario/10 dark:bg-sky-950/40 text-brand-secundario dark:text-sky-300 shrink-0">
+                    <ShoppingBag class="w-5 h-5" aria-hidden="true" />
                 </div>
+                <div class="min-w-0">
+                    <h2
+                        id="cart-drawer-title"
+                        class="font-display font-bold text-lg text-zinc-900 dark:text-slate-100 leading-tight truncate"
+                    >
+                        Mi carrito de compras
+                    </h2>
+                    <p class="font-sans text-xs text-zinc-500 dark:text-slate-400">
+                        {{ totalItems }} {{ totalItems === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
+                    </p>
+                </div>
+            </div>
 
-                <button
-                    type="button"
-                    class="p-2 rounded-full bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario/40 cursor-pointer"
-                    aria-label="Cerrar lista de pedido"
-                    data-testid="close-cart-button"
-                    @click="closeCart"
-                >
-                    <X class="w-5 h-5" aria-hidden="true" />
-                </button>
-            </header>
+            <CloseButton
+                aria-label="Cerrar lista de pedido"
+                test-id="close-cart-button"
+                @click="closeCart"
+            />
+        </header>
 
-            <!-- Cuerpo con lista de productos -->
-            <div class="flex-1 overflow-y-auto p-5 space-y-3">
+        <!-- Cuerpo con lista de productos -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-3 bg-zinc-50/70 dark:bg-slate-900">
                 <div
                     v-if="items.length === 0"
                     class="py-12 px-4 text-center bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm space-y-3 transition-colors"
@@ -264,7 +234,7 @@ onBeforeUnmount(() => {
             <!-- Pie con resumen y CTA de WhatsApp -->
             <footer
                 v-if="items.length > 0"
-                class="p-5 bg-white dark:bg-slate-900 border-t border-zinc-200 dark:border-slate-800 space-y-4"
+                class="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-zinc-200 dark:border-slate-800 space-y-4 shrink-0"
             >
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -303,7 +273,5 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
             </footer>
-        </aside>
-        </dialog>
-    </Transition>
+    </BottomSheetDialog>
 </template>

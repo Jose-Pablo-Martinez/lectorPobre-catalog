@@ -170,6 +170,20 @@ describe('UT-VUE-14 & UT-VUE-15: Plugin de Paleta de Colores (RF-15)', () => {
 
             styleEl.remove();
             await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+
+            // También resiste errores de acceso a localStorage sin bloquear hidratación
+            const getItemSpy = vi
+                .spyOn(Storage.prototype, 'getItem')
+                .mockImplementation(() => {
+                    throw new Error('blocked');
+                });
+            try {
+                await expect(
+                    (nuxtPlugin as unknown as () => Promise<void>)()
+                ).resolves.toBeUndefined();
+            } finally {
+                getItemSpy.mockRestore();
+            }
         } finally {
             styleEl.remove();
             localStorage.removeItem('lp:theme');
