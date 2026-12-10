@@ -36,6 +36,7 @@ Este archivo define las reglas operativas obligatorias para cualquier agente IA 
 | Diseño visual Neo-Pop, Mobile-First, Dark Mode y UI/UX | `docs/contextoIADisenio.md` |
 | Implementación `v1.9.0`–`v1.9.2` (Variantes, Skeletons y Refactorización) | `docs/planImplementacion_v1.9.0_variantes.md`, `docs/planImplementacion_v1.9.1_skeletons.md`, `docs/planImplementacion_v1.9.2_refactor_paginas.md` |
 | Implementación Release 2 (Panel de Control, Meta, CSV v2) | `docs/panelControlImplementacion.md` |
+| Redacción de Pull Requests, limpieza de `develop` y activación de releases | `.agents/skills/pr-release-guide/SKILL.md` |
 | Control de versiones, historial de cambios y notas de release | `CHANGELOG.md` y `.github/release.yml` |
 
 ---
@@ -97,7 +98,7 @@ pnpm run generate
 - **Divide siempre el trabajo en múltiples commits atómicos por responsabilidad/capa** ordenados por dependencia (esquemas/tipos → backend Go → lógica/composables → UI → tests → docs/config; usa 1 solo commit únicamente si todo es un cambio pequeño cohesivo). Cada commit debe dejar el repositorio en estado coherente y compilable.
 - **Control de versiones (`CHANGELOG.md`) y GitHub Release Notes (`.github/release.yml`):**
   - Ante cambios relevantes (nuevas funcionalidades, correcciones, seguridad, rendimiento o refactorizaciones mayores) o al preparar un release `develop` → `main`, actualiza `CHANGELOG.md` en español siguiendo **Keep a Changelog** y **SemVer** (incluyendo enlaces de comparación al pie del archivo).
-  - Al preparar o auditar un PR (vía `.agents/skills/check-pr/SKILL.md`), recomienda siempre las **etiquetas (labels) de GitHub definidas en `.github/release.yml`** (`breaking-change`/`semver-major`, `security`, `enhancement`/`feat`/`feature`, `bug`/`fix`, `perf`/`ui/ux`/`a11y`, `refactor`/`test`, `documentation`/`docs`, `ci`/`chore`/`dependencies`, o `ignore-for-release`/`skip-changelog`) para que *Generate release notes* clasifique el PR automáticamente.
+  - Al preparar o auditar un PR (vía `.agents/skills/check-pr/SKILL.md` y `.agents/skills/pr-release-guide/SKILL.md`), recomienda siempre las **etiquetas (labels) de GitHub definidas en `.github/release.yml`**, usa `ignore-for-release` en PRs contenedores `develop` → `main` y entrega al usuario el recordatorio obligatorio post-merge (`git fetch origin; git checkout develop; git merge --ff-only origin/main; git push origin develop` y, si publica versión, `git tag -a vX.Y.Z` desde `main`).
   - En PRs de release `develop` → `main`, utiliza título en inglés `release(vX.Y.Z): <resumen>` y descripción en español siguiendo `.github/PULL_REQUEST_TEMPLATE.md`.
 - Al finalizar cualquier tarea o al ejecutar `/check-pr`, entrega siempre al usuario:
   1. Un resumen claro de los archivos tocados y resultados reales obtenidos (`go test`, `go vet`, `vue-tsc`, cobertura `>= 90 %`, `pnpm run generate`).
