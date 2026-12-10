@@ -3,23 +3,89 @@ name: Lighthouse CI
 on:
   deployment_status:
 
+# Menor privilegio a nivel global
 permissions:
   contents: read
 
+concurrency:
+  group: lighthouse-${{ github.event.deployment.sha }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   lighthouse:
-    if: github.event.deployment_status.state == 'success'
-    runs-on: ubuntu-latest
+    name: Lighthouse CI Audit
+    if: github.event.deployment_status.state == 'success' && github.event.deployment_status.target_url != ''
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout deployed commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
+
+      - name: Resolve deployment URLs & check accessibility
+        id: resolve-urls
+        env:
+          TARGET_URL: ${{ github.event.deployment_status.target_url }}
+          HAS_LHCI_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN != '' }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          if [ "${HAS_LHCI_TOKEN}" != "true" ]; then
+            echo "::warning::LHCI_GITHUB_APP_TOKEN no está configurado; Lighthouse ejecutará la auditoría pero no publicará status checks detallados en el PR."
+          fi
+
+          BASE_URL="${TARGET_URL%/}"
+          CURL_HEADERS=()
+          if [ -n "${VERCEL_BYPASS}" ]; then
+            CURL_HEADERS+=(-H "x-vercel-protection-bypass: ${VERCEL_BYPASS}" -H "x-vercel-set-bypass-cookie: true")
+          fi
+
+          HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}" || echo "000")"
+          if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ]; then
+            echo "::warning::El despliegue ${BASE_URL} devolvió HTTP ${HTTP_STATUS} por Vercel Deployment Protection. Configura el secret VERCEL_AUTOMATION_BYPASS_SECRET para auditar Previews protegidos."
+            echo "accessible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${HTTP_STATUS}" = "000" ] || [ "${HTTP_STATUS}" -ge 400 ]; then
+            echo "Error: el despliegue ${BASE_URL} respondió HTTP ${HTTP_STATUS}." >&2
+            exit 1
+          fi
+
+          PRODUCT_PATH="$(
+            curl -sSfL --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}/sitemap.xml" 2>/dev/null \
+              | grep -oE '/product/[^<"[:space:]]+' \
+              | head -n 1 || true
+          )"
+          PRODUCT_URL=""
+          if [ -n "${PRODUCT_PATH}" ]; then
+            PRODUCT_URL="${BASE_URL}${PRODUCT_PATH}"
+          fi
+
+          {
+            echo "base_url=${BASE_URL}"
+            echo "product_url=${PRODUCT_URL}"
+            echo "accessible=true"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Run Lighthouse CI
+        if: steps.resolve-urls.outputs.accessible == 'true'
+        env:
+          LHCI_BASE_URL: ${{ steps.resolve-urls.outputs.base_url }}
+          LHCI_PRODUCT_URL: ${{ steps.resolve-urls.outputs.product_url }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.deployment.sha }}
+          LHCI_BUILD_CONTEXT__CURRENT_BRANCH: ${{ github.event.deployment.ref }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           npm install -g --ignore-scripts @lhci/cli@0.14.0
-          lhci autorun
-        env:
-          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
-          LHCI_BUILD_CONTEXT__CURRENT_BRANCH: ${{ github.ref_name }}
+          lhci autorun --config=./lighthouserc.cjs
