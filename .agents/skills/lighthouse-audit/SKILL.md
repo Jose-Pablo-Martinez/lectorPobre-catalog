@@ -40,7 +40,7 @@ Revisa todo archivo nuevo o modificado contra estos cuatro bloques:
 - **Tamaño de bundle JS:** evita importar librerías pesadas de forma síncrona cuando no se necesiten en la carga inicial.
 
 ### 2.2. Accessibility (`WCAG 2.2 AA`, objetivo `1.00`)
-- **Prohibited ARIA attributes (`role` requerido):** nunca coloques `aria-label` o `aria-labelledby` sobre `<div>` o `<span>` genéricos sin rol semántico válido; para resúmenes de estrellas u objetos gráficos compuestos usa `role="img"` (ej. `StarRating.vue`, `CommentItemCard.vue`, `ProductCard.vue`).
+- **Prohibited ARIA attributes y SonarQube `S6819`:** nunca coloques `aria-label`, `aria-labelledby` ni `role="img"` sobre `<div>` o `<span>` genéricos (Lighthouse prohíbe ARIA en `generic`, y SonarQube `S6819` prohíbe `role="img"` en contenedores no gráficos). Para resúmenes de estrellas u objetos visuales en HTML usa `<span class="sr-only">...</span>` junto a iconos `aria-hidden="true"` (ej. `StarRating.vue`, `CommentItemCard.vue`, `ProductCard.vue`), o reserva `role="img"` exclusivamente para `<svg>`/`<img>` nativos.
 - **Contraste de color (`>= 4.5:1` texto normal; `>= 3:1` UI/texto grande):** verifica en Light Mode y Dark Mode (`html.dark`). Respeta los tokens accesibles (como `--color-brand-secundario: #0073a8`, `dark:text-sky-400` en textos secundarios sobre `bg-slate-900` y `text-zinc-600` sobre `bg-zinc-50`).
 - **Objetivos táctiles y navegación:** controles interactivos `>= 44×44 px` (`min-h-[44px]`), jerarquía secuencial de encabezados (`<h1>` → `<h2>` → `<h3>`), HTML semántico nativo (`S6819`) y foco visible sin quedar oculto tras barras sticky.
 
