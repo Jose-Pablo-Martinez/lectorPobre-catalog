@@ -42,7 +42,13 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         expect(wrapper.text()).toContain('Llavero Totoro Esmaltado');
         expect(wrapper.text()).toContain('Llaveros');
         expect(wrapper.find('[data-testid="product-price"]').text()).toBe('$120.00 MXN');
-        expect(wrapper.find('[data-testid="product-image-placeholder"]').exists()).toBe(true);
+        const placeholder = wrapper.find('[data-testid="product-image-placeholder"]');
+        expect(placeholder.exists()).toBe(true);
+        expect(placeholder.classes()).toContain('text-zinc-600');
+        const ratingBadge = wrapper.find('[data-testid="product-rating-badge"]');
+        expect(ratingBadge.exists()).toBe(true);
+        expect(ratingBadge.attributes('role')).toBeUndefined();
+        expect(ratingBadge.find('.sr-only').text()).toBe('Calificación promedio 4.9 de 5');
         expect(wrapper.find('[data-testid="stock-disponible"]').exists()).toBe(false);
 
         const addBtn = wrapper.find('[data-testid="add-to-order-button"]');

@@ -30,9 +30,9 @@ const formattedDate = computed<string>(() =>
         <div
             v-if="isValidStarRating(comment.calificacion)"
             class="inline-flex items-center gap-0.5 mb-1"
-            :aria-label="`${comment.calificacion} de 5 estrellas`"
             data-testid="comment-stars"
         >
+            <span class="sr-only">{{ comment.calificacion }} de 5 estrellas</span>
             <Star
                 v-for="s in 5"
                 :key="s"
@@ -47,7 +47,7 @@ const formattedDate = computed<string>(() =>
         </div>
 
         <p
-            class="font-sans text-sm text-zinc-800 dark:text-slate-100 leading-relaxed break-words [overflow-wrap:anywhere] whitespace-pre-line"
+            class="font-sans text-sm text-zinc-800 dark:text-slate-100 leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line"
         >
             {{ comment.texto }}
         </p>

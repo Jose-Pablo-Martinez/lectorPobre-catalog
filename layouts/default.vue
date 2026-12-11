@@ -157,20 +157,24 @@ const urlYouTube = computed(() =>
                     class="inline-flex items-center gap-2.5 sm:gap-4 min-h-[44px] py-0.5 sm:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
                     aria-label="Ir al inicio del catálogo de Lector Pobre"
                 >
-                    <img
-                        src="/logo.png"
-                        alt="Logotipo de Lector Pobre"
-                        class="h-14 sm:h-24 md:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105 shrink-0"
-                        width="104"
-                        height="96"
-                        loading="eager"
-                        decoding="async"
-                    />
+                    <picture class="shrink-0">
+                        <source srcset="/logo.webp" type="image/webp" />
+                        <img
+                            src="/logo.png"
+                            alt="Logotipo de Lector Pobre"
+                            class="h-14 sm:h-24 md:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+                            width="122"
+                            height="112"
+                            loading="eager"
+                            decoding="async"
+                            fetchpriority="high"
+                        />
+                    </picture>
                     <div class="flex flex-col justify-center">
                         <span class="font-display font-extrabold text-lg sm:text-2xl tracking-tight text-zinc-900 dark:text-slate-100 leading-none group-hover:text-brand-primario transition-colors">
                             {{ nombreSitio }}
                         </span>
-                        <span class="font-sans text-[11px] sm:text-sm font-semibold text-brand-secundario tracking-wide mt-0.5 sm:mt-1">
+                        <span class="font-sans text-[11px] sm:text-sm font-semibold text-brand-secundario dark:text-sky-400 tracking-wide mt-0.5 sm:mt-1">
                             Arte &amp; Artesanías
                         </span>
                     </div>

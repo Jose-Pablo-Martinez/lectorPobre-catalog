@@ -120,4 +120,25 @@ describe('UT-VUE-17: Plugin de Variante Visual (RF-16)', () => {
             vi.resetModules();
         }
     });
+
+    it('el plugin Nuxt ejecuta la inyección síncrona completa en SSR cuando window es undefined', async () => {
+        vi.resetModules();
+        const useHeadMock = vi.fn();
+        vi.stubGlobal('defineNuxtPlugin', (cb: () => Promise<void>) => cb);
+        vi.stubGlobal('window', undefined);
+        vi.stubGlobal('document', undefined);
+        vi.stubGlobal('useHead', useHeadMock);
+
+        try {
+            const { default: nuxtPlugin, hasHydratedVariantClass: hasHydratedInSsr } = await import(
+                '~/plugins/variant'
+            );
+            expect(hasHydratedInSsr()).toBe(false);
+            await expect((nuxtPlugin as unknown as () => Promise<void>)()).resolves.toBeUndefined();
+            expect(useHeadMock).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.unstubAllGlobals();
+            vi.resetModules();
+        }
+    });
 });
