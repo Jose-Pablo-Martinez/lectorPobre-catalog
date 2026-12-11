@@ -34,6 +34,7 @@ Este archivo define las reglas operativas obligatorias para cualquier agente IA 
 | Plan de pruebas, cobertura y matriz VyV | `docs/VyV_LectorPobre.md` (v1.5) |
 | Estándares de código, Go/TS/Vue/Tailwind y contratos API | `docs/DEVELOPMENT_GUIDELINES.md` |
 | Diseño visual Neo-Pop, Mobile-First, Dark Mode y UI/UX | `docs/contextoIADisenio.md` |
+| Auditoría Lighthouse CI (Performance, Accessibility, Best Practices, SEO) | `.agents/skills/lighthouse-audit/SKILL.md`, `lighthouserc.cjs` y `.github/workflows/lighthouse.yml` |
 | Implementación `v1.9.0`–`v1.9.2` (Variantes, Skeletons y Refactorización) | `docs/planImplementacion_v1.9.0_variantes.md`, `docs/planImplementacion_v1.9.1_skeletons.md`, `docs/planImplementacion_v1.9.2_refactor_paginas.md` |
 | Implementación Release 2 (Panel de Control, Meta, CSV v2) | `docs/panelControlImplementacion.md` |
 | Redacción de Pull Requests, limpieza de `develop` y activación de releases | `.agents/skills/pr-release-guide/SKILL.md` |
@@ -61,7 +62,7 @@ Este archivo define las reglas operativas obligatorias para cualquier agente IA 
   - Usa Vue 3.5 nativo (*Reactive Props Destructure* directo en `defineProps` sin variable intermedia, `defineModel`, `useTemplateRef`, `useId`, `shallowRef`/`markRaw`) y limpia timers/listeners en `onBeforeUnmount`.
   - `<script setup lang="ts">` solo para presentación y eventos; lógica/estado en `composables/`, SSR-safe (`import.meta.client` y `useState`), respetando sin romper las claves históricas en `types/sanity.ts`.
   - **Prohibido `v-html`**; usar `useSeoMeta` en páginas de producto y `ProtectedImage.vue` (`/api/media`) para imágenes de catálogo.
-  - **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals:** diseña primero para `360×800 px` y escala progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `2.4.11` (barras sticky sin tapar el foco), `aria-live`, focus trap y `env(safe-area-inset-*)` en drawers/sheets, `LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`, contraste `>= 4.5:1`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`) (aplicar obligatoriamente la skill `ui-ux-quality` en `.agents/skills/ui-ux-quality/SKILL.md` en cualquier cambio de UI).
+  - **UI/UX Mobile-First + WCAG 2.2 AA + Core Web Vitals:** diseña primero para `360×800 px` y escala progresivamente (`sm:`, `md:`, `lg:`). Priorizar bajo ruido visual, consistencia, objetivos táctiles `>= 44×44 px`, `2.4.11` (barras sticky sin tapar el foco), `aria-live`, focus trap y `env(safe-area-inset-*)` en drawers/sheets, `LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`, contraste `>= 4.5:1`, Dark Mode (`lp:theme`), `prefers-reduced-motion` y **cero emojis** (solo `lucide-vue-next`) (aplicar obligatoriamente la skill `ui-ux-quality` en `.agents/skills/ui-ux-quality/SKILL.md` en cualquier cambio de UI, y validar `lighthouse-audit` en `.agents/skills/lighthouse-audit/SKILL.md` antes de darlo por terminado).
 
 ---
 
@@ -89,6 +90,7 @@ pnpm run generate
 
 - Si modificas `sanity/schemaTypes/**`, regenera y valida `types/sanity.ts` (`sanity schema extract` + `sanity typegen generate` en `sanity/`).
 - Si modificas rutas o UI crítica y existe servidor/`BASE_URL` activo, ejecuta `pnpm exec playwright test` sobre las specs correspondientes.
+- Si modificas frontend (`components/`, `pages/`, `layouts/`, `assets/css/`, `plugins/`, `public/`, `nuxt.config.ts`, `vercel.json`, `lighthouserc.cjs`), ejecuta obligatoriamente la verificación de `.agents/skills/lighthouse-audit/SKILL.md` antes de cerrar la tarea.
 
 ---
 
