@@ -8,6 +8,24 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.4] - 2026-12-10
+
+### Rendimiento
+- **Optimización de carga inicial y LCP (`RNF-02`):** conversión y redimensionado de `/logo.png` (`556×512`, `128.5 KiB`) a `public/logo.webp` (`244×224`, `16.8 KiB`) servido mediante `<picture>` con `fetchpriority="high"` en `layouts/default.vue`.
+- **Fuentes no bloqueantes:** carga asíncrona de Google Fonts en `nuxt.config.ts` (`rel="preload" as="style"` + `media="print" onload="this.media='all'"` con respaldo `<noscript>`).
+- **Hidratación SSG sin refetches redundantes:** omisión de consultas de red en segundo plano hacia Sanity en `plugins/palette.ts` y `plugins/variant.ts` cuando el HTML prerenderizado ya hidrató paleta y variante visual.
+
+### Corregido / Accesibilidad (`RNF-05`)
+- **Cumplimiento conjunto Lighthouse ARIA + SonarQube `S6819`:** reemplazo de `role="img"` / `aria-label` sobre `<div>` por etiquetas accesibles `<span class="sr-only">` con `<Star aria-hidden="true" />` en `StarRating.vue`, `CommentItemCard.vue` y `ProductCard.vue`, más eliminación de la clase redundante `break-words` frente a `[overflow-wrap:anywhere]` en `CommentItemCard.vue`.
+- **Contraste WCAG 2.2 AA (`>= 4.5:1`):** ajuste de `--color-brand-secundario` (`#0091d5` → `#0073a8` en `assets/css/global.css`, `plugins/palette.ts` y `PurchaseFlowDiagram.vue`), `dark:text-sky-400` en el subtítulo del header y `text-zinc-600` en el placeholder de `ProductCard.vue`.
+- **Cobertura `>= 90 %` en código nuevo:** adición de pruebas SSR (`window: undefined`, `document: undefined`) en `tests/unit/palette.test.ts` (`98.61 %` líneas / `93.54 %` ramas) y `tests/unit/variant.test.ts` (`93.02 %` líneas / `90.32 %` ramas).
+
+### Infraestructura CI y Gobernanza
+- **Lighthouse CI (`ci`):** actualización a `@lhci/cli@0.17.0`, detección de redirección SSO / bucle `307` en `.github/workflows/lighthouse.yml`, bypass aislado por cookie mediante `scripts/lhci-vercel-bypass.cjs` (`disableStorageReset: true`) sin fuga de cabeceras CORS a terceros, auditoría de Producción sobre el alias público `https://lectorpobre.vercel.app` con SEO estricto y aserciones SEO granulares en Previews (`lighthouserc.cjs`).
+- **Gobernanza de agentes:** creación de `.agents/skills/lighthouse-audit/SKILL.md` e integración en `AGENTS.md`, `quality-security-sonarqube.md`, `check-pr` y `ui-ux-quality`.
+
+---
+
 ## [1.9.3] - 2026-12-09
 
 ### Corregido
@@ -232,7 +250,8 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
-[1.9.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/cd8820b...HEAD
+[1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...HEAD
+[1.9.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/cd8820b...b9dd240
 [1.9.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/01dce73...cd8820b
 [1.9.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/6b7be1f...01dce73
 [1.9.0]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b52b74d...6b7be1f

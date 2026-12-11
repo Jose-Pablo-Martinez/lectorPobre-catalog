@@ -23,7 +23,7 @@ De acuerdo con `lighthouserc.cjs` y `.github/workflows/lighthouse.yml` (`@lhci/c
   - `Performance >= 0.90` (`error`)
   - `Accessibility >= 0.90` (`error`, objetivo práctico `1.00`)
   - `Best Practices >= 0.85` (`warn`, objetivo `0` errores en consola/CSP)
-  - `SEO`: en Producción (`main`, `LHCI_IS_PRODUCTION=true`) exige **`>= 0.90` (`error`)**; en Previews (`develop`/PRs) usa **`warn >= 0.80` + `is-crawlable: off`** porque Vercel inyecta `X-Robots-Tag: noindex` en Previews.
+  - `SEO`: en Producción (`main`, `LHCI_IS_PRODUCTION=true`, auditado sobre el alias público `https://lectorpobre.vercel.app`) exige **`>= 0.90` (`error`)**; en Previews (`develop`/PRs) Vercel inyecta `X-Robots-Tag: noindex`, por lo que desactiva `is-crawlable` y valida individualmente como `error` las auditorías SEO de código (`document-title`, `meta-description`, `http-status-code`, `link-text`, `crawlable-anchors`, `robots-txt`, más `canonical: warn`).
 - **Bypass de Vercel Deployment Protection:** si un Preview requiere autenticación, se gestiona únicamente vía cookie con `scripts/lhci-vercel-bypass.cjs` + `settings.disableStorageReset: true`. **Nunca** agregues `extraHeaders` globales (filtran headers a terceros como Google Fonts o Sanity y provocan errores CORS) ni pongas tokens/secretos en URLs.
 
 ---
