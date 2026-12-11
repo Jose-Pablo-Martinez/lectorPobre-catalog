@@ -802,15 +802,15 @@ Para combinar simplicidad operativa y respuesta rápida, la integración se dise
 #### 1. Principio arquitectónico y alcance de datos
 
 - **Separación de responsabilidades (*Polyglot Persistence*):**
-  - La **app móvil/tableta/PC (SQL)** administra ventas presenciales, cortes de caja, movimientos de inventario (*kardex*) y caché local de miniaturas.
-  - **Sanity (NoSQL)** sigue siendo el CMS de la tienda pública web (textos, SEO, categorías, reseñas, imágenes en CDN).
-- **Granularidad del CSV v2:** Cada fila del archivo CSV representa **1 unidad inventariable/vendible** (1 variante si el producto tiene subproductos, o el producto simple con `variant_key` vacío).
-- **Alcance estricto del CSV:** El archivo CSV transporta **únicamente datos numéricos, metadatos de inventario y URLs de referencia** (`sanity_id`, `variant_key`, `sku`, `stock` o `delta_stock`, `precio` opcional, `activo` opcional, `imagen_url` e `imagen_variante_url` en exportación/bootstrap). **Nunca** transporta binarios de imágenes ni cadenas Base64; las fotos de los productos residen en Sanity CDN y la app móvil las descarga/cachea localmente mediante sus URLs optimizadas (`local_image_path` + `remote_image_url` en SQLite/SQL, sin BLOBs y sin duplicar descargas cuando la variante hereda imagen del padre).
+  - **Sanity / la web (`lectorpobre`) conserva siempre la autoridad comercial como fuente de verdad de precios y stock publicados en línea** (textos, SEO, categorías, reseñas e imágenes en CDN).
+  - La **app POS offline (`lectorpobre-pos`, SQLite 3 en 3FN con 21 tablas)** administra ventas presenciales, cortes de caja de eventos, **entradas cronológicas de mercancía**, **envíos/devoluciones/liquidaciones hacia puntos de venta de terceros** (consignación —como *Casa Esmeralda*— y compra en firme, descontando lo entregado a terceros del stock disponible local para no sobrevender en línea), movimientos de inventario (*kardex*) y caché local de miniaturas.
+- **Granularidad del CSV v2:** Cada fila del archivo CSV representa **1 unidad inventariable/vendible** (1 variante si el producto tiene subproductos, o el producto simple con `variant_key` vacío), exportando desde el POS únicamente artículos `web_sync` (excluyendo `pos_only` locales).
+- **Alcance estricto del CSV:** El archivo CSV transporta **únicamente datos numéricos, metadatos de inventario y URLs de referencia** (`sanity_id`, `variant_key`, `sku`, `stock` o `delta_stock`/`delta`, `precio` opcional, `activo` opcional, `imagen_url` e `imagen_variante_url` en exportación/bootstrap). **Nunca** transporta binarios de imágenes ni cadenas Base64; las fotos de los productos residen en Sanity CDN y la app móvil las descarga/cachea localmente mediante sus URLs optimizadas (`local_image_path` + `remote_image_url` en SQLite/SQL, sin BLOBs y sin duplicar descargas cuando la variante hereda imagen del padre).
 - **Flujo obligatorio en dos fases (`Preview → Commit`):** Toda carga CSV pasa por una fase previa de validación y cálculo de diferencias (*dry-run*) antes de ejecutar escrituras en Sanity, evitando daños masivos por archivos malformados, delimitadores equivocados o dobles cargas.
 
 ```mermaid
 flowchart LR
-    PosApp["App Móvil / Tableta / PC<br/>(BD SQL 3FN + caché local fotos)"] -->|"1. Exporta snapshot stock.csv v2<br/>(o POST Fase 2)"| AdminUI["Panel admin/<br/>(Carga CSV + Preview)"]
+    PosApp["App POS Offline (lectorpobre-pos)<br/>SQLite 3FN (ventas, entradas y terceros)"] -->|"1. Exporta snapshot stock.csv v2<br/>(solo web_sync, o POST Fase 2)"| AdminUI["Panel admin/<br/>(Carga CSV + Preview)"]
     AdminUI -->|"2. POST /stock/import/preview<br/>(JWT + Origin + Max 1MB)"| ApiGo["Backend Go (admin-api)<br/>pkg/stockcsv"]
     ApiGo -->|"3. GROQ único catálogo + variantes"| Sanity[("Sanity Content Lake")]
     ApiGo -->|"4. Guarda plan diff agrupado + _rev<br/>(TTL 10 min)"| KV[("Vercel KV")]
@@ -841,7 +841,7 @@ flowchart LR
 | `variante` | Opcional | Texto plano `<= 120` chars | Etiqueta informativa legible en vista previa (ej. `"Grande · Holográfico"`) |
 | `atributos` | Opcional | Pares `Nombre=Valor\|...` | Respaldo informativo/bootstrap hacia POS (`Tamaño=Grande\|Acabado=Holográfico`) |
 | `stock` | En modo `set` | Entero `[0, 99999]` | Nuevo valor absoluto de inventario (recomendado) |
-| `delta_stock` | En modo `delta` | Entero `[-99999, 99999]` | Ajuste relativo (`+N` reposición, `-N` venta) |
+| `delta_stock` *(o `delta`)* | En modo `delta` | Entero `[-99999, 99999]` | Ajuste relativo (`+N` reposición/entrada, `-N` venta/salida externa; `lectorpobre-pos` usa `delta`) |
 | `precio` | Opcional | Número finito `>= 0` (máx. 2 decimales) | Solo actualiza precio de la unidad/variante si se incluye y no está vacío |
 | `activo` | Opcional | `true` \| `false` \| `1` \| `0` | Solo actualiza visibilidad de la unidad/variante si se incluye y no está vacío |
 | `imagen_url` | Solo exportación/bootstrap | URL HTTPS Sanity CDN | Imagen principal del producto padre (nunca Base64/binario) |
@@ -854,7 +854,7 @@ flowchart LR
 
 3. **Modos de operación explícitos:**
    - **Modo 1 — Reemplazo Absoluto (`mode=set`, recomendado para app SQL):** el CSV refleja el estado final calculado en SQL (`stock = 7`). Es **naturalmente idempotente**: si el mismo archivo se importa dos veces por error, el resultado en Sanity no se duplica.
-   - **Modo 2 — Ajuste Relativo (`mode=delta`):** el CSV envía variaciones (`delta_stock = -2`). Se aplica solo a ventas/entradas puntuales y exige `idempotencyKey` (SHA-256 del archivo + ventana de tiempo) almacenada en Vercel KV para impedir doble descuento accidental. Resultado acotado a `>= 0` (si `stock_actual + delta < 0`, se marca como conflicto/error en preview o se clamped según política explícita).
+   - **Modo 2 — Ajuste Relativo (`mode=delta`):** el CSV envía variaciones (`delta_stock = -2` o cabecera alias `delta = +5`). Se aplica a entradas o salidas puntuales y exige `idempotencyKey` (SHA-256 del archivo + ventana de tiempo) almacenada en Vercel KV para impedir doble aplicación accidental. Resultado acotado a `>= 0` (si `stock_actual + delta < 0`, se marca como conflicto/error en preview o se clamped según política explícita).
 4. **Backend Go (`admin-api/pkg/stockcsv/`):**
    - `parser.go`: lector en *streaming* con `encoding/csv` de la stdlib Go, remoción de BOM, normalización de cabeceras, rechazo de filas con número de columnas inconsistente o duplicados de clave (`sanity_id + variant_key` o `sku`) en el mismo CSV.
    - `planner.go`: ejecuta **una sola consulta GROQ** (`*[_type == "producto" && !(_id in path("drafts.**"))]{ _id, _rev, _updatedAt, nombre, sku, slug, stock, precio, activo, variantes[]{ _key, sku, nombre, precio, stock, activo } }`), calcula el *diff* por unidad vendible (producto simple o variante) y **omite automáticamente los ítems sin cambios reales** (`newStock == currentStock` y sin cambio de precio/activo) para minimizar escrituras.
