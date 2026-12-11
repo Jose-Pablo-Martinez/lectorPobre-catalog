@@ -47,7 +47,7 @@ const formattedDate = computed<string>(() =>
         </div>
 
         <p
-            class="font-sans text-sm text-zinc-800 dark:text-slate-100 leading-relaxed break-words [overflow-wrap:anywhere] whitespace-pre-line"
+            class="font-sans text-sm text-zinc-800 dark:text-slate-100 leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line"
         >
             {{ comment.texto }}
         </p>
