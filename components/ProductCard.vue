@@ -18,9 +18,11 @@ import type { Producto } from '~/types/sanity';
 export interface ProductCardProps {
     producto: Producto;
     umbralStockBajo?: number;
+    /** Prioriza descarga inmediata (`eager` + `fetchpriority="high"`) para tarjetas visibles sobre el pliegue (LCP). */
+    priority?: boolean;
 }
 
-const { producto, umbralStockBajo = 5 } = defineProps<ProductCardProps>();
+const { producto, umbralStockBajo = 5, priority = false } = defineProps<ProductCardProps>();
 
 const emit = defineEmits<{
     (e: 'agregar', producto: Producto): void;
@@ -65,6 +67,8 @@ const {
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"
+                    :loading="priority ? 'eager' : 'lazy'"
+                    :fetchpriority="priority ? 'high' : undefined"
                     img-class="w-full h-full object-cover duration-300 group-hover:scale-105"
                     @error="markImageError"
                 />
