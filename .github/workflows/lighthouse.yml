@@ -47,19 +47,23 @@ jobs:
           CURL_HEADERS=()
           USE_BYPASS="false"
 
-          HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${BASE_URL}" || true)"
+          PROBE="$(curl -sS -L -o /dev/null -w "%{http_code}|%{url_effective}" --proto "=https" --tlsv1.2 "${BASE_URL}" || true)"
+          HTTP_STATUS="${PROBE%%|*}"
+          EFFECTIVE_URL="${PROBE#*|}"
           HTTP_STATUS="${HTTP_STATUS:-000}"
 
-          if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ]; then
+          if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ] || [[ "${EFFECTIVE_URL}" == https://vercel.com/* ]]; then
             if [ -n "${VERCEL_BYPASS}" ]; then
               CURL_HEADERS+=(-H "x-vercel-protection-bypass: ${VERCEL_BYPASS}")
               USE_BYPASS="true"
-              HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}" || true)"
+              PROBE="$(curl -sS -L -o /dev/null -w "%{http_code}|%{url_effective}" --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}" || true)"
+              HTTP_STATUS="${PROBE%%|*}"
+              EFFECTIVE_URL="${PROBE#*|}"
               HTTP_STATUS="${HTTP_STATUS:-000}"
             fi
 
-            if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ]; then
-              echo "::warning::El despliegue ${BASE_URL} devolvió HTTP ${HTTP_STATUS} por Vercel Deployment Protection. Configura o revisa el secret VERCEL_AUTOMATION_BYPASS_SECRET."
+            if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ] || [[ "${EFFECTIVE_URL}" == https://vercel.com/* ]]; then
+              echo "::warning::El despliegue ${BASE_URL} sigue protegido (${HTTP_STATUS} -> ${EFFECTIVE_URL}) por Vercel Deployment Protection. Configura o revisa el secret VERCEL_AUTOMATION_BYPASS_SECRET."
               {
                 echo "use_bypass=false"
                 echo "accessible=false"
