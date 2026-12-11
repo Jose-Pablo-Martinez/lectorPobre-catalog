@@ -33,22 +33,26 @@ De acuerdo con `lighthouserc.cjs` y `.github/workflows/lighthouse.yml` (`@lhci/c
 Revisa todo archivo nuevo o modificado contra estos cuatro bloques:
 
 ### 2.1. Performance (`LCP < 2.5s`, `CLS < 0.1`, `INP < 200ms`)
+
 - **Imágenes y formatos de nueva generación:** sirve imágenes locales de UI en WebP/AVIF dimensionadas al tamaño real máximo de pantalla (`<picture>` con `<source type="image/webp">` + fallback `.png`, ej. `public/logo.webp`), manteniendo `public/logo.png` para OpenGraph/Twitter si aplica. Para productos de Sanity usa `ProtectedImage.vue`.
-- **Estabilidad visual (`CLS = 0`) y prioridad LCP:** declara `width`, `height` y `aspect-*` en imágenes, placeholders y skeletons; usa `fetchpriority="high"` y `loading="eager"` solo en elementos *above-the-fold* (logo/imagen principal PDP) y `loading="lazy"` + `decoding="async"` debajo del pliegue.
+- **Estabilidad visual (`CLS = 0`) y prioridad LCP:** declara `width`, `height` y `aspect-*` en imágenes, placeholders y skeletons; usa `fetchpriority="high"` y `loading="eager"` solo en elementos _above-the-fold_ (logo/imagen principal PDP) y `loading="lazy"` + `decoding="async"` debajo del pliegue.
 - **Recursos no bloqueantes:** toda hoja de estilos externa (como Google Fonts en `nuxt.config.ts`) debe cargarse de forma no bloqueante (`rel="preload" as="style"` + `media="print" onload="this.media='all'"` + respaldo `<noscript>`).
 - **Cero refetches redundantes en hidratación SSG:** si el HTML prerenderizado ya hidrata el estado (ej. `#lector-pobre-palette` en `plugins/palette.ts` o clase `variante-*` en `plugins/variant.ts`), no dispares peticiones de red en segundo plano hacia Sanity ni reintentos al cargar la página.
 - **Tamaño de bundle JS:** evita importar librerías pesadas de forma síncrona cuando no se necesiten en la carga inicial.
 
 ### 2.2. Accessibility (`WCAG 2.2 AA`, objetivo `1.00`)
+
 - **Prohibited ARIA attributes y SonarQube `S6819`:** nunca coloques `aria-label`, `aria-labelledby` ni `role="img"` sobre `<div>` o `<span>` genéricos (Lighthouse prohíbe ARIA en `generic`, y SonarQube `S6819` prohíbe `role="img"` en contenedores no gráficos). Para resúmenes de estrellas u objetos visuales en HTML usa `<span class="sr-only">...</span>` junto a iconos `aria-hidden="true"` (ej. `StarRating.vue`, `CommentItemCard.vue`, `ProductCard.vue`), o reserva `role="img"` exclusivamente para `<svg>`/`<img>` nativos.
 - **Contraste de color (`>= 4.5:1` texto normal; `>= 3:1` UI/texto grande):** verifica en Light Mode y Dark Mode (`html.dark`). Respeta los tokens accesibles (como `--color-brand-secundario: #0073a8`, `dark:text-sky-400` en textos secundarios sobre `bg-slate-900` y `text-zinc-600` sobre `bg-zinc-50`).
 - **Objetivos táctiles y navegación:** controles interactivos `>= 44×44 px` (`min-h-[44px]`), jerarquía secuencial de encabezados (`<h1>` → `<h2>` → `<h3>`), HTML semántico nativo (`S6819`) y foco visible sin quedar oculto tras barras sticky.
 
 ### 2.3. Best Practices y Consola Limpia
+
 - **CSP estricta (`vercel.json`):** verifica que todo `<script>`, `<style>`, fuente o endpoint `connect-src` esté cubierto por `Content-Security-Policy` de `vercel.json` para no generar violaciones en consola.
 - **Cero errores en consola o red:** no introduzcas peticiones fallidas al arrancar, `404` de assets ni advertencias de hidratación Vue/Nuxt.
 
 ### 2.4. SEO
+
 - Valida `public/robots.txt`, enlaces de navegación con `<NuxtLink>`/`<a>` (nunca `<div>` con `@click`), etiquetas `useSeoMeta` + `canonical` + JSON-LD en páginas de producto y rutas en `server/utils/sitemap.ts`.
 
 ---
@@ -69,7 +73,7 @@ Revisa todo archivo nuevo o modificado contra estos cuatro bloques:
      ```powershell
      npx lighthouse http://127.0.0.1:4173/ --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=./.lighthouse-local.json
      ```
-     *(Elimina `.lighthouse-local.json` tras leer los puntajes; nunca lo dejes en Git).*
+     _(Elimina `.lighthouse-local.json` tras leer los puntajes; nunca lo dejes en Git)._
    - Si no es posible levantar el servidor local o no hay Chrome headless usable en la sesión, **nunca inventes puntajes**: reporta explícitamente `"Lighthouse local no ejecutado en esta sesión"` junto con los resultados verificados de la auditoría estática + HTML generado en `.vercel/output/static/`, indicando que `.github/workflows/lighthouse.yml` auditará el despliegue Preview al abrir el PR.
 
 ---
@@ -77,6 +81,7 @@ Revisa todo archivo nuevo o modificado contra estos cuatro bloques:
 ## 4. Paso 3 — Reporte Obligatorio antes de Cerrar la Tarea
 
 Incluye en tu respuesta final un bloque breve de verificación Lighthouse cubriendo las 4 categorías:
+
 - **Performance:** estado observado (optimizaciones de assets/fuentes/SSG y puntaje local si se ejecutó).
 - **Accessibility:** verificación de `role` ARIA en `<div>`/`<span>`, contraste Light/Dark y foco.
 - **Best Practices:** consola limpia/CSP y ausencia de `extraHeaders` o secretos expuestos.
