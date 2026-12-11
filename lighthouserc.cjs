@@ -1,8 +1,8 @@
 /**
  * @file lighthouserc.cjs
  * @description Configuración dinámica de Lighthouse CI para LectorPobre Catalog.
- * Resuelve URLs de Preview o Producción en runtime, soporta bypass opcional de
- * Vercel Deployment Protection y publica reportes para GitHub Status Checks.
+ * Resuelve URLs de Preview o Producción en runtime, soporta bypass aislado vía cookie
+ * para Vercel Deployment Protection y ajusta aserciones SEO según el entorno.
  */
 const trimTrailingSlashes = (value) => {
   let result = value.trim();
@@ -18,33 +18,50 @@ const baseUrl = trimTrailingSlashes(
 const productUrl = (process.env.LHCI_PRODUCT_URL || '').trim();
 const bypassSecret = (process.env.VERCEL_AUTOMATION_BYPASS_SECRET || '').trim();
 const useBypass = process.env.LHCI_USE_VERCEL_BYPASS === 'true';
+const isProduction = process.env.LHCI_IS_PRODUCTION === 'true';
+const chromePath = (process.env.CHROME_PATH || '').trim();
 
 const urls = [baseUrl];
 if (productUrl && productUrl !== baseUrl) {
   urls.push(productUrl);
 }
 
-const collectSettings =
+const bypassCollectOptions =
   useBypass && bypassSecret
     ? {
-        extraHeaders: JSON.stringify({
-          'x-vercel-protection-bypass': bypassSecret,
-        }),
+        puppeteerScript: './scripts/lhci-vercel-bypass.cjs',
+        puppeteerLaunchOptions: {
+          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        },
+        settings: {
+          disableStorageReset: true,
+        },
       }
-    : undefined;
+    : {};
+
+const seoAssertions = isProduction
+  ? {
+      'categories:seo': ['error', { minScore: 0.9 }],
+    }
+  : {
+      // Vercel inyecta `X-Robots-Tag: noindex` en todos los Previews para evitar indexación
+      'categories:seo': ['warn', { minScore: 0.8 }],
+      'is-crawlable': 'off',
+    };
 
 module.exports = {
   ci: {
     collect: {
       url: urls,
       numberOfRuns: 3,
-      ...(collectSettings ? { settings: collectSettings } : {}),
+      ...(chromePath ? { chromePath } : {}),
+      ...bypassCollectOptions,
     },
     assert: {
       assertions: {
         'categories:performance': ['error', { minScore: 0.9 }],
         'categories:accessibility': ['error', { minScore: 0.9 }],
-        'categories:seo': ['error', { minScore: 0.9 }],
+        ...seoAssertions,
         'categories:best-practices': ['warn', { minScore: 0.85 }],
       },
     },

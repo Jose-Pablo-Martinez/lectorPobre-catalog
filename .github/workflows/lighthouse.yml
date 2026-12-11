@@ -100,10 +100,14 @@ jobs:
           LHCI_BASE_URL: ${{ steps.resolve-urls.outputs.base_url }}
           LHCI_PRODUCT_URL: ${{ steps.resolve-urls.outputs.product_url }}
           LHCI_USE_VERCEL_BYPASS: ${{ steps.resolve-urls.outputs.use_bypass }}
+          LHCI_IS_PRODUCTION: ${{ github.event.deployment.environment == 'Production' }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.deployment.sha }}
           LHCI_BUILD_CONTEXT__CURRENT_BRANCH: ${{ github.event.deployment.ref }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
-          npm install -g --ignore-scripts @lhci/cli@0.14.0
-          lhci autorun --config=./lighthouserc.cjs
+          PUPPETEER_SKIP_DOWNLOAD=true npm install --prefix /tmp/lhci --ignore-scripts @lhci/cli@0.17.0 puppeteer
+          CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser || true)"
+          export CHROME_PATH
+          export NODE_PATH="/tmp/lhci/node_modules"
+          /tmp/lhci/node_modules/.bin/lhci autorun --config=./lighthouserc.cjs
