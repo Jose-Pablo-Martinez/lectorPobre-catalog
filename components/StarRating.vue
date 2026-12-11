@@ -85,6 +85,7 @@ const estrellaActiva = (indice: number): boolean => {
             <div class="flex items-center gap-2">
                 <div
                     class="inline-flex items-center gap-1"
+                    role="img"
                     :aria-label="`Calificación promedio: ${promedioMostrado}`"
                 >
                     <Star

@@ -30,6 +30,7 @@ const formattedDate = computed<string>(() =>
         <div
             v-if="isValidStarRating(comment.calificacion)"
             class="inline-flex items-center gap-0.5 mb-1"
+            role="img"
             :aria-label="`${comment.calificacion} de 5 estrellas`"
             data-testid="comment-stars"
         >

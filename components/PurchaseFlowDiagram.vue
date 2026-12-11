@@ -41,7 +41,7 @@ const ACCENT_STYLE_MAP: Record<
         badgeClass: 'bg-brand-primario text-white',
     },
     secundario: {
-        fill: 'var(--color-brand-secundario, #0091d5)',
+        fill: 'var(--color-brand-secundario, #0073a8)',
         inkOnFill: '#ffffff',
         badgeClass: 'bg-brand-secundario text-white',
     },

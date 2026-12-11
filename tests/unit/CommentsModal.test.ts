@@ -209,6 +209,9 @@ describe('CommentsModal: modal completo móvil/escritorio con resumen, filtros y
                 '2 calificaciones'
             );
             expect(wrapper.findAll('[data-testid="modal-comment-item"]')).toHaveLength(3);
+            const firstStars = wrapper.find('[data-testid="comment-stars"]');
+            expect(firstStars.exists()).toBe(true);
+            expect(firstStars.attributes('role')).toBe('img');
 
             // Filtrar por 5 estrellas mediante el chip táctil y volver a Todos
             await wrapper.find('[data-testid="modal-filter-star-5"]').trigger('click');
