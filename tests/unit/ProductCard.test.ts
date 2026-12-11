@@ -115,4 +115,34 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         expect(secondBtn.text()).toContain('Stock máximo en carrito');
         expect(secondBtn.attributes('disabled')).toBeDefined();
     });
+
+    it('prioriza descarga LCP (loading=eager y fetchpriority=high) solo cuando priority es true', () => {
+        const productoConImagen: Producto = {
+            ...BASE_PRODUCTO,
+            _id: 'prod-card-img',
+            imagenPrincipal: {
+                _type: 'image',
+                asset: {
+                    _type: 'reference',
+                    _ref: 'image-Tb9Ew8CXIwaY6R1kjMvI0uRR-600x600-jpg',
+                },
+            },
+        };
+
+        const lazyCard = mount(ProductCard, {
+            props: { producto: productoConImagen },
+        });
+        const lazyImg = lazyCard.find('img');
+        expect(lazyImg.exists()).toBe(true);
+        expect(lazyImg.attributes('loading')).toBe('lazy');
+        expect(lazyImg.attributes('fetchpriority')).toBeUndefined();
+
+        const eagerCard = mount(ProductCard, {
+            props: { producto: productoConImagen, priority: true },
+        });
+        const eagerImg = eagerCard.find('img');
+        expect(eagerImg.exists()).toBe(true);
+        expect(eagerImg.attributes('loading')).toBe('eager');
+        expect(eagerImg.attributes('fetchpriority')).toBe('high');
+    });
 });

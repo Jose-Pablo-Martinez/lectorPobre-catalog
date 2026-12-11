@@ -8,6 +8,17 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.5] - 2026-12-10
+
+### Rendimiento
+- **Descubrimiento LCP inmediato en tarjetas iniciales (`RNF-02`):** incorporación de la prop `priority` en `ProductCard.vue` y activación en las 2 primeras tarjetas de la página 1 en `pages/index.vue` (`loading="eager"` y `fetchpriority="high"` sin `opacity-0` inicial vía `ProtectedImage.vue`), manteniendo `loading="lazy"` en el resto de la rejilla.
+- **Caché inmutable de 1 año en navegador para `/media` (`RNF-02`):** actualización de `Cache-Control` en `pkg/media/proxy.go` (`max-age=31536000, s-maxage=31536000, immutable`) aprovechando que `?t=` codifica el hash inmutable del asset en Sanity.
+
+### Pruebas
+- Aserción explícita de cabecera `Cache-Control` en `pkg/media/proxy_test.go` y validación de atributos `loading` / `fetchpriority` en `tests/unit/ProductCard.test.ts`.
+
+---
+
 ## [1.9.4] - 2026-12-10
 
 ### Rendimiento
@@ -250,7 +261,8 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
-[1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...HEAD
+[1.9.5]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/91a86ea...HEAD
+[1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...91a86ea
 [1.9.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/cd8820b...b9dd240
 [1.9.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/01dce73...cd8820b
 [1.9.1]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/6b7be1f...01dce73

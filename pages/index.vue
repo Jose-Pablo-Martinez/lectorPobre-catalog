@@ -490,10 +490,11 @@ try {
                     data-testid="product-grid"
                 >
                     <ProductCard
-                        v-for="prod in productosPaginados"
+                        v-for="(prod, index) in productosPaginados"
                         :key="prod._id"
                         :producto="prod"
                         :umbral-stock-bajo="umbralStockBajo"
+                        :priority="paginaActual === 1 && index < 2"
                     />
                 </div>
 
