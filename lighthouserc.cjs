@@ -44,9 +44,16 @@ const seoAssertions = isProduction
       'categories:seo': ['error', { minScore: 0.9 }],
     }
   : {
-      // Vercel inyecta `X-Robots-Tag: noindex` en todos los Previews para evitar indexación
-      'categories:seo': ['warn', { minScore: 0.8 }],
+      // En Previews Vercel inyecta `X-Robots-Tag: noindex` (topa `categories:seo` en 0.69);
+      // validamos individualmente las auditorías SEO que sí dependen del código.
       'is-crawlable': 'off',
+      'document-title': 'error',
+      'meta-description': 'error',
+      'http-status-code': 'error',
+      'link-text': 'error',
+      'crawlable-anchors': 'error',
+      'robots-txt': 'error',
+      canonical: 'warn',
     };
 
 module.exports = {

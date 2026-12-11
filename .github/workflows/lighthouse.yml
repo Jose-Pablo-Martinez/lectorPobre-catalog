@@ -36,6 +36,8 @@ jobs:
         id: resolve-urls
         env:
           TARGET_URL: ${{ github.event.deployment_status.target_url }}
+          DEPLOYMENT_ENV: ${{ github.event.deployment.environment }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://lectorpobre.vercel.app' }}
           HAS_LHCI_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN != '' }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
@@ -43,7 +45,13 @@ jobs:
             echo "::warning::LHCI_GITHUB_APP_TOKEN no está configurado; Lighthouse ejecutará la auditoría pero no publicará status checks detallados en el PR."
           fi
 
-          BASE_URL="${TARGET_URL%/}"
+          IS_PRODUCTION="false"
+          if [[ "${DEPLOYMENT_ENV}" == Production* ]]; then
+            IS_PRODUCTION="true"
+            BASE_URL="${PRODUCTION_URL%/}"
+          else
+            BASE_URL="${TARGET_URL%/}"
+          fi
           CURL_HEADERS=()
           USE_BYPASS="false"
 
@@ -91,6 +99,7 @@ jobs:
             echo "base_url=${BASE_URL}"
             echo "product_url=${PRODUCT_URL}"
             echo "use_bypass=${USE_BYPASS}"
+            echo "is_production=${IS_PRODUCTION}"
             echo "accessible=true"
           } >> "$GITHUB_OUTPUT"
 
@@ -100,7 +109,7 @@ jobs:
           LHCI_BASE_URL: ${{ steps.resolve-urls.outputs.base_url }}
           LHCI_PRODUCT_URL: ${{ steps.resolve-urls.outputs.product_url }}
           LHCI_USE_VERCEL_BYPASS: ${{ steps.resolve-urls.outputs.use_bypass }}
-          LHCI_IS_PRODUCTION: ${{ github.event.deployment.environment == 'Production' }}
+          LHCI_IS_PRODUCTION: ${{ steps.resolve-urls.outputs.is_production }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.deployment.sha }}
           LHCI_BUILD_CONTEXT__CURRENT_BRANCH: ${{ github.event.deployment.ref }}
