@@ -260,7 +260,8 @@ func writeImageHeaders(w http.ResponseWriter, contentType string, preset Preset)
 	w.Header().Set(headerContentType, contentType)
 	w.Header().Set("Content-Disposition", "inline")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable")
+	// El token ?t= codifica el hash inmutable del asset en Sanity; cualquier cambio genera URL nueva.
+	w.Header().Set("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable")
 
 	if preset.PublicCrossOrigin {
 		w.Header().Set(headerCORP, "cross-origin")
