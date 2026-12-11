@@ -159,7 +159,9 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
 
         expect(wrapper.find('[data-testid="rating-average"]').text()).toBe('4.5');
         expect(wrapper.find('[data-testid="rating-breakdown"]').exists()).toBe(true);
-        expect(wrapper.find('[aria-label^="Calificación promedio:"]').attributes('role')).toBe('img');
+        const ratingStars = wrapper.find('[data-testid="rating-stars"]');
+        expect(ratingStars.attributes('role')).toBeUndefined();
+        expect(ratingStars.find('.sr-only').text()).toBe('Calificación promedio: 4.5');
 
         // Protección contra conteos negativos en desglose
         const wrapperNegativo = mount(StarRating, {
@@ -374,8 +376,8 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         expect(wrapper.find('[data-testid="comment-submit-button"]').text()).toContain('Reseña enviada');
         expect(wrapper.find('[data-testid="comment-submit-button"]').attributes('disabled')).toBeDefined();
 
-        // Ajuste de texto largo (break-words y contenedor sin desborde)
-        expect(wrapper.find('[data-testid="comment-item"] p').classes()).toContain('break-words');
+        // Ajuste de texto largo ([overflow-wrap:anywhere] y contenedor sin desborde)
+        expect(wrapper.find('[data-testid="comment-item"] p').classes()).toContain('[overflow-wrap:anywhere]');
 
         // Emisión de evento rating-updated con metadatos completos
         const emitsRating = wrapper.emitted('rating-updated');
