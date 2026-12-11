@@ -376,8 +376,8 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         expect(wrapper.find('[data-testid="comment-submit-button"]').text()).toContain('Reseña enviada');
         expect(wrapper.find('[data-testid="comment-submit-button"]').attributes('disabled')).toBeDefined();
 
-        // Ajuste de texto largo (break-words y contenedor sin desborde)
-        expect(wrapper.find('[data-testid="comment-item"] p').classes()).toContain('break-words');
+        // Ajuste de texto largo ([overflow-wrap:anywhere] y contenedor sin desborde)
+        expect(wrapper.find('[data-testid="comment-item"] p').classes()).toContain('[overflow-wrap:anywhere]');
 
         // Emisión de evento rating-updated con metadatos completos
         const emitsRating = wrapper.emitted('rating-updated');
