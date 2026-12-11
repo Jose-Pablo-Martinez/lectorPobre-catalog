@@ -159,6 +159,7 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
 
         expect(wrapper.find('[data-testid="rating-average"]').text()).toBe('4.5');
         expect(wrapper.find('[data-testid="rating-breakdown"]').exists()).toBe(true);
+        expect(wrapper.find('[aria-label^="Calificación promedio:"]').attributes('role')).toBe('img');
 
         // Protección contra conteos negativos en desglose
         const wrapperNegativo = mount(StarRating, {

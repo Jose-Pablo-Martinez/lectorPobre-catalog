@@ -94,3 +94,4 @@ Aplica esta guía obligatoria al diseñar, crear, modificar o auditar componente
 2. **Temas y variantes:** probado visualmente en Modo Claro, Modo Oscuro (`html.dark`) y compatible con las 3 variantes (`RF-16`).
 3. **Teclado y lectores:** navegación completa con `Tab`, `Shift+Tab`, flechas en `radiogroup`, `Enter`/`Space` y `Escape` + retorno de foco sin controles ocultos bajo barras sticky.
 4. **Tests y cobertura (`>= 90 %`):** aserciones sobre DOM real, `aria-live`/`aria-checked`/`aria-disabled`, limpieza tras `wrapper.unmount()` en Vitest y escenarios móviles/desktop en Playwright sin `waitForTimeout`.
+5. **Verificación Lighthouse pre-entrega (`lighthouse-audit`):** valida siempre Core Web Vitals, atributos ARIA (`role` válido si hay `aria-label`), contraste Light/Dark, consola limpia/CSP y salida SSG ejecutando `.agents/skills/lighthouse-audit/SKILL.md` antes de cerrar la tarea.

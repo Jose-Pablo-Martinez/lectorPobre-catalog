@@ -18,7 +18,7 @@ describe('UT-VUE-16: Sistema de Diseño y Tokens CSS', () => {
         );
 
         expect(cssContent).toContain('--color-brand-primario: #e4007c');
-        expect(cssContent).toContain('--color-brand-secundario: #0091d5');
+        expect(cssContent).toContain('--color-brand-secundario: #0073a8');
         expect(cssContent).toContain('--color-brand-acento: #ffd000');
         expect(cssContent).toContain('--color-brand-fondo: #edf8f1');
         expect(cssContent).toContain('--color-brand-texto: #18181b');

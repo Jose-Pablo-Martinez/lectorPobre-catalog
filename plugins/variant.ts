@@ -143,7 +143,10 @@ export function hasHydratedVariantClass(): boolean {
 
 export default typeof defineNuxtPlugin !== 'undefined'
     ? defineNuxtPlugin(async () => {
-          if (hasHydratedVariantClass() || typeof window !== 'undefined') {
+          if (hasHydratedVariantClass()) {
+              return;
+          }
+          if (typeof window !== 'undefined') {
               // Refrescar en segundo plano en cliente sin bloquear el primer render en redes lentas
               void ejecutarPluginVariante().catch(() => null);
               return;

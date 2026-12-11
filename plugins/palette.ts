@@ -12,7 +12,7 @@ import type { ConfiguracionGlobal } from '~/types/sanity';
 
 export const PALETA_IDENTIDAD: Readonly<Record<string, string>> = {
     '--color-brand-primario': '#e4007c',
-    '--color-brand-secundario': '#0091d5',
+    '--color-brand-secundario': '#0073a8',
     '--color-brand-acento': '#ffd000',
     '--color-brand-fondo': '#edf8f1',
     '--color-brand-texto': '#18181b',
@@ -239,7 +239,11 @@ export function hasHydratedPaletteStyle(): boolean {
 
 export default typeof defineNuxtPlugin !== 'undefined'
     ? defineNuxtPlugin(async () => {
-          if (hasHydratedPaletteStyle() || typeof window !== 'undefined') {
+          if (hasHydratedPaletteStyle()) {
+              applyStoredDarkThemeQuickly();
+              return;
+          }
+          if (typeof window !== 'undefined') {
               // En cliente no bloquear la hidratación ni el primer render con peticiones de red en 3G
               applyStoredDarkThemeQuickly();
               void ejecutarPluginPaleta().catch(() => null);

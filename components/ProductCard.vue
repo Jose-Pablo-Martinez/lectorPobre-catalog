@@ -70,7 +70,7 @@ const {
                 />
                 <div
                     v-else
-                    class="w-full h-full flex flex-col items-center justify-center gap-2 p-6 text-zinc-400 dark:text-slate-400 bg-zinc-50 dark:bg-slate-900/60"
+                    class="w-full h-full flex flex-col items-center justify-center gap-2 p-6 text-zinc-600 dark:text-slate-400 bg-zinc-50 dark:bg-slate-900/60"
                     data-testid="product-image-placeholder"
                 >
                     <ImageIcon class="w-12 h-12 stroke-[1.5]" aria-hidden="true" />
@@ -95,6 +95,7 @@ const {
             <div
                 v-if="typeof producto.calificacionPromedio === 'number' && producto.calificacionPromedio > 0"
                 class="absolute bottom-2 right-2 sm:bottom-auto sm:top-2.5 sm:right-2.5 z-10 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 bg-white/95 dark:bg-slate-800/95 border border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.5)] font-mono text-xs font-bold text-brand-texto dark:text-slate-100"
+                role="img"
                 :aria-label="`Calificación promedio ${producto.calificacionPromedio} de 5`"
             >
                 <Star class="w-3.5 h-3.5 fill-brand-acento text-brand-texto dark:text-amber-400 shrink-0" aria-hidden="true" />

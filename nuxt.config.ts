@@ -1,6 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { registerProductPrerenderRoutes } from './server/utils/sitemap';
 
+const GOOGLE_FONTS_URL =
+    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap';
+
 export default defineNuxtConfig({
     compatibilityDate: '2024-04-03',
     devtools: { enabled: false },
@@ -158,8 +161,20 @@ export default defineNuxtConfig({
                     crossorigin: '',
                 },
                 {
+                    rel: 'preload',
+                    as: 'style',
+                    href: GOOGLE_FONTS_URL,
+                },
+                {
                     rel: 'stylesheet',
-                    href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap',
+                    href: GOOGLE_FONTS_URL,
+                    media: 'print',
+                    onload: "this.media='all'",
+                },
+            ],
+            noscript: [
+                {
+                    innerHTML: `<link rel="stylesheet" href="${GOOGLE_FONTS_URL}">`,
                 },
             ],
         },

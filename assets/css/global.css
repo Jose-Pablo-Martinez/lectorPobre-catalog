@@ -4,9 +4,9 @@
 
 :root {
   color-scheme: light;
-  /* Paleta Oficial Lector Pobre (Rosa Mexicano, Azul Maya, Amarillo Cempasúchil, Verde Pastel Mérida — RF-15) */
+  /* Paleta Oficial Lector Pobre (Rosa Mexicano, Azul Maya accesible, Amarillo Cempasúchil, Verde Pastel Mérida — RF-15) */
   --color-brand-primario: #e4007c;
-  --color-brand-secundario: #0091d5;
+  --color-brand-secundario: #0073a8;
   --color-brand-acento: #ffd000;
   --color-brand-fondo: #edf8f1;
   --color-brand-texto: #18181b;
