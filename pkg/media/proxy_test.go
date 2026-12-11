@@ -125,6 +125,10 @@ func TestServeImageSuccessAndHeaders(t *testing.T) {
 	if rec.Header().Get("X-Robots-Tag") != "noindex, noimageindex" {
 		t.Fatalf("expected X-Robots-Tag noindex, got %q", rec.Header().Get("X-Robots-Tag"))
 	}
+	wantCacheControl := "public, max-age=31536000, s-maxage=31536000, immutable"
+	if rec.Header().Get("Cache-Control") != wantCacheControl {
+		t.Fatalf("expected Cache-Control %q, got %q", wantCacheControl, rec.Header().Get("Cache-Control"))
+	}
 
 	// HEAD request writes headers without body
 	headReq := httptest.NewRequest(http.MethodHead, "/media?t="+validToken+"&p=og", nil)
