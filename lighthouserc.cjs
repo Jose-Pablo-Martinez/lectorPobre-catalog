@@ -17,20 +17,21 @@ const baseUrl = trimTrailingSlashes(
 );
 const productUrl = (process.env.LHCI_PRODUCT_URL || '').trim();
 const bypassSecret = (process.env.VERCEL_AUTOMATION_BYPASS_SECRET || '').trim();
+const useBypass = process.env.LHCI_USE_VERCEL_BYPASS === 'true';
 
 const urls = [baseUrl];
 if (productUrl && productUrl !== baseUrl) {
   urls.push(productUrl);
 }
 
-const collectSettings = bypassSecret
-  ? {
-      extraHeaders: JSON.stringify({
-        'x-vercel-protection-bypass': bypassSecret,
-        'x-vercel-set-bypass-cookie': 'true',
-      }),
-    }
-  : undefined;
+const collectSettings =
+  useBypass && bypassSecret
+    ? {
+        extraHeaders: JSON.stringify({
+          'x-vercel-protection-bypass': bypassSecret,
+        }),
+      }
+    : undefined;
 
 module.exports = {
   ci: {

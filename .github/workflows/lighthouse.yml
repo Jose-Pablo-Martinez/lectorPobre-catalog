@@ -45,15 +45,27 @@ jobs:
 
           BASE_URL="${TARGET_URL%/}"
           CURL_HEADERS=()
-          if [ -n "${VERCEL_BYPASS}" ]; then
-            CURL_HEADERS+=(-H "x-vercel-protection-bypass: ${VERCEL_BYPASS}" -H "x-vercel-set-bypass-cookie: true")
-          fi
+          USE_BYPASS="false"
 
-          HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}" || echo "000")"
+          HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${BASE_URL}" || true)"
+          HTTP_STATUS="${HTTP_STATUS:-000}"
+
           if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ]; then
-            echo "::warning::El despliegue ${BASE_URL} devolvió HTTP ${HTTP_STATUS} por Vercel Deployment Protection. Configura el secret VERCEL_AUTOMATION_BYPASS_SECRET para auditar Previews protegidos."
-            echo "accessible=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            if [ -n "${VERCEL_BYPASS}" ]; then
+              CURL_HEADERS+=(-H "x-vercel-protection-bypass: ${VERCEL_BYPASS}")
+              USE_BYPASS="true"
+              HTTP_STATUS="$(curl -sS -L -o /dev/null -w "%{http_code}" --proto "=https" --tlsv1.2 "${CURL_HEADERS[@]}" "${BASE_URL}" || true)"
+              HTTP_STATUS="${HTTP_STATUS:-000}"
+            fi
+
+            if [ "${HTTP_STATUS}" = "401" ] || [ "${HTTP_STATUS}" = "403" ]; then
+              echo "::warning::El despliegue ${BASE_URL} devolvió HTTP ${HTTP_STATUS} por Vercel Deployment Protection. Configura o revisa el secret VERCEL_AUTOMATION_BYPASS_SECRET."
+              {
+                echo "use_bypass=false"
+                echo "accessible=false"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
 
           if [ "${HTTP_STATUS}" = "000" ] || [ "${HTTP_STATUS}" -ge 400 ]; then
@@ -74,6 +86,7 @@ jobs:
           {
             echo "base_url=${BASE_URL}"
             echo "product_url=${PRODUCT_URL}"
+            echo "use_bypass=${USE_BYPASS}"
             echo "accessible=true"
           } >> "$GITHUB_OUTPUT"
 
@@ -82,6 +95,7 @@ jobs:
         env:
           LHCI_BASE_URL: ${{ steps.resolve-urls.outputs.base_url }}
           LHCI_PRODUCT_URL: ${{ steps.resolve-urls.outputs.product_url }}
+          LHCI_USE_VERCEL_BYPASS: ${{ steps.resolve-urls.outputs.use_bypass }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.deployment.sha }}
           LHCI_BUILD_CONTEXT__CURRENT_BRANCH: ${{ github.event.deployment.ref }}
