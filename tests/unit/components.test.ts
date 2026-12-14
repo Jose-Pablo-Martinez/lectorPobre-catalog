@@ -298,7 +298,9 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
 
         // Abrir el modal completo de comentarios muestra todos (5) y permite cerrarlo
         await wrapper.find('[data-testid="toggle-comments-button"]').trigger('click');
-        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        await vi.waitFor(() => {
+            expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        });
         expect(wrapper.findAll('[data-testid="modal-comment-item"]')).toHaveLength(5);
         await wrapper.find('[data-testid="comments-modal-close"]').trigger('click');
         expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(false);

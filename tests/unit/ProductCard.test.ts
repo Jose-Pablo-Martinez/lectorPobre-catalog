@@ -132,10 +132,16 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         const lazyCard = mount(ProductCard, {
             props: { producto: productoConImagen },
         });
+        expect(lazyCard.classes()).toContain('transition-transform');
+        expect(lazyCard.classes()).not.toContain('transition-all');
+
         const lazyImg = lazyCard.find('img');
         expect(lazyImg.exists()).toBe(true);
         expect(lazyImg.attributes('loading')).toBe('lazy');
         expect(lazyImg.attributes('fetchpriority')).toBeUndefined();
+        expect(lazyImg.attributes('srcset')).toContain('360w');
+        expect(lazyImg.attributes('srcset')).toContain('600w');
+        expect(lazyImg.attributes('sizes')).toContain('46vw');
 
         const eagerCard = mount(ProductCard, {
             props: { producto: productoConImagen, priority: true },
