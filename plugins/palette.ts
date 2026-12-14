@@ -170,6 +170,7 @@ export function generarCssVariablesRoot(tokens: Record<string, string>): string 
 export interface PalettePluginDeps {
     fetchConfig?: () => Promise<Partial<ConfiguracionGlobal> | null>;
     applyHead?: (headObj: { style: Array<{ innerHTML: string; id?: string }> }) => void;
+    runWithContext?: (fn: () => void) => unknown;
 }
 
 /**
@@ -214,10 +215,18 @@ export async function ejecutarPluginPaleta(deps: PalettePluginDeps = {}): Promis
     const tokens = resolverTokensPaleta(configData, isDark);
     const cssRule = generarCssVariablesRoot(tokens);
 
+    const headPayload = { style: [{ innerHTML: cssRule, id: 'lector-pobre-palette' }] };
     if (deps.applyHead) {
-        deps.applyHead({ style: [{ innerHTML: cssRule, id: 'lector-pobre-palette' }] });
+        deps.applyHead(headPayload);
     } else if (typeof useHead !== 'undefined') {
-        useHead({ style: [{ innerHTML: cssRule, id: 'lector-pobre-palette' }] });
+        const inject = () => {
+            useHead(headPayload);
+        };
+        if (deps.runWithContext) {
+            await deps.runWithContext(inject);
+        } else {
+            inject();
+        }
     }
 
     if (typeof document !== 'undefined') {
@@ -238,7 +247,12 @@ export function hasHydratedPaletteStyle(): boolean {
 }
 
 export default typeof defineNuxtPlugin !== 'undefined'
-    ? defineNuxtPlugin(async () => {
+    ? defineNuxtPlugin(async (nuxtApp) => {
+          const runWithContext =
+              typeof nuxtApp?.runWithContext === 'function'
+                  ? (fn: () => void) => nuxtApp.runWithContext(fn)
+                  : undefined;
+
           if (hasHydratedPaletteStyle()) {
               applyStoredDarkThemeQuickly();
               return;
@@ -246,9 +260,9 @@ export default typeof defineNuxtPlugin !== 'undefined'
           if (typeof window !== 'undefined') {
               // En cliente no bloquear la hidratación ni el primer render con peticiones de red en 3G
               applyStoredDarkThemeQuickly();
-              void ejecutarPluginPaleta().catch(() => null);
+              void ejecutarPluginPaleta({ runWithContext }).catch(() => null);
               return;
           }
-          await ejecutarPluginPaleta();
+          await ejecutarPluginPaleta({ runWithContext });
       })
     : ejecutarPluginPaleta;
