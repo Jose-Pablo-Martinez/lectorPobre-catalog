@@ -129,7 +129,7 @@ const productosSimilares = computed<Producto[]>(() => {
                 >
                     Piezas similares recomendadas por el Periquito
                 </h2>
-                <p class="font-sans text-xs text-zinc-500 dark:text-slate-400">
+                <p class="font-sans text-xs text-zinc-600 dark:text-slate-300">
                     Recomendaciones por temática, técnica artesanal y categoría
                 </p>
             </div>

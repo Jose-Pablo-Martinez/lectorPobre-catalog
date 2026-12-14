@@ -7,7 +7,7 @@
   @satisfies RF-01, RF-15, RF-16, RNF-02, RNF-05
 -->
 <script setup lang="ts">
-const SHIMMER_BLOCK_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 motion-safe:animate-pulse';
+const SHIMMER_BLOCK_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 lp-skeleton-shimmer';
 </script>
 
 <template>
