@@ -119,7 +119,7 @@ flowchart LR
 | `composables/catalog/useProductCardState.ts`, `components/ProductCard.vue`, `components/FeaturedProductCard.vue`, `components/ProductGallery.vue` | Modificar | P0.1, P0.2, P0.5 | Emitir `srcset`/`sizes` en tarjetas y detalle; `fetchpriority="high"` exclusivo para el candidato LCP real; quitar `transition-all` / `box-shadow` |
 | `public/logo.webp`, `public/logo-1x.webp` (opcional), `layouts/default.vue` | Modificar | P0.1, P0.2, P0.4 | Recomprimir `logo.webp` para `107×98`/`244×224`, quitar `fetchpriority="high"` del logo, diferir `CartDrawer` y `VariantQuickSelectModal` (`defineAsyncComponent`) |
 | `plugins/palette.ts`, `plugins/variant.ts` | Modificar | P0.3 | Preservar contexto Nuxt con `nuxtApp.runWithContext(...)` antes de `useHead` tras `await` en SSG |
-| `composables/useStock.ts`, `components/StockIndicator.vue`, `assets/css/global.css` | Modificar | P0.4, P0.5 | Refresco silencioso de stock cuando ya existe valor SSG inicial (eliminando `CLS 0.003`); transiciones GPU-friendly (`transform`/`opacity`) |
+| `composables/useStock.ts`, `components/StockIndicator.vue`, `components/ProductCardSkeleton.vue`, `components/ProductDetailSkeleton.vue`, `assets/css/global.css` | Modificar | P0.4, P0.5 | Refresco silencioso de stock cuando ya existe valor SSG inicial (eliminando `CLS 0.003`); transiciones GPU-friendly (`transform`/`opacity`) y shimmer GPU-only en skeletons |
 | `pages/index.vue`, `pages/product/[slug].vue`, `components/SimilarProducts.vue` | Modificar | P0.2, P0.4, P0.6 | Ajustar `priority` en rejilla, carga diferida de `MobileFilterSheet` / `CommentForm`, y contraste `text-zinc-600 dark:text-slate-300` en `SimilarProducts.vue` |
 | `.github/workflows/ci.yml` | Modificar | Fase 1, Fase 2 | Job `security-sca` (`govulncheck` + `pnpm audit`), `-race` en `test-backend`, acciones fijadas por SHA completo, y `e2e-tests` sin omisión silenciosa |
 | `pkg/middleware/ratelimit_test.go`, `api/*/*.go`, `pkg/handlers/response.go` | Modificar | Fase 1, Fase 4 | `UT-GO-RL-CONC-01`, `sync.Mutex` en setters de test si aplica bajo `-race`, `DisallowUnknownFields()` unificado y cabecera `Allow` en `405` |
@@ -177,14 +177,22 @@ flowchart LR
    - `layouts/default.vue`: cargar diferido `CartDrawer` (solo cuando `isCartOpen` o en *idle*) y `VariantQuickSelectModal` (solo cuando `isOpen`).
    - `pages/index.vue`: cargar diferido `MobileFilterSheet` y `DesktopStickySearchBar`.
    - `pages/product/[slug].vue`: diferir `CommentForm` / `CommentsModal` (debajo del pliegue) hasta interacción o `IntersectionObserver`.
+   - **Loading fallback ligero exclusivo para overlays diferidos:** proveer un `loadingComponent` / fallback minimalista dentro del contenedor del sheet/modal (`CartDrawer`, `VariantQuickSelectModal`, `MobileFilterSheet`, `CommentsModal`) para ofrecer feedback inmediato si el usuario abre el overlay en 3G antes de terminar de descargar su chunk JS, sin añadir peso ni nodos al bundle inicial de `/`.
 3. **Refresco silencioso de stock en `composables/useStock.ts`:**
    - Cuando `options.initialStock` o `options.initialVariants` ya están presentes (build SSG), ejecutar la consulta en segundo plano **sin activar `cargando.value = true` visualmente** (exponer un estado separado `verificandoEnSegundoPlano` o solo activar `cargando = true` cuando no hay dato inicial SSG). Esto elimina el cambio `"Disponibles" → "Verificando disponibilidad" → "Disponibles"` en PDP y erradica el `CLS 0.003`.
 
-#### P0.5 Eliminación de animaciones no compuestas
+#### P0.5 Eliminación de animaciones no compuestas y política de skeletons/transiciones
 
-1. En `components/ProductCard.vue`: sustituir `transition-all` por `transition-transform duration-200` (solo propiedades compuestas `transform`/`opacity`), eliminando transiciones sobre `box-shadow` y `border-color`.
-2. En `assets/css/global.css`: en `.variante-clasico .tarjeta-producto` y `.variante-moderno .tarjeta-producto`, limitar `transition` a `transform 200ms cubic-bezier(0.4, 0, 0.2, 1)` (el cambio de `box-shadow` en `:hover` puede aplicarse instantáneo o con pseudo-elemento `opacity`, evitando `Avoid non-composited animations`).
-3. En `components/StockIndicator.vue`: eliminar `transition-colors` del `<output>`.
+1. **Transiciones solo en propiedades GPU (`transform` / `opacity`):**
+   - En `components/ProductCard.vue`: sustituir `transition-all` por `transition-transform duration-200` (eliminando transiciones sobre `box-shadow` y `border-color`).
+   - En `assets/css/global.css`: en `.variante-clasico .tarjeta-producto` y `.variante-moderno .tarjeta-producto`, limitar `transition` a `transform 200ms cubic-bezier(0.4, 0, 0.2, 1)` (el cambio de `box-shadow` en `:hover` puede aplicarse instantáneo o con pseudo-elemento `opacity`, evitando `Avoid non-composited animations`).
+   - En `components/StockIndicator.vue`: eliminar `transition-colors` del `<output>`.
+2. **Optimización de skeletons y shimmer GPU-only (`ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue`, `ProtectedImage.vue`):**
+   - En `components/ProtectedImage.vue`: omitir el nodo DOM del skeleton en el primer pintado cuando `fetchpriority === 'high'` (manteniéndolo activo para imágenes `loading="lazy"` y cuando cambie `src` por selección de variante) para ahorrar nodos DOM y capas de composición en la carga crítica LCP.
+   - **Shimmer GPU-only (opcional sobre `motion-safe:animate-pulse`):** si se incorpora un efecto de barrido visual en los skeletons (`ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue` y el skeleton de `ProtectedImage.vue`), implementarlo exclusivamente mediante un pseudo-elemento `::after` dentro de un contenedor `overflow-hidden` animando **`transform: translateX(-100%) → translateX(100%)`** bajo `@media (prefers-reduced-motion: no-preference)`. **Prohibido** animar `background-position` o `background-size` (dispara repintados en CPU y `Avoid non-composited animations`).
+3. **Qué NO implementar (exclusiones explícitas para proteger `LCP`, `TBT` y `CLS`):**
+   - **Prohibido añadir `pageTransition` de Nuxt con `mode: 'out-in'`** o fade-ins iniciales sobre `<main>`/tarjetas: bloquean `150–300 ms` la navegación del catálogo y penalizan directamente el `LCP`.
+   - **Prohibido añadir skeletons nuevos** en vistas ya prerenderizadas en SSG o resueltas síncronamente en memoria (`FeaturedProductCard.vue`, `SimilarProducts.vue` que ya tiene respaldo inmediato en memoria, `StockIndicator.vue`, `RecentlyViewed.vue`, `/info`, `/terminos`, ni en búsqueda/filtrado Fuse en memoria), pues provocan parpadeo innecesario y `CLS`.
 
 #### P0.6 Corrección de Accesibilidad PDP (`96 → 100`)
 
