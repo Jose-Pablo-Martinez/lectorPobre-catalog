@@ -30,6 +30,8 @@ const emit = defineEmits<{
 
 const {
     imageUrl,
+    imageSrcset,
+    imageSizes,
     detailHref,
     activeOptionsCount,
     totalStock,
@@ -51,7 +53,7 @@ const {
 
 <template>
     <article
-        class="tarjeta-producto group bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col"
+        class="tarjeta-producto group bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-transform duration-200 flex flex-col"
         data-testid="product-card"
     >
         <!-- Marco 1:1 de imagen con badges flotantes -->
@@ -64,6 +66,8 @@ const {
                 <ProtectedImage
                     v-if="imageUrl"
                     :src="imageUrl"
+                    :srcset="imageSrcset"
+                    :sizes="imageSizes"
                     :alt="producto.nombre"
                     :width="600"
                     :height="600"

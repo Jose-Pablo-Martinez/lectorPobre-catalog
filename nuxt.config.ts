@@ -51,7 +51,7 @@ export default defineNuxtConfig({
 
     vite: {
         optimizeDeps: {
-            include: ['lucide-vue-next', 'fuse.js', '@sanity/image-url'],
+            include: ['lucide-vue-next', 'fuse.js'],
         },
         server: {
             watch: {
