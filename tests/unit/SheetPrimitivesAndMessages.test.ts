@@ -13,6 +13,11 @@ import CloseButton from '~/components/CloseButton.vue';
 import SheetDragHandle from '~/components/SheetDragHandle.vue';
 import { validatePriceRange } from '~/composables/catalog/catalogFilters';
 import {
+    acquireBodyScrollLock,
+    getActiveBodyScrollLocks,
+    resetBodyScrollLocks,
+} from '~/composables/ui/bodyScrollLock';
+import {
     PRICE_FILTER_MESSAGES,
     REVIEW_MESSAGES,
     STOCK_MESSAGES,
@@ -20,7 +25,10 @@ import {
 
 describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensajes', () => {
     afterEach(() => {
+        resetBodyScrollLocks();
         document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        document.documentElement.style.overflow = '';
         vi.useRealTimers();
     });
 
@@ -134,7 +142,7 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
     });
 
     describe('UT-UI-SHEET-03: BottomSheetDialog.vue', () => {
-        it('gestiona apertura/cierre, variantes visuales, bloqueo de scroll, focus trap y arrastre desde la viñeta', async () => {
+        it('gestiona apertura/cierre, variantes visuales, bloqueo de scroll por defecto, focus trap y arrastre desde la viñeta', async () => {
             vi.useFakeTimers();
             const wrapper = mount(BottomSheetDialog, {
                 attachTo: document.body,
@@ -143,7 +151,6 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
                     labelledBy: 'sheet-demo-title',
                     closeLabel: 'Cerrar diálogo demo',
                     desktopVariant: 'centered',
-                    lockBodyScroll: true,
                     dialogTestId: 'sheet-dialog',
                     backdropTestId: 'sheet-backdrop',
                     panelTestId: 'sheet-panel',
@@ -155,9 +162,18 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
             });
 
             expect(wrapper.find('[data-testid="sheet-dialog"]').exists()).toBe(false);
+            expect(getActiveBodyScrollLocks()).toBe(0);
 
             await wrapper.setProps({ open: true });
+            expect(getActiveBodyScrollLocks()).toBe(1);
             expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+
+            const dialog = wrapper.find('[data-testid="sheet-dialog"]');
+            const backdrop = wrapper.find('[data-testid="sheet-backdrop"]');
+            expect(dialog.classes()).toContain('overscroll-contain');
+            expect(backdrop.classes()).toContain('touch-none');
+
             const panel = wrapper.find('[data-testid="sheet-panel"]');
             expect(panel.exists()).toBe(true);
             expect(panel.classes()).toContain('lp-modal-panel');
@@ -200,9 +216,151 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
             await wrapper.setProps({ desktopVariant: 'sheet' });
             expect(wrapper.find('[data-testid="sheet-panel"]').classes()).toContain('lp-sheet-panel');
 
-            // Desmontar abierto restaura document.body.style.overflow
+            // Desmontar abierto restaura document.body.style.overflow y document.documentElement.style.overflow
             wrapper.unmount();
+            expect(getActiveBodyScrollLocks()).toBe(0);
             expect(document.body.style.overflow).toBe('');
+            expect(document.documentElement.style.overflow).toBe('');
+        });
+
+        it('bloquea al montar con open=true, respeta lockBodyScroll=false y evita condiciones de carrera entre dos diálogos', async () => {
+            const firstDialog = mount(BottomSheetDialog, {
+                attachTo: document.body,
+                props: {
+                    open: true,
+                    labelledBy: 'sheet-first-title',
+                    closeLabel: 'Cerrar primer diálogo',
+                    dialogTestId: 'sheet-first-dialog',
+                },
+                slots: { default: '<h2 id="sheet-first-title">Primero</h2>' },
+            });
+
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+
+            const optOutDialog = mount(BottomSheetDialog, {
+                attachTo: document.body,
+                props: {
+                    open: true,
+                    lockBodyScroll: false,
+                    labelledBy: 'sheet-optout-title',
+                    closeLabel: 'Cerrar diálogo sin bloqueo',
+                    dialogTestId: 'sheet-optout-dialog',
+                },
+                slots: { default: '<h2 id="sheet-optout-title">Opt-out</h2>' },
+            });
+
+            // El diálogo con opt-out no suma un token adicional
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            optOutDialog.unmount();
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+
+            // Un segundo diálogo superpuesto mantiene el bloqueo cuando el primero se cierra
+            const secondDialog = mount(BottomSheetDialog, {
+                attachTo: document.body,
+                props: {
+                    open: true,
+                    labelledBy: 'sheet-second-title',
+                    closeLabel: 'Cerrar segundo diálogo',
+                    dialogTestId: 'sheet-second-dialog',
+                },
+                slots: { default: '<h2 id="sheet-second-title">Segundo</h2>' },
+            });
+
+            expect(getActiveBodyScrollLocks()).toBe(2);
+            await firstDialog.setProps({ open: false });
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+
+            // Cambiar dinámicamente lockBodyScroll a false libera solo el token del diálogo activo
+            await secondDialog.setProps({ lockBodyScroll: false });
+            expect(getActiveBodyScrollLocks()).toBe(0);
+            expect(document.body.style.overflow).toBe('');
+            expect(document.documentElement.style.overflow).toBe('');
+
+            firstDialog.unmount();
+            secondDialog.unmount();
+        });
+    });
+
+    describe('UT-UI-SHEET-05: bodyScrollLock.ts (bloqueo con conteo de referencias)', () => {
+        it('administra múltiples tokens en orden solapado y garantiza liberación idempotente', () => {
+            document.body.style.overflow = 'auto';
+            document.documentElement.style.overflow = 'scroll';
+
+            // Orden: abrir A -> abrir B -> cerrar A -> cerrar B
+            const releaseA = acquireBodyScrollLock();
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+
+            const releaseB = acquireBodyScrollLock();
+            expect(getActiveBodyScrollLocks()).toBe(2);
+
+            releaseA();
+            releaseA(); // Llamada duplicada idempotente no debe liberar a B
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+
+            releaseB();
+            expect(getActiveBodyScrollLocks()).toBe(0);
+            expect(document.body.style.overflow).toBe('auto');
+            expect(document.documentElement.style.overflow).toBe('scroll');
+
+            // Orden secuencial sin fuga: abrir C -> cerrar C -> abrir D -> cerrar D
+            const releaseC = acquireBodyScrollLock();
+            releaseC();
+            const releaseD = acquireBodyScrollLock();
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+            releaseD();
+            expect(document.body.style.overflow).toBe('auto');
+            expect(document.documentElement.style.overflow).toBe('scroll');
+        });
+
+        it('compensa el ancho de la barra de scroll y lo restaura incluso con padding previo', () => {
+            const innerWidthDesc = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+            const clientWidthDesc = Object.getOwnPropertyDescriptor(
+                document.documentElement,
+                'clientWidth'
+            );
+
+            try {
+                Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+                Object.defineProperty(document.documentElement, 'clientWidth', {
+                    configurable: true,
+                    value: 1265,
+                });
+
+                // Caso 1: sin paddingRight previo -> asigna 15px
+                const releaseNoPad = acquireBodyScrollLock();
+                expect(document.body.style.paddingRight).toBe('15px');
+                releaseNoPad();
+                expect(document.body.style.paddingRight).toBe('');
+
+                // Caso 2: con paddingRight previo -> preserva con calc() y luego restaura
+                document.body.style.paddingRight = '8px';
+                const releaseWithPad = acquireBodyScrollLock();
+                expect(document.body.style.paddingRight).toBe('calc(8px + 15px)');
+                resetBodyScrollLocks();
+                expect(getActiveBodyScrollLocks()).toBe(0);
+                expect(document.body.style.paddingRight).toBe('8px');
+                releaseWithPad();
+                resetBodyScrollLocks(); // No-op seguro cuando ya está en 0
+            } finally {
+                if (innerWidthDesc) {
+                    Object.defineProperty(window, 'innerWidth', innerWidthDesc);
+                }
+                if (clientWidthDesc) {
+                    Object.defineProperty(
+                        document.documentElement,
+                        'clientWidth',
+                        clientWidthDesc
+                    );
+                }
+            }
         });
     });
 

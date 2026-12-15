@@ -7,9 +7,14 @@
  */
 
 import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import CartDrawer from '~/components/CartDrawer.vue';
 import ProductCard from '~/components/ProductCard.vue';
 import VariantQuickSelectModal from '~/components/VariantQuickSelectModal.vue';
+import {
+    getActiveBodyScrollLocks,
+    resetBodyScrollLocks,
+} from '~/composables/ui/bodyScrollLock';
 import { useCart } from '~/composables/useCart';
 import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import type { Producto } from '~/types/sanity';
@@ -84,6 +89,11 @@ describe('IT-VAR-01: ProductCard con variantes y VariantQuickSelectModal global'
         clearCart();
         closeCart();
         closeQuickSelect({ restoreFocus: false });
+        resetBodyScrollLocks();
+    });
+
+    afterEach(() => {
+        resetBodyScrollLocks();
     });
 
     it('ProductCard muestra "Desde $X", "4 opciones", "Elegir opción" y abre el modal global sin badge agotado si hay stock en variantes', async () => {
@@ -264,5 +274,58 @@ describe('IT-VAR-01: ProductCard con variantes y VariantQuickSelectModal global'
         ).toBe(false);
 
         modalWrapper.unmount();
+    });
+
+    it('mantiene el bloqueo de scroll sin condiciones de carrera al pasar de VariantQuickSelectModal a CartDrawer', async () => {
+        const { openQuickSelect } = useVariantQuickSelect();
+        const { isOpen: isCartOpen, closeCart } = useCart();
+
+        const quickSelectWrapper = mount(VariantQuickSelectModal, {
+            attachTo: document.body,
+        });
+        const cartDrawerWrapper = mount(CartDrawer, {
+            props: { numeroWhatsApp: '5219991234567' },
+            attachTo: document.body,
+        });
+
+        try {
+            // Al abrir el modal rápido se bloquea el scroll del documento
+            openQuickSelect(PRODUCTO_CON_VARIANTES);
+            await flushPromises();
+
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+            expect(
+                quickSelectWrapper.find('[data-testid="quick-select-panel"] .overscroll-contain').exists()
+            ).toBe(true);
+
+            // Al agregar al carrito se cierra VariantQuickSelectModal y se abre CartDrawer en el mismo ciclo
+            await quickSelectWrapper.find('[data-testid="quick-select-add"]').trigger('click');
+            await flushPromises();
+
+            expect(isCartOpen.value).toBe(true);
+            expect(
+                quickSelectWrapper.find('[data-testid="variant-quick-select-modal"]').exists()
+            ).toBe(false);
+            expect(cartDrawerWrapper.find('[data-testid="cart-drawer"]').exists()).toBe(true);
+            expect(
+                cartDrawerWrapper.find('[data-testid="cart-drawer-panel"] .overscroll-contain').exists()
+            ).toBe(true);
+            expect(getActiveBodyScrollLocks()).toBe(1);
+            expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+
+            // Al cerrar el carrito finalmente se restaura el scroll del documento
+            closeCart();
+            await flushPromises();
+
+            expect(getActiveBodyScrollLocks()).toBe(0);
+            expect(document.body.style.overflow).toBe('');
+            expect(document.documentElement.style.overflow).toBe('');
+        } finally {
+            quickSelectWrapper.unmount();
+            cartDrawerWrapper.unmount();
+        }
     });
 });
