@@ -404,7 +404,9 @@ describe('PC-ST-CAT-01 & PC-ST-SRCH-01: Controles de Ordenación, Presupuesto y 
         // Botón móvil de filtros abre MobileFilterSheet ("Filtros") y permite cerrarlo
         expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(false);
         await wrapper.find('[data-testid="mobile-open-filters-button"]').trigger('click');
-        expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(true);
+        await vi.waitFor(() => {
+            expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(true);
+        });
         expect(wrapper.find('#mobile-filter-sheet-title').text()).toBe('Filtros');
         await wrapper.find('[data-testid="mobile-filter-sheet-apply"]').trigger('click');
         expect(wrapper.find('[data-testid="mobile-filter-sheet"]').exists()).toBe(false);

@@ -6,6 +6,7 @@ package handler
 import (
 	"log"
 	"net/http"
+	"sync"
 
 	"github.com/tu-org/lectorpobre/pkg/constants"
 	"github.com/tu-org/lectorpobre/pkg/handlers"
@@ -13,16 +14,24 @@ import (
 	"github.com/tu-org/lectorpobre/pkg/sanity"
 )
 
-var defaultSanitySearcher sanity.Searcher
+var (
+	searcherMu            sync.RWMutex
+	defaultSanitySearcher sanity.Searcher
+)
 
 // SetSanitySearcher permite inyectar un mock de sanity.Searcher para pruebas unitarias.
 func SetSanitySearcher(s sanity.Searcher) {
+	searcherMu.Lock()
+	defer searcherMu.Unlock()
 	defaultSanitySearcher = s
 }
 
 func getSanitySearcher() (sanity.Searcher, error) {
-	if defaultSanitySearcher != nil {
-		return defaultSanitySearcher, nil
+	searcherMu.RLock()
+	s := defaultSanitySearcher
+	searcherMu.RUnlock()
+	if s != nil {
+		return s, nil
 	}
 	return sanity.NewPublicClient()
 }
@@ -53,6 +62,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	// 3. Verificación de método HTTP (solo GET permitido)
 	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
 		handlers.SendError(w, http.StatusMethodNotAllowed, "método no permitido", constants.ErrCodes.Unauthorized)
 		return
 	}

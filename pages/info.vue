@@ -8,7 +8,6 @@
 <script setup lang="ts">
 import { type Component } from 'vue';
 import {
-    ArrowRight,
     MapPin,
     MessageCircle,
     Palette,
@@ -170,9 +169,6 @@ useStaticPageSeo({
                     data-testid="info-cta-catalog"
                 >
                     <span>Explorar el catálogo</span>
-                    <template #icon-right>
-                        <ArrowRight class="w-4 h-4" aria-hidden="true" />
-                    </template>
                 </ActionLinkButton>
 
                 <ActionLinkButton

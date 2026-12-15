@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -48,6 +49,22 @@ func SendSuccess(w http.ResponseWriter, status int, data any) {
 	})
 }
 
+// DecodeStrictJSON decodifica un único objeto JSON desde el cuerpo de la petición
+// rechazando campos desconocidos y datos adicionales tras el objeto principal.
+func DecodeStrictJSON[T any](r *http.Request) (T, error) {
+	var payload T
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&payload); err != nil {
+		return payload, err
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return payload, errors.New("cuerpo JSON contiene datos adicionales")
+	}
+	return payload, nil
+}
+
 // ValidateJSONPostRequest valida CORS, método HTTP POST y cabecera Content-Type application/json.
 // Si alguna validación falla, envía la respuesta de error correspondiente y retorna false.
 func ValidateJSONPostRequest(w http.ResponseWriter, r *http.Request) bool {
@@ -56,6 +73,7 @@ func ValidateJSONPostRequest(w http.ResponseWriter, r *http.Request) bool {
 	}
 
 	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
 		SendError(w, http.StatusMethodNotAllowed, "método no permitido", constants.ErrCodes.Unauthorized)
 		return false
 	}

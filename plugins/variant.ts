@@ -33,6 +33,7 @@ export interface VariantPluginDeps {
         htmlAttrs: { class: string };
         style?: Array<{ innerHTML: string; id?: string }>;
     }) => void;
+    runWithContext?: (fn: () => void) => unknown;
 }
 
 /**
@@ -84,17 +85,25 @@ export function resolverEstilosPatron(
     ];
 }
 
-function aplicarHead(
+async function aplicarHead(
     headPayload: {
         htmlAttrs: { class: string };
         style?: Array<{ innerHTML: string; id?: string }>;
     },
-    applyHeadFn?: VariantPluginDeps['applyHead']
-): void {
+    applyHeadFn?: VariantPluginDeps['applyHead'],
+    runWithContextFn?: VariantPluginDeps['runWithContext']
+): Promise<void> {
     if (applyHeadFn) {
         applyHeadFn(headPayload);
     } else if (typeof useHead !== 'undefined') {
-        useHead(headPayload);
+        const inject = () => {
+            useHead(headPayload);
+        };
+        if (runWithContextFn) {
+            await runWithContextFn(inject);
+        } else {
+            inject();
+        }
     }
 }
 
@@ -117,7 +126,7 @@ export async function ejecutarPluginVariante(
         ...(estilosExtra.length > 0 ? { style: estilosExtra } : {}),
     };
 
-    aplicarHead(headPayload, deps.applyHead);
+    await aplicarHead(headPayload, deps.applyHead, deps.runWithContext);
 
     if (typeof document !== 'undefined') {
         VARIANTES_PERMITIDAS.forEach((v) => {
@@ -142,15 +151,20 @@ export function hasHydratedVariantClass(): boolean {
 }
 
 export default typeof defineNuxtPlugin !== 'undefined'
-    ? defineNuxtPlugin(async () => {
+    ? defineNuxtPlugin(async (nuxtApp) => {
+          const runWithContext =
+              typeof nuxtApp?.runWithContext === 'function'
+                  ? (fn: () => void) => nuxtApp.runWithContext(fn)
+                  : undefined;
+
           if (hasHydratedVariantClass()) {
               return;
           }
           if (typeof window !== 'undefined') {
               // Refrescar en segundo plano en cliente sin bloquear el primer render en redes lentas
-              void ejecutarPluginVariante().catch(() => null);
+              void ejecutarPluginVariante({ runWithContext }).catch(() => null);
               return;
           }
-          await ejecutarPluginVariante();
+          await ejecutarPluginVariante({ runWithContext });
       })
     : ejecutarPluginVariante;

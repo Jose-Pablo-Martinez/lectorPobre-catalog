@@ -1,0 +1,5 @@
+{
+  "productId": "test-fixture-product-simple",
+  "text": "Comentario válido pero con campo adicional no permitido.",
+  "unexpectedField": "forbidden"
+}

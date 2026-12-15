@@ -14,16 +14,137 @@
  * @satisfies IT-SANITY-03 — configuracionGlobal singleton is queryable.
  */
 
-import { describe, it, expect } from 'vitest';
-import { createClient } from '@sanity/client';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createClient, type SanityClient } from '@sanity/client';
+
+function readLocalEnvFile(): Record<string, string> {
+    const envPath = resolve(process.cwd(), '.env.local');
+    if (!existsSync(envPath)) {
+        return {};
+    }
+    const parsed: Record<string, string> = {};
+    for (const rawLine of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) {
+            continue;
+        }
+        const eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) {
+            continue;
+        }
+        const key = line.slice(0, eqIdx).trim();
+        const val = line.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+        parsed[key] = val;
+    }
+    return parsed;
+}
+
+// Carga segura de variables locales en memoria sin imprimir valores sensibles
+const loadedEnv = readLocalEnvFile();
+const projectId =
+    process.env.VITE_SANITY_PROJECT_ID ||
+    import.meta.env.VITE_SANITY_PROJECT_ID ||
+    loadedEnv.VITE_SANITY_PROJECT_ID ||
+    loadedEnv.SANITY_PROJECT_ID ||
+    '';
+const targetDataset =
+    process.env.VITE_SANITY_DATASET ||
+    import.meta.env.VITE_SANITY_DATASET ||
+    loadedEnv.VITE_SANITY_DATASET ||
+    'staging';
+const writeToken =
+    process.env.SANITY_WRITE_TOKEN_STAGING ||
+    process.env.SANITY_WRITE_TOKEN ||
+    process.env.VITE_SANITY_WRITE_TOKEN ||
+    loadedEnv.SANITY_WRITE_TOKEN_STAGING ||
+    loadedEnv.SANITY_WRITE_TOKEN ||
+    '';
+
+// Guardia estricta: jamás habilitar mutaciones fuera del dataset staging
+const canWriteStaging = targetDataset === 'staging' && Boolean(writeToken);
+const describeStagingWrite = canWriteStaging ? describe : describe.skip;
+
+const FIXTURE_CATEGORY_ID = 'test-fixture-it-category';
+const FIXTURE_PRODUCT_ID = 'test-fixture-it-product-simple';
+const fixtureSuffix = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+const FIXTURE_COMMENT_ID = `test-fixture-it-comment-${fixtureSuffix}`;
+const FIXTURE_RATING_ID = `test-fixture-it-rating-${fixtureSuffix}`;
 
 // ── Cliente Sanity apuntando a staging ────────────────────────────────────────
 // NUNCA usar useCdn: true en tests — el CDN puede devolver datos en caché.
 const client = createClient({
-    projectId: import.meta.env.VITE_SANITY_PROJECT_ID,
-    dataset:   import.meta.env.VITE_SANITY_DATASET ?? 'staging',
-    useCdn:    false,
+    projectId,
+    dataset: targetDataset,
+    useCdn: false,
     apiVersion: '2024-01-01',
+});
+
+const stagingWriteClient: SanityClient | null = canWriteStaging
+    ? createClient({
+          projectId,
+          dataset: 'staging',
+          token: writeToken,
+          useCdn: false,
+          apiVersion: '2024-01-01',
+      })
+    : null;
+
+async function cleanupStagingFixtures(writer: SanityClient): Promise<void> {
+    const staleReviewIds = await writer.fetch<string[]>(
+        `*[_type in ["comentario", "calificacion"] && _id match "test-fixture-it-*"]._id`
+    );
+    if (staleReviewIds.length > 0) {
+        const tx = writer.transaction();
+        for (const id of staleReviewIds) {
+            tx.delete(id);
+        }
+        await tx.commit();
+    }
+    await writer.delete(FIXTURE_PRODUCT_ID).catch(() => undefined);
+    await writer.delete(FIXTURE_CATEGORY_ID).catch(() => undefined);
+}
+
+beforeAll(async () => {
+    if (!stagingWriteClient) {
+        return;
+    }
+    await cleanupStagingFixtures(stagingWriteClient);
+    await stagingWriteClient.createOrReplace({
+        _id: FIXTURE_CATEGORY_ID,
+        _type: 'categoria',
+        nombre: 'Categoría Fixture IT',
+        slug: { _type: 'slug', current: 'categoria-fixture-it' },
+        descripcion: 'Categoría temporal determinista para pruebas de integración.',
+        orden: 99,
+    });
+    await stagingWriteClient.createOrReplace({
+        _id: FIXTURE_PRODUCT_ID,
+        _type: 'producto',
+        nombre: 'Producto Fixture IT',
+        slug: { _type: 'slug', current: 'producto-fixture-it' },
+        descripcion: 'Producto temporal para validar flujos controlados en staging.',
+        categoria: { _type: 'reference', _ref: FIXTURE_CATEGORY_ID },
+        sku: 'TEST-IT-001',
+        precio: 100,
+        stock: 5,
+        activo: true,
+        ratingSum: 0,
+        ratingCount: 0,
+        rating1Count: 0,
+        rating2Count: 0,
+        rating3Count: 0,
+        rating4Count: 0,
+        rating5Count: 0,
+    });
+});
+
+afterAll(async () => {
+    if (!stagingWriteClient) {
+        return;
+    }
+    await cleanupStagingFixtures(stagingWriteClient);
 });
 
 // ── IT-SANITY-02 — Schema producto: campos obligatorios y contadores ───────────
@@ -257,8 +378,12 @@ describe('IT-SANITY-03 | Sanity GROQ — singleton configuracionGlobal', () => {
     });
 
     it('existe exactamente un documento configuracionGlobal en staging', async () => {
-        const total = await client.fetch(`count(*[_type == "configuracionGlobal"])`);
-        expect(total).toBe(1);
+        const docs = await client.fetch<Array<{ _id: string }>>(
+            `*[_type == "configuracionGlobal"]{ _id }`
+        );
+        expect(docs).toHaveLength(1);
+        expect(typeof docs[0]?._id).toBe('string');
+        expect((docs[0]?._id ?? '').length).toBeGreaterThan(0);
     });
 });
 
@@ -300,6 +425,83 @@ describe('IT-SANITY-05 | Sanity GROQ — variantes/subproductos (v1.9.0)', () =>
                     expect(variant.imagen).toHaveProperty('asset._ref');
                 }
             }
+        }
+    });
+});
+
+// ── IT-SANITY-06 y IT-SANITY-07 — Mutaciones controladas en staging ──────────
+
+describeStagingWrite('IT-SANITY-06 y IT-SANITY-07 | Mutaciones controladas en staging', () => {
+    it('IT-SANITY-06: crea comentario en estado pendiente oculto a la consulta pública y lo limpia', async () => {
+        if (!stagingWriteClient) {
+            throw new Error('Se requiere cliente de escritura staging');
+        }
+
+        try {
+            await stagingWriteClient.createOrReplace({
+                _id: FIXTURE_COMMENT_ID,
+                _type: 'comentario',
+                texto: 'Comentario de integración controlado en staging.',
+                usuarioId: 'opaque-it-fixture-user',
+                producto: { _type: 'reference', _ref: FIXTURE_PRODUCT_ID },
+                estado: 'pendiente',
+                fechaCreacion: new Date().toISOString(),
+            });
+
+            const persisted = await stagingWriteClient.fetch<{ _id: string; estado: string } | null>(
+                `*[_id == $id][0]{ _id, estado }`,
+                { id: FIXTURE_COMMENT_ID }
+            );
+            expect(persisted).not.toBeNull();
+            expect(persisted?.estado).toBe('pendiente');
+
+            const publicApproved = await client.fetch<Array<{ _id: string }>>(
+                `*[_type == "comentario" && producto._ref == $productId && estado == "aprobado"]{ _id }`,
+                { productId: FIXTURE_PRODUCT_ID }
+            );
+            expect(publicApproved.some((item) => item._id === FIXTURE_COMMENT_ID)).toBe(false);
+        } finally {
+            await stagingWriteClient.delete(FIXTURE_COMMENT_ID).catch(() => undefined);
+        }
+    });
+
+    it('IT-SANITY-07: registra calificación e incrementa ratingCount/ratingSum/rating5Count atómicamente', async () => {
+        if (!stagingWriteClient) {
+            throw new Error('Se requiere cliente de escritura staging');
+        }
+
+        try {
+            const tx = stagingWriteClient.transaction();
+            tx.createOrReplace({
+                _id: FIXTURE_RATING_ID,
+                _type: 'calificacion',
+                valor: 5,
+                usuarioId: 'opaque-it-fixture-user',
+                producto: { _type: 'reference', _ref: FIXTURE_PRODUCT_ID },
+                fechaCreacion: new Date().toISOString(),
+            });
+            tx.patch(FIXTURE_PRODUCT_ID, (patch) =>
+                patch
+                    .setIfMissing({ ratingSum: 0, ratingCount: 0, rating5Count: 0 })
+                    .inc({ ratingSum: 5, ratingCount: 1, rating5Count: 1 })
+            );
+            await tx.commit();
+
+            const updated = await stagingWriteClient.fetch<{
+                ratingCount: number;
+                ratingSum: number;
+                rating5Count: number;
+            } | null>(
+                `*[_id == $id][0]{ ratingCount, ratingSum, rating5Count }`,
+                { id: FIXTURE_PRODUCT_ID }
+            );
+            expect(updated).toEqual({
+                ratingCount: 1,
+                ratingSum: 5,
+                rating5Count: 1,
+            });
+        } finally {
+            await stagingWriteClient.delete(FIXTURE_RATING_ID).catch(() => undefined);
         }
     });
 });

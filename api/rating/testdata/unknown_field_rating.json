@@ -1,0 +1,5 @@
+{
+  "productId": "test-fixture-product-simple",
+  "value": 5,
+  "unexpectedField": true
+}

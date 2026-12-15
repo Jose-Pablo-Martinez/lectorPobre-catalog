@@ -19,7 +19,6 @@ import {
     AlertCircle,
     ArrowUpDown,
     CheckCircle2,
-    ChevronRight,
     MessageSquare,
     Send,
     Star,
@@ -27,8 +26,10 @@ import {
 import BaseSelect from '~/components/BaseSelect.vue';
 import CommentFilterBar from '~/components/CommentFilterBar.vue';
 import CommentItemCard from '~/components/CommentItemCard.vue';
-import CommentsModal from '~/components/CommentsModal.vue';
 import PrimaryButton from '~/components/PrimaryButton.vue';
+import { defineAsyncOverlay } from '~/composables/ui/asyncOverlay';
+
+const CommentsModal = defineAsyncOverlay(() => import('~/components/CommentsModal.vue'));
 import {
     COMMENT_PREVIEW_LIMIT,
     COMMENT_SORT_OPTIONS,
@@ -553,12 +554,12 @@ const manejarSubmit = async (): Promise<void> => {
                 @click="modalComentariosAbierto = true"
             >
                 <span>Ver todos los comentarios ({{ comentariosFiltrados.length }})</span>
-                <ChevronRight class="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
         </div>
 
         <!-- Modal responsivo completo con resumen discreto por estrellas, filtros y ordenamiento -->
         <CommentsModal
+            v-if="modalComentariosAbierto"
             v-model:open="modalComentariosAbierto"
             v-model:filter="filtroEstrella"
             v-model:sort="orden"

@@ -36,6 +36,10 @@ export interface ProtectedImageProps {
     fetchpriority?: 'high' | 'low' | 'auto';
     /** Controla si se muestra el shimmer mientras descarga la imagen (`true` por defecto). */
     showSkeleton?: boolean;
+    /** Lista de fuentes responsivas `srcset`. */
+    srcset?: string;
+    /** Regla responsiva `sizes` asociada a `srcset`. */
+    sizes?: string;
 }
 
 const {
@@ -49,6 +53,8 @@ const {
     imgTestId = undefined,
     fetchpriority = undefined,
     showSkeleton = true,
+    srcset = undefined,
+    sizes = undefined,
 } = defineProps<ProtectedImageProps>();
 
 const emit = defineEmits<{
@@ -61,15 +67,18 @@ const isLoaded = ref<boolean>(false);
 const hasError = ref<boolean>(false);
 const hasSwappedSrc = ref<boolean>(false);
 
+// En el primer pintado LCP (`fetchpriority="high"`) omitimos el nodo DOM del skeleton y nunca
+// ocultamos la imagen con `opacity-0` para no retrasar Largest Contentful Paint ni crear capas extra;
+// en lazy o al cambiar `src` por variante sí mostramos shimmer y transición.
 const isSkeletonVisible = computed<boolean>(
-    () => showSkeleton && !isLoaded.value && !hasError.value
+    () =>
+        showSkeleton &&
+        !isLoaded.value &&
+        !hasError.value &&
+        (fetchpriority !== 'high' || hasSwappedSrc.value)
 );
 
-// En el primer pintado LCP (`fetchpriority="high"`) nunca ocultamos la imagen con `opacity-0`
-// para no retrasar Largest Contentful Paint antes de la hidratación; en lazy o cambio de variante sí transiciona.
-const shouldHideImage = computed<boolean>(
-    () => isSkeletonVisible.value && (fetchpriority !== 'high' || hasSwappedSrc.value)
-);
+const shouldHideImage = computed<boolean>(() => isSkeletonVisible.value);
 
 /**
  * Sincroniza el estado cuando el navegador ya tiene la imagen en caché al montar o cambiar `src`.
@@ -115,7 +124,7 @@ watch(
     >
         <div
             v-if="isSkeletonVisible"
-            class="absolute inset-0 z-0 bg-zinc-200/80 dark:bg-slate-800/80 motion-safe:animate-pulse"
+            class="absolute inset-0 z-0 bg-zinc-200/80 dark:bg-slate-800/80 lp-skeleton-shimmer"
             aria-hidden="true"
             data-testid="protected-image-skeleton"
         />
@@ -123,6 +132,8 @@ watch(
         <img
             ref="imgEl"
             :src="src"
+            :srcset="srcset"
+            :sizes="sizes"
             :alt="alt"
             :width="width"
             :height="height"

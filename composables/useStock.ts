@@ -103,48 +103,54 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
         );
     };
 
-    const consultarStock = async (
-        nuevoProductoId?: string
-    ): Promise<number | null> => {
-        if (typeof nuevoProductoId === 'string') {
-            const cleanId = nuevoProductoId.trim();
-            if (cleanId.length > 0 && cleanId !== activeProductId.value) {
-                activeProductId.value = cleanId;
-                stockPorVariante.value = {};
-                stock.value = null;
-            }
+    const syncTargetProductId = (nuevoProductoId?: string): string => {
+        if (typeof nuevoProductoId !== 'string') {
+            return activeProductId.value;
         }
+        const cleanId = nuevoProductoId.trim();
+        if (cleanId.length > 0 && cleanId !== activeProductId.value) {
+            activeProductId.value = cleanId;
+            stockPorVariante.value = {};
+            stock.value = null;
+        }
+        return activeProductId.value;
+    };
 
-        const targetId = activeProductId.value;
+    const applyLiveStockPayload = (resultado: LiveStockPayload | null): void => {
+        if (Array.isArray(resultado?.variantes) && resultado.variantes.length > 0) {
+            const nextState = buildVariantStockState(resultado.variantes);
+            stockPorVariante.value = nextState.map;
+            stock.value = nextState.total;
+            return;
+        }
+        if (typeof resultado?.stock === 'number' && Number.isFinite(resultado.stock)) {
+            stockPorVariante.value = {};
+            stock.value = Math.max(0, resultado.stock);
+        }
+    };
+
+    const consultarStock = async (
+        nuevoProductoId?: string,
+        fetchOptions?: { silent?: boolean }
+    ): Promise<number | null> => {
+        const targetId = syncTargetProductId(nuevoProductoId);
         if (!targetId) {
             return stock.value;
         }
 
+        const hasExistingValue =
+            stock.value !== null || Object.keys(stockPorVariante.value).length > 0;
         const seq = ++requestSeq;
-        cargando.value = true;
+        if (!(fetchOptions?.silent && hasExistingValue)) {
+            cargando.value = true;
+        }
         error.value = null;
 
         try {
             const runFetch = options.fetcher ?? defaultFetcher;
             const resultado = await runFetch(targetId);
-
-            if (seq !== requestSeq) {
-                return stock.value;
-            }
-
-            if (
-                Array.isArray(resultado?.variantes) &&
-                resultado.variantes.length > 0
-            ) {
-                const nextState = buildVariantStockState(resultado.variantes);
-                stockPorVariante.value = nextState.map;
-                stock.value = nextState.total;
-            } else if (
-                typeof resultado?.stock === 'number' &&
-                Number.isFinite(resultado.stock)
-            ) {
-                stockPorVariante.value = {};
-                stock.value = Math.max(0, resultado.stock);
+            if (seq === requestSeq) {
+                applyLiveStockPayload(resultado);
             }
             return stock.value;
         } catch {
@@ -170,7 +176,7 @@ export function useStock(productoId: string, options: UseStockOptions = {}) {
 
     if (options.autoFetch !== false && getCurrentInstance()) {
         onMounted(() => {
-            consultarStock().catch(() => null);
+            consultarStock(undefined, { silent: true }).catch(() => null);
         });
     }
 

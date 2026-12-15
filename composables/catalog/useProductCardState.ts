@@ -17,11 +17,14 @@ import {
 } from '~/composables/catalog/productVariants';
 import { obtenerClasesBotonPedido, useCart } from '~/composables/useCart';
 import { useCartFeedback } from '~/composables/useCartFeedback';
-import { useSanityImage } from '~/composables/useSanityImage';
+import {
+    type ResponsiveImageAttrs,
+    type ResponsiveImageVariant,
+    useSanityImage,
+} from '~/composables/useSanityImage';
 import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import type { Producto } from '~/types/sanity';
 
-const CARD_IMAGE_SIZE = 600;
 const ADDED_FEEDBACK_MS = 1200;
 const STOCK_LIMIT_FEEDBACK_MS = 2000;
 
@@ -43,6 +46,7 @@ export interface UseProductCardStateOptions {
     priceFallback: string;
     formatAddedAnnouncement: (product: Producto) => string;
     formatLimitAnnouncement: (product: Producto) => string;
+    imageVariant?: Extract<ResponsiveImageVariant, 'card' | 'featured'>;
     onAdded?: (product: Producto) => void;
     onProductChange?: () => void;
 }
@@ -88,7 +92,8 @@ export function useProductCardState(
     getProduct: () => Producto,
     options: UseProductCardStateOptions
 ) {
-    const { urlFor } = useSanityImage();
+    const { responsiveFor } = useSanityImage();
+    const imageVariant = options.imageVariant ?? 'card';
     const { addItem, getItemQuantity } = useCart();
     const { openQuickSelect } = useVariantQuickSelect();
     const {
@@ -108,17 +113,17 @@ export function useProductCardState(
         }
     );
 
-    const imageUrl = computed<string | null>(() => {
+    const responsiveImage = computed<ResponsiveImageAttrs | null>(() => {
         const product = getProduct();
         if (hasImageError.value || !product.imagenPrincipal) {
             return null;
         }
-        return urlFor(product.imagenPrincipal, {
-            width: CARD_IMAGE_SIZE,
-            height: CARD_IMAGE_SIZE,
-            preset: 'card',
-        });
+        return responsiveFor(product.imagenPrincipal, imageVariant);
     });
+
+    const imageUrl = computed<string | null>(() => responsiveImage.value?.src ?? null);
+    const imageSrcset = computed<string | undefined>(() => responsiveImage.value?.srcset);
+    const imageSizes = computed<string | undefined>(() => responsiveImage.value?.sizes);
 
     const detailHref = computed<string>(() => {
         const product = getProduct();
@@ -205,6 +210,8 @@ export function useProductCardState(
 
     return {
         imageUrl,
+        imageSrcset,
+        imageSizes,
         detailHref,
         activeOptionsCount,
         totalStock,

@@ -8,7 +8,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import {
-    ArrowRight,
     CircleAlert,
     Image as ImageIcon,
     ShoppingBag,
@@ -239,7 +238,7 @@ const handleNavigateToDetail = (): void => {
             </header>
 
             <!-- Cuerpo desplazable: Selector de variantes y cantidad -->
-            <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
                 <VariantSelector
                     v-model="selectedKey"
                     :variantes="activeProduct.variantes ?? []"
@@ -306,7 +305,6 @@ const handleNavigateToDetail = (): void => {
                     @click="handleNavigateToDetail"
                 >
                     <span>Ver ficha completa</span>
-                    <ArrowRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </NuxtLink>
             </footer>
         </template>

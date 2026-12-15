@@ -30,7 +30,7 @@ const {
     activeImageRef = null,
 } = defineProps<ProductGalleryProps>();
 
-const { urlFor } = useSanityImage();
+const { urlFor, responsiveFor } = useSanityImage();
 
 const indiceImagenActiva = ref<number>(0);
 const errorImagenActiva = ref<boolean>(false);
@@ -45,12 +45,16 @@ watch(
     }
 );
 
-const imagenActivaUrl = computed<string | null>(() => {
+const imagenActivaAttrs = computed(() => {
     if (errorImagenActiva.value) return null;
     const imagen = images[indiceImagenActiva.value] ?? images[0];
     if (!imagen) return null;
-    return urlFor(imagen, { width: 800, height: 800, preset: 'detail' });
+    return responsiveFor(imagen, 'detail');
 });
+
+const imagenActivaUrl = computed<string | null>(() => imagenActivaAttrs.value?.src ?? null);
+const imagenActivaSrcset = computed<string | undefined>(() => imagenActivaAttrs.value?.srcset);
+const imagenActivaSizes = computed<string | undefined>(() => imagenActivaAttrs.value?.sizes);
 
 const mainAltText = computed<string>(() =>
     activeVariantName ? `${productName} (${activeVariantName})` : productName
@@ -72,6 +76,8 @@ const seleccionarMiniatura = (idx: number): void => {
             <ProtectedImage
                 v-if="imagenActivaUrl"
                 :src="imagenActivaUrl"
+                :srcset="imagenActivaSrcset"
+                :sizes="imagenActivaSizes"
                 :alt="mainAltText"
                 :width="800"
                 :height="800"
@@ -82,7 +88,7 @@ const seleccionarMiniatura = (idx: number): void => {
             />
             <div
                 v-else
-                class="w-full h-full flex flex-col items-center justify-center gap-3 p-8 bg-zinc-50 dark:bg-slate-950 text-zinc-400 dark:text-slate-500"
+                class="w-full h-full flex flex-col items-center justify-center gap-3 p-8 bg-zinc-50 dark:bg-slate-950 text-zinc-600 dark:text-slate-400"
                 data-testid="detail-image-placeholder"
             >
                 <ImageIcon class="w-16 h-16 stroke-[1.5]" aria-hidden="true" />

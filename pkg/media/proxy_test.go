@@ -33,17 +33,42 @@ func TestDecodeAssetToken(t *testing.T) {
 	}
 }
 
-func TestResolvePresetAndContentType(t *testing.T) {
-	if p, ok := ResolvePreset(""); !ok || p.Width != 600 {
-		t.Fatalf("expected default card preset 600, got %+v (ok=%v)", p, ok)
+func TestResolvePreset(t *testing.T) {
+	validCases := []struct {
+		name              string
+		width             int
+		height            int
+		quality           int
+		publicCrossOrigin bool
+	}{
+		{name: "", width: 600, height: 600, quality: 75, publicCrossOrigin: false},
+		{name: "card_sm", width: 360, height: 360, quality: 75, publicCrossOrigin: false},
+		{name: "detail_sm", width: 540, height: 540, quality: 78, publicCrossOrigin: false},
+		{name: "og", width: 1200, height: 630, quality: 80, publicCrossOrigin: true},
 	}
-	if p, ok := ResolvePreset("og"); !ok || !p.PublicCrossOrigin || p.Width != 1200 {
-		t.Fatalf("expected public og preset, got %+v (ok=%v)", p, ok)
+
+	for _, tc := range validCases {
+		p, ok := ResolvePreset(tc.name)
+		if !ok || p.Width != tc.width || p.Height != tc.height || p.Quality != tc.quality || p.PublicCrossOrigin != tc.publicCrossOrigin {
+			t.Fatalf("preset %q mismatch: got %+v (ok=%v)", tc.name, p, ok)
+		}
 	}
+
 	if _, ok := ResolvePreset("original"); ok {
 		t.Fatal("expected unknown preset to be rejected")
 	}
 
+	upstreamCardSm := BuildUpstreamURL("https://cdn.sanity.io", "rbrk7xv9", "production", "abc1234567-600x600.jpg", Presets["card_sm"])
+	if !strings.Contains(upstreamCardSm, "w=360&h=360&fit=max&auto=format&q=75") {
+		t.Fatalf("unexpected upstream URL for card_sm: %q", upstreamCardSm)
+	}
+	upstreamDetailSm := BuildUpstreamURL("https://cdn.sanity.io", "rbrk7xv9", "production", "abc1234567-800x800.jpg", Presets["detail_sm"])
+	if !strings.Contains(upstreamDetailSm, "w=540&h=540&fit=max&auto=format&q=78") {
+		t.Fatalf("unexpected upstream URL for detail_sm: %q", upstreamDetailSm)
+	}
+}
+
+func TestIsAllowedImageContentType(t *testing.T) {
 	for _, ct := range []string{"image/webp", "image/jpeg; charset=utf-8", "image/png", "image/avif", "image/gif"} {
 		if !IsAllowedImageContentType(ct) {
 			t.Fatalf("expected content type %q to be allowed", ct)

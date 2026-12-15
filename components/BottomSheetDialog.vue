@@ -9,6 +9,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import SheetDragHandle from '~/components/SheetDragHandle.vue';
+import { acquireBodyScrollLock } from '~/composables/ui/bodyScrollLock';
 import { handleFocusTrapTab } from '~/composables/ui/focusTrap';
 
 export type BottomSheetDesktopVariant = 'centered' | 'drawer-right' | 'sheet';
@@ -43,7 +44,7 @@ const {
     panelTestId = undefined,
     handleTestId = undefined,
     trapFocus = true,
-    lockBodyScroll = false,
+    lockBodyScroll = true,
     showHandle = true,
 } = defineProps<BottomSheetDialogProps>();
 
@@ -54,8 +55,7 @@ const emit = defineEmits<{
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
 const dragOffset = ref<number>(0);
 
-let previousBodyOverflow = '';
-let hasLockedBodyOverflow = false;
+let releaseBodyScrollLock: (() => void) | null = null;
 
 defineExpose({ panelRef });
 
@@ -97,25 +97,33 @@ const panelInlineStyle = computed<Record<string, string> | undefined>(() => {
     };
 });
 
-const restoreBodyOverflow = (): void => {
-    if (!hasLockedBodyOverflow || typeof document === 'undefined') return;
-    document.body.style.overflow = previousBodyOverflow;
-    hasLockedBodyOverflow = false;
+const releaseScrollLock = (): void => {
+    if (!releaseBodyScrollLock) return;
+    releaseBodyScrollLock();
+    releaseBodyScrollLock = null;
+};
+
+const syncScrollLock = (shouldLock: boolean): void => {
+    if (shouldLock) {
+        releaseBodyScrollLock ??= acquireBodyScrollLock();
+        return;
+    }
+    releaseScrollLock();
 };
 
 watch(
     () => open,
-    (isOpened) => {
+    () => {
         dragOffset.value = 0;
-        if (!lockBodyScroll || typeof document === 'undefined') return;
-        if (isOpened) {
-            previousBodyOverflow = document.body.style.overflow;
-            document.body.style.overflow = 'hidden';
-            hasLockedBodyOverflow = true;
-            return;
-        }
-        restoreBodyOverflow();
     }
+);
+
+watch(
+    [() => open, () => lockBodyScroll],
+    ([isOpened, shouldLockBody]) => {
+        syncScrollLock(Boolean(isOpened && shouldLockBody));
+    },
+    { immediate: true }
 );
 
 const handleKeydown = (ev: KeyboardEvent): void => {
@@ -140,7 +148,7 @@ onBeforeUnmount(() => {
     if (typeof globalThis.removeEventListener === 'function') {
         globalThis.removeEventListener('keydown', handleKeydown);
     }
-    restoreBodyOverflow();
+    releaseScrollLock();
 });
 </script>
 
@@ -153,7 +161,7 @@ onBeforeUnmount(() => {
             :aria-labelledby="labelledBy"
             :class="[
                 dialogAlignmentClass,
-                'fixed inset-0 z-50 m-0 flex w-full h-full max-w-none max-h-none bg-transparent border-0',
+                'fixed inset-0 z-50 m-0 flex w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain',
             ]"
             :data-testid="dialogTestId"
         >
@@ -161,7 +169,7 @@ onBeforeUnmount(() => {
                 type="button"
                 tabindex="-1"
                 :aria-label="closeLabel"
-                class="lp-overlay-backdrop fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px] cursor-default"
+                class="lp-overlay-backdrop fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px] cursor-default touch-none"
                 :data-testid="backdropTestId"
                 @click="emit('close')"
             />

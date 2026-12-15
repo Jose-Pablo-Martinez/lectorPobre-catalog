@@ -170,6 +170,9 @@ describe('UT-REF-05..08: Módulo de calificación y componentes extraídos de pa
             expect(mainImg.attributes('fetchpriority')).toBe('high');
             expect(mainImg.attributes('alt')).toBe('Llavero Totoro (Azul)');
             expect(mainImg.attributes('src')).toContain(IMG_ID_1);
+            expect(mainImg.attributes('srcset')).toContain('w=540');
+            expect(mainImg.attributes('srcset')).toContain('w=800');
+            expect(mainImg.attributes('sizes')).toContain('92vw');
 
             const thumbnails = wrapper.find('[data-testid="detail-thumbnails"]');
             expect(thumbnails.exists()).toBe(true);
