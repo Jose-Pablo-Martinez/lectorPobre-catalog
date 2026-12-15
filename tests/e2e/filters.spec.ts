@@ -47,9 +47,11 @@ test.describe('Filtros por categoría y ordenamiento (ST-09)', () => {
             await sheet.locator('[data-testid="mobile-filter-sheet-apply"]').click();
             await expect(sheet).toBeHidden();
         } else {
-            // Al filtrar por categoría se oculta FeaturedProductCard; volver arriba evita que
-            // el header sticky tape el toolbar/popover de ordenamiento.
+            // Al filtrar por categoría se oculta FeaturedProductCard; esperar scrollY === 0 y fin de
+            // transiciones evita que el listener de scroll o <header> intercepten el menú BaseSelect.
             await page.evaluate(() => window.scrollTo({ top: 0 }));
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
             const sortTrigger = page.locator('[data-testid="catalog-sort-trigger"]');
             await expect(async () => {
                 await sortTrigger.click();
@@ -57,6 +59,10 @@ test.describe('Filtros por categoría y ordenamiento (ST-09)', () => {
                     timeout: 500,
                 });
             }).toPass({ timeout: 5000 });
+
+            await page.evaluate(() =>
+                Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
+            );
 
             const sortOpt = page.locator('[data-testid="catalog-sort-option-recientes"]');
             await expect(sortOpt).toBeVisible();

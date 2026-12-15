@@ -27,9 +27,17 @@ test.describe('E2E Deployment Tests (ST-01, ST-02, ST-03)', () => {
         page,
     }) => {
         await page.goto('/');
-        const firstCardLink = page.locator('[data-testid="product-card"] a').first();
-        await expect(firstCardLink).toBeVisible();
-        await firstCardLink.click();
+        // Selecciona un producto disponible (no agotado) ya que el orden inicial es aleatorio
+        const availableCardLink = page
+            .locator('[data-testid="product-card"]')
+            .filter({
+                has: page.locator('[data-testid="add-to-order-button"]:not([disabled])'),
+            })
+            .first()
+            .locator('a')
+            .first();
+        await expect(availableCardLink).toBeVisible();
+        await availableCardLink.click();
 
         await page.waitForURL(/\/product\/.+/);
         const detailTitle = page.locator('[data-testid="detail-title"]');
@@ -40,9 +48,17 @@ test.describe('E2E Deployment Tests (ST-01, ST-02, ST-03)', () => {
         page,
     }) => {
         await page.goto('/');
-        const firstCardLink = page.locator('[data-testid="product-card"] a').first();
-        await expect(firstCardLink).toBeVisible();
-        await firstCardLink.click();
+        // Selecciona un producto disponible (no agotado) ya que el orden inicial es aleatorio
+        const availableCardLink = page
+            .locator('[data-testid="product-card"]')
+            .filter({
+                has: page.locator('[data-testid="add-to-order-button"]:not([disabled])'),
+            })
+            .first()
+            .locator('a')
+            .first();
+        await expect(availableCardLink).toBeVisible();
+        await availableCardLink.click();
 
         await page.waitForURL(/\/product\/.+/);
 
