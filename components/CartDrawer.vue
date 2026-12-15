@@ -143,7 +143,7 @@ const confirmClearCart = (): void => {
         </header>
 
         <!-- Cuerpo con lista de productos -->
-        <div class="flex-1 overflow-y-auto p-5 space-y-3 bg-zinc-50/70 dark:bg-slate-900">
+        <div class="flex-1 overflow-y-auto overscroll-contain p-5 space-y-3 bg-zinc-50/70 dark:bg-slate-900">
                 <div
                     v-if="items.length === 0"
                     class="py-12 px-4 text-center bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm space-y-3 transition-colors"
