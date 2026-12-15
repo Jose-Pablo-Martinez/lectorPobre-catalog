@@ -8,6 +8,22 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.6] - 2026-12-14
+
+### Rendimiento y UX (`P0` · `RNF-02`, `RNF-05`)
+- **Imágenes adaptables y peso LCP (`pkg/media/proxy.go`, `useSanityImage.ts`, `ProtectedImage.vue`):** incorporación de presets móviles `card_sm` (`360px` / `q=75`) y `detail_sm` (`680px` / `q=78`), generación automática de `srcset`/`sizes` en tarjetas (`ProductCard.vue`, `FeaturedProductCard.vue`) y galería (`ProductGallery.vue`), eliminación de `@sanity/image-url` del bundle cliente y compresión optimizada del logotipo (`public/logo.webp` `10 KiB`, `public/logo-122.webp` `4.5 KiB`).
+- **Hidratación y animaciones GPU-composited (`plugins/palette.ts`, `plugins/variant.ts`, `global.css`):** prevención de refetches redundantes en cliente usando `runWithContext`, retiro de transiciones sobre `box-shadow` y adición de skeletons suaves acelerados por GPU (`.lp-skeleton-shimmer`) en `ProductCardSkeleton.vue`, `ProductDetailSkeleton.vue` y `SimilarProducts.vue`, más carga perezosa unificada vía `defineAsyncOverlay` (`AsyncOverlayFallback.vue`).
+- **Accesibilidad PDP y Calidad (`CommentForm.vue`, `useStock.ts`, SonarQube):** reemplazo de `text-zinc-500` por `text-zinc-600` (contraste WCAG AA), transición `<output>` en fallbacks (`S6819`) y reducción de complejidad cognitiva (`<= 15`).
+
+### Pruebas y Seguridad OWASP (Fases 1–5)
+- **Fase 1 (CI & Concurrencia Go):** protección con `sync.RWMutex` en inyectores de handlers (`api/comment`, `api/rating`, `api/search`, `api/media`), prueba concurrente `TestVerificarRateLimit_ConcurrenciaExacta`, activación de `go test ./... -race` en `.github/workflows/ci.yml`, fijación de todas las Actions por commit SHA completo y job `security-sca` (`govulncheck` bloqueante + `pnpm audit` con excepción documentada en dependencias de build/tooling en `VyV_LectorPobre.md` v1.7).
+- **Fase 2 (E2E Dual Viewport y Servidor Local):** creación de `scripts/serve-static-e2e.mjs`, configuración `mobile` (`360×800`) + `desktop` (`1280×800`) en `playwright.config.ts` y endurecimiento de `tests/e2e/deploy.spec.ts` eliminando falsos positivos (`test.skip`).
+- **Fase 3 (Suite E2E Completa + WCAG 2.2 AA):** incorporación de `@axe-core/playwright` (`tests/e2e/accessibility.spec.ts`) y cobertura E2E de carrito/WhatsApp (`ST-04..05`), selector de variantes (`ST-06..07`), búsqueda (`ST-08`), filtros/orden (`ST-09`), Dark Mode (`ST-10`), rutas 404 (`ST-11`) y reseñas (`ST-13..14`).
+- **Fase 4 (Hardening HTTP e Integración):** decodificación JSON estricta con `DisallowUnknownFields()` y rechazo de tokens sobrantes (`DecodeStrictJSON`, `decodeStrictBytes`), cabecera `Allow` en respuestas `405`, suite de integración HTTP Go (`api/integration_http_test.go`), prueba de contrato de códigos `ErrorCode` (`error-codes-contract.integration.test.ts`), y mutaciones controladas limpiables `IT-SANITY-06` e `IT-SANITY-07` en `staging`.
+- **Fase 5 (Fixtures Deterministas):** creación de `tests/fixtures/` y `api/*/testdata/*.json` con prefijo `test-fixture-*`.
+
+---
+
 ## [1.9.5] - 2026-12-10
 
 ### Rendimiento
@@ -261,7 +277,8 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
-[1.9.5]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/91a86ea...HEAD
+[1.9.6]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/v1.9.5...HEAD
+[1.9.5]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/91a86ea...v1.9.5
 [1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...91a86ea
 [1.9.3]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/cd8820b...b9dd240
 [1.9.2]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/01dce73...cd8820b
