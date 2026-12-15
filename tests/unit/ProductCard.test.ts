@@ -8,23 +8,16 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import ProductCard from '~/components/ProductCard.vue';
 import { useCart } from '~/composables/useCart';
+import { buildSimpleProduct } from '~/tests/fixtures';
 import type { Producto } from '~/types/sanity';
 
-const BASE_PRODUCTO: Producto = {
+const BASE_PRODUCTO: Producto = buildSimpleProduct({
     _id: 'prod-card-1',
-    _type: 'producto',
-    _createdAt: '2026-01-01T00:00:00Z',
-    _updatedAt: '2026-01-01T00:00:00Z',
-    _rev: '1',
     nombre: 'Llavero Totoro Esmaltado',
     slug: { _type: 'slug', current: 'llavero-totoro' },
     descripcion: 'Llavero metálico con diseño de Totoro.',
-    categoria: { nombre: 'Llaveros', slug: { _type: 'slug', current: 'llaveros' } },
-    stock: 8,
-    precio: 120,
-    activo: true,
     calificacionPromedio: 4.9,
-};
+});
 
 describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
     beforeEach(() => {
