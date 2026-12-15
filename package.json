@@ -32,6 +32,7 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "@sanity/client": "^8.10.0",
     "@types/node": "^26.6.5",

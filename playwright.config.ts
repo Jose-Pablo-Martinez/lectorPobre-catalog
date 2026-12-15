@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const localBaseUrl = 'http://127.0.0.1:4173';
+const configuredBaseUrl = (process.env.BASE_URL || '').trim();
+
 export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: true,
@@ -8,13 +11,33 @@ export default defineConfig({
     workers: process.env.CI ? 1 : undefined,
     reporter: 'list',
     use: {
-        baseURL: process.env.BASE_URL || 'http://localhost:3000',
+        baseURL: configuredBaseUrl || localBaseUrl,
         trace: 'on-first-retry',
     },
+    ...(configuredBaseUrl
+        ? {}
+        : {
+              webServer: {
+                  command: 'node scripts/serve-static-e2e.mjs',
+                  url: localBaseUrl,
+                  reuseExistingServer: !process.env.CI,
+                  timeout: 30_000,
+              },
+          }),
     projects: [
         {
-            name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
+            name: 'mobile',
+            use: {
+                ...devices['Pixel 5'],
+                viewport: { width: 360, height: 800 },
+            },
+        },
+        {
+            name: 'desktop',
+            use: {
+                ...devices['Desktop Chrome'],
+                viewport: { width: 1280, height: 800 },
+            },
         },
     ],
 });
