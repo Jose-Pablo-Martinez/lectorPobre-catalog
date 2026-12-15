@@ -19,7 +19,6 @@ import {
     AlertCircle,
     ArrowUpDown,
     CheckCircle2,
-    ChevronRight,
     MessageSquare,
     Send,
     Star,
@@ -555,7 +554,6 @@ const manejarSubmit = async (): Promise<void> => {
                 @click="modalComentariosAbierto = true"
             >
                 <span>Ver todos los comentarios ({{ comentariosFiltrados.length }})</span>
-                <ChevronRight class="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
         </div>
 

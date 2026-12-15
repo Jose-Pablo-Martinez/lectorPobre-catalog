@@ -8,7 +8,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import {
-    ArrowRight,
     CircleAlert,
     Image as ImageIcon,
     ShoppingBag,
@@ -306,7 +305,6 @@ const handleNavigateToDetail = (): void => {
                     @click="handleNavigateToDetail"
                 >
                     <span>Ver ficha completa</span>
-                    <ArrowRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </NuxtLink>
             </footer>
         </template>

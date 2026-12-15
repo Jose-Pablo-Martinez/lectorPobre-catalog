@@ -9,7 +9,7 @@
 -->
 <script setup lang="ts">
 import { ref, useId } from 'vue';
-import { ArrowRight, Bird, CircleAlert, Image as ImageIcon, Layers } from 'lucide-vue-next';
+import { Bird, CircleAlert, Image as ImageIcon, Layers } from 'lucide-vue-next';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import { useProductCardState } from '~/composables/catalog/useProductCardState';
 import type { Producto } from '~/types/sanity';
@@ -220,7 +220,6 @@ const {
             >
                 <span class="sm:hidden">Ver más</span>
                 <span class="hidden sm:inline">Más información del artículo</span>
-                <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
             </NuxtLink>
 
             <button
