@@ -7,7 +7,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ArrowRight, ChevronDown, Info } from 'lucide-vue-next';
+import { ChevronDown, Info } from 'lucide-vue-next';
 import ActionLinkButton from '~/components/ActionLinkButton.vue';
 import InfoPageHeader from '~/components/InfoPageHeader.vue';
 import LegalTocNav from '~/components/LegalTocNav.vue';
@@ -221,9 +221,6 @@ useStaticPageSeo({
                             data-testid="terms-to-info-link"
                         >
                             <span>Conoce más sobre Lector Pobre</span>
-                            <template #icon-right>
-                                <ArrowRight class="w-4 h-4" aria-hidden="true" />
-                            </template>
                         </ActionLinkButton>
 
                         <ActionLinkButton

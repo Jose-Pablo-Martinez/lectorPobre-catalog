@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedImage from '~/components/ProtectedImage.vue';
 import {
     buildProtectedImageUrl,
+    buildResponsiveImageAttrs,
     encodeSanityAssetToken,
     resolveImagePreset,
     useSanityImage,
@@ -34,6 +35,8 @@ describe('ProtectedImage.vue y proxy /media', () => {
         const wrapper = mount(ProtectedImage, {
             props: {
                 src: '/media?t=abc&p=card',
+                srcset: '/media?t=abc&p=card_sm 360w, /media?t=abc&p=card 600w',
+                sizes: '(max-width: 639px) 46vw, 280px',
                 alt: 'Sticker de prueba',
                 width: 600,
                 height: 600,
@@ -44,6 +47,8 @@ describe('ProtectedImage.vue y proxy /media', () => {
         const img = wrapper.find('[data-testid="sample-protected-img"]');
         expect(img.exists()).toBe(true);
         expect(img.attributes('src')).toBe('/media?t=abc&p=card');
+        expect(img.attributes('srcset')).toContain('p=card_sm 360w');
+        expect(img.attributes('sizes')).toBe('(max-width: 639px) 46vw, 280px');
         expect(img.attributes('alt')).toBe('Sticker de prueba');
         expect(img.attributes('draggable')).toBe('false');
         expect(img.classes()).toContain('pointer-events-none');
@@ -77,12 +82,36 @@ describe('ProtectedImage.vue y proxy /media', () => {
         expect(encodeSanityAssetToken('image-Tb9Ew8CXIwaY6R1kjMvI0uRR-600x600-svg')).toBeNull();
     });
 
-    it('resuelve presets cerrados y construye URLs relativas y absolutas sin exponer Sanity', () => {
+    it('resuelve presets cerrados y construye URLs relativas, absolutas y srcset sin exponer Sanity', () => {
         expect(resolveImagePreset({ width: 140 })).toBe('thumb');
+        expect(resolveImagePreset({ width: 360 })).toBe('card_sm');
+        expect(resolveImagePreset({ width: 540, preset: 'detail_sm' })).toBe('detail_sm');
         expect(resolveImagePreset({ width: 600 })).toBe('card');
         expect(resolveImagePreset({ width: 800 })).toBe('detail');
         expect(resolveImagePreset({ width: 1200 })).toBe('og');
         expect(resolveImagePreset({ width: 1200, preset: 'detail' })).toBe('detail');
+
+        const responsiveProxy = buildResponsiveImageAttrs(SAMPLE_IMAGE, 'card', {
+            useProxy: true,
+        });
+        expect(responsiveProxy).not.toBeNull();
+        expect(responsiveProxy?.src).toMatch(/^\/media\?t=[A-Za-z0-9_-]+&p=card$/);
+        expect(responsiveProxy?.srcset).toContain('p=card_sm 360w');
+        expect(responsiveProxy?.srcset).toContain('p=card 600w');
+
+        const responsiveFeatured = buildResponsiveImageAttrs(SAMPLE_IMAGE, 'featured', {
+            useProxy: true,
+        });
+        expect(responsiveFeatured?.sizes).toContain('112px');
+
+        const responsiveDetailCdn = buildResponsiveImageAttrs(SAMPLE_IMAGE, 'detail', {
+            useProxy: false,
+            projectId: 'proj1234',
+            dataset: 'production',
+        });
+        expect(responsiveDetailCdn?.srcset).toContain('w=540');
+        expect(responsiveDetailCdn?.srcset).toContain('w=800');
+        expect(buildResponsiveImageAttrs(null, 'card', { useProxy: true })).toBeNull();
 
         const cardUrl = buildProtectedImageUrl(SAMPLE_IMAGE, { width: 600 });
         expect(cardUrl).toMatch(/^\/media\?t=[A-Za-z0-9_-]+&p=card$/);
@@ -221,7 +250,8 @@ describe('ProtectedImage.vue y proxy /media', () => {
             if (origNaturalWidth) Object.defineProperty(proto, 'naturalWidth', origNaturalWidth);
         }
 
-        // 7. Imagen LCP (fetchpriority="high"): no bloquea el primer pintado con opacity-0, pero sí transiciona al cambiar src
+        // 7. Imagen LCP (fetchpriority="high"): omite el nodo skeleton en primer pintado y nunca bloquea con opacity-0,
+        // pero sí muestra skeleton y transición al cambiar src (p. ej. cambio de variante)
         const lcpWrapper = mount(ProtectedImage, {
             props: {
                 src: '/media?t=lcp1&p=detail',
@@ -231,7 +261,7 @@ describe('ProtectedImage.vue y proxy /media', () => {
                 imgTestId: 'lcp-img',
             },
         });
-        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(true);
+        expect(lcpWrapper.find('[data-testid="protected-image-skeleton"]').exists()).toBe(false);
         expect(lcpWrapper.find('[data-testid="lcp-img"]').classes()).toContain('opacity-100');
 
         await lcpWrapper.find('[data-testid="lcp-img"]').trigger('load');

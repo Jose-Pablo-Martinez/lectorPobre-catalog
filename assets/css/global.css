@@ -88,7 +88,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .variante-clasico .tarjeta-producto {
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    transition: transform 180ms ease;
   }
   .variante-clasico .tarjeta-producto:hover {
     transform: translate(-3px, -3px);
@@ -114,7 +114,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .variante-moderno .tarjeta-producto {
-    transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .variante-moderno .tarjeta-producto:hover {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
@@ -202,6 +202,47 @@ body {
   background-repeat: repeat;
   background-size: 200px 200px;
   opacity: 0.1;
+}
+
+/* Shimmer GPU-only para skeletons sin repintados de CPU ni background-position */
+.lp-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes lp-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+    animation: lp-shimmer 1.35s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  html.dark .lp-skeleton-shimmer::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      transparent 100%
+    );
+  }
 }
 
 /* Animación de entrada suave (RNF-02, WCAG 2.3.3) */
@@ -335,8 +376,10 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
 
 /* ==============================================================================
    Transiciones suaves GPU-friendly para modales, bottom-sheets, drawer y barra sticky
-   (respetan el bloqueo global `@media (prefers-reduced-motion: reduce)` superior)
+   (encapsuladas en `prefers-reduced-motion: no-preference` para que la especificidad
+   de clase no anule el bloqueo global `*` de reducción de movimiento)
    ============================================================================== */
+@media (prefers-reduced-motion: no-preference) {
 .lp-modal-enter-active,
 .lp-modal-leave-active {
   transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -437,4 +480,5 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
 .lp-sticky-bar-leave-to {
   opacity: 0;
   transform: translateY(100%);
+}
 }

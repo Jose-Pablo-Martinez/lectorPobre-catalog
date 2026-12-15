@@ -149,4 +149,59 @@ describe('UT-VAR-04: useStock con soporte de variantes en vivo', () => {
         expect(state.stock.value).toBe(3);
         expect(state.getStockForVariant('v-b')).toBe(3);
     });
+
+    it('ejecuta refresco silencioso en autoFetch cuando existe stock inicial SSG sin activar cargando', async () => {
+        let resolveSilent!: (val: { stock: number }) => void;
+        const silentFetcher = vi.fn().mockImplementation(
+            () =>
+                new Promise<{ stock: number }>((resolve) => {
+                    resolveSilent = resolve;
+                })
+        );
+
+        let mountedWithInitial: ReturnType<typeof useStock> | null = null;
+        const HostWithInitial = defineComponent({
+            setup() {
+                mountedWithInitial = useStock('prod-ssg-1', {
+                    initialStock: 4,
+                    fetcher: silentFetcher,
+                });
+                return () => null;
+            },
+        });
+
+        mount(HostWithInitial);
+        expect(mountedWithInitial!.cargando.value).toBe(false);
+        expect(mountedWithInitial!.stock.value).toBe(4);
+
+        resolveSilent({ stock: 6 });
+        await flushPromises();
+        expect(mountedWithInitial!.cargando.value).toBe(false);
+        expect(mountedWithInitial!.stock.value).toBe(6);
+
+        // Cuando no existe dato inicial, sí activa cargando durante el fetch
+        let resolveCold!: (val: { stock: number }) => void;
+        const coldFetcher = vi.fn().mockImplementation(
+            () =>
+                new Promise<{ stock: number }>((resolve) => {
+                    resolveCold = resolve;
+                })
+        );
+        let mountedCold: ReturnType<typeof useStock> | null = null;
+        const HostCold = defineComponent({
+            setup() {
+                mountedCold = useStock('prod-cold-1', {
+                    fetcher: coldFetcher,
+                });
+                return () => null;
+            },
+        });
+
+        mount(HostCold);
+        expect(mountedCold!.cargando.value).toBe(true);
+        resolveCold({ stock: 2 });
+        await flushPromises();
+        expect(mountedCold!.cargando.value).toBe(false);
+        expect(mountedCold!.stock.value).toBe(2);
+    });
 });

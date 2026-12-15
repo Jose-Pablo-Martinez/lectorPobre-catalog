@@ -43,10 +43,12 @@ type Preset struct {
 
 // Presets agrupa las variantes cerradas permitidas para impedir descargas en alta resolución.
 var Presets = map[string]Preset{
-	"thumb":  {Width: 160, Height: 160, Quality: 75, Fit: "max", PublicCrossOrigin: false},
-	"card":   {Width: 600, Height: 600, Quality: 75, Fit: "max", PublicCrossOrigin: false},
-	"detail": {Width: 800, Height: 800, Quality: 78, Fit: "max", PublicCrossOrigin: false},
-	"og":     {Width: 1200, Height: 630, Quality: 80, Fit: "crop", PublicCrossOrigin: true},
+	"thumb":     {Width: 160, Height: 160, Quality: 75, Fit: "max", PublicCrossOrigin: false},
+	"card_sm":   {Width: 360, Height: 360, Quality: 75, Fit: "max", PublicCrossOrigin: false},
+	"card":      {Width: 600, Height: 600, Quality: 75, Fit: "max", PublicCrossOrigin: false},
+	"detail_sm": {Width: 540, Height: 540, Quality: 78, Fit: "max", PublicCrossOrigin: false},
+	"detail":    {Width: 800, Height: 800, Quality: 78, Fit: "max", PublicCrossOrigin: false},
+	"og":        {Width: 1200, Height: 630, Quality: 80, Fit: "crop", PublicCrossOrigin: true},
 }
 
 // DecodeAssetToken decodifica un token Base64URL sin padding y valida el nombre de asset.

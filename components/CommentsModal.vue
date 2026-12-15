@@ -105,7 +105,6 @@ watch(isOpen, async (opened) => {
         panel-max-width-class="md:max-w-3xl"
         panel-max-height-class="max-h-[92vh] md:max-h-[86vh]"
         panel-class="md:shadow-hard md:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)]"
-        :lock-body-scroll="true"
         dialog-test-id="comments-modal"
         backdrop-test-id="comments-modal-backdrop"
         panel-test-id="comments-modal-panel"
@@ -196,7 +195,7 @@ watch(isOpen, async (opened) => {
 
                 <!-- Lista desplazable con margen seguro inferior para gestos en móviles -->
                 <div
-                    class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 rounded-b-none md:rounded-b-2xl"
+                    class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 rounded-b-none md:rounded-b-2xl"
                     data-testid="comments-modal-list"
                 >
                     <template v-if="filteredComments.length > 0">

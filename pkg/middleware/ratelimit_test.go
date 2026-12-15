@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -214,6 +215,46 @@ func TestRateLimit_MaxClientsYEviccion(t *testing.T) {
 	time.Sleep(55 * time.Millisecond)
 	if !limiter.Allow("ip-3") {
 		t.Fatal("ip-3 debió ser permitida tras expirar y limpiarse las entradas previas")
+	}
+}
+
+// UT-GO-RL-CONC-01: TestVerificarRateLimit_ConcurrenciaExacta verifica que bajo ráfagas concurrentes
+// de N goroutines sobre la misma IP exactamente el límite configurado sea autorizado sin races.
+// Satisfies: RNF-04, UT-GO-RL-CONC-01.
+func TestVerificarRateLimit_ConcurrenciaExacta(t *testing.T) {
+	DefaultRateLimiter.Reset()
+
+	const totalRequests = 50
+	const expectedAllowed int32 = 10
+
+	var allowedCount atomic.Int32
+	var deniedCount atomic.Int32
+	var wg sync.WaitGroup
+
+	start := make(chan struct{})
+	for i := 0; i < totalRequests; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			req := httptest.NewRequest(http.MethodPost, "/api/comment", nil)
+			req.Header.Set("X-Vercel-Forwarded-For", "198.51.100.200")
+			if VerificarRateLimit(req, "concurrencia-exacta") {
+				allowedCount.Add(1)
+			} else {
+				deniedCount.Add(1)
+			}
+		}()
+	}
+
+	close(start)
+	wg.Wait()
+
+	if allowedCount.Load() != expectedAllowed {
+		t.Fatalf("esperado exactamente %d peticiones permitidas, obtenido %d", expectedAllowed, allowedCount.Load())
+	}
+	if deniedCount.Load() != totalRequests-expectedAllowed {
+		t.Fatalf("esperado exactamente %d peticiones denegadas, obtenido %d", totalRequests-expectedAllowed, deniedCount.Load())
 	}
 }
 

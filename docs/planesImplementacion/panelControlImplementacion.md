@@ -1,6 +1,6 @@
 # Plan de Implementación — Panel de Control de LectorPobre (Release 2)
 
-> **Versión del documento:** 2.3 (Hoja de ruta versionada desde `v1.7.2` actual → `v1.9.0` Variantes/Subproductos → `v2.0.0`, incorporando soporte integral de productos con variantes en CRUD del panel, Meta Commerce Manager `P6.5-B`, puente CSV `P6.5-C` v2 y escaneo OWASP DAST/SCA `P7.1.5`)
+> **Versión del documento:** 2.4 (Hoja de ruta versionada desde `v1.7.2` actual → `v1.9.0` Variantes/Subproductos → `v1.9.6` Pruebas y Rendimiento Móvil → `v2.0.0`, incorporando soporte integral de productos con variantes en CRUD del panel, Meta Commerce Manager `P6.5-B`, puente CSV `P6.5-C` v2, escaneo OWASP DAST/SCA `P7.1.5` y complementos OWASP/E2E/CORS/Fixtures `P7.1.6`)
 > **Versión actual del catálogo en producción:** `v1.7.2` *(incluye `P0.0-A`..`P0.0-D`, `P6.5-A` multi-subcategorías `AND`, proxy de imágenes `/media`, renovación UI/UX de búsqueda/filtros y corrección SSR de Dark Mode; ver plan de evolución previa `v1.9.0` en [planImplementacion_v1.9.0_variantes.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/planImplementacion_v1.9.0_variantes.md))*
 > **Documentos base:** [ERS_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/ERS_LectorPobre.md) · [Arquitectura_Tecnica_Detallada_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Arquitectura_Tecnica_Detallada_LectorPobre.md) · [Stack_Tecnologico_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/Stack_Tecnologico_LectorPobre.md) · [DEVELOPMENT_GUIDELINES.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/DEVELOPMENT_GUIDELINES.md) · [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/VyV_LectorPobre.md) · [implementationPlan.md](file:///c:/Users/j_pab/Documents/dev/lectorPobre/docs/implementationPlan.md)
 > **Repositorio destino:** `c:\Users\j_pab\Documents\dev\lectorPobre` (monorepo; el panel vive como aplicación separada dentro de la carpeta `admin/`)
@@ -926,6 +926,11 @@ Una vez que la app de ventas SQL esté operando en producción y cuente con cone
 - [ ] Rotación documentada de `ADMIN_JWT_SECRET` y de `SANITY_ADMIN_WRITE_TOKEN` (`V-10`)
 - [ ] `pnpm audit` / `govulncheck` / **OWASP Dependency-Check** sin vulnerabilidades `High`/`Critical` (CVSS ≥ 7.0 — ver `P7.1.5`)
 - [ ] **OWASP ZAP** (Baseline Scan en Preview + API/Active Scan en `staging`) ejecutado con **0 alertas `High`/`Critical`** y sin excepciones `Medium` no documentadas en `.zap/rules.tsv` (`P7.1.5`)
+- [ ] Bypass controlado de rate limiting exclusivo de `staging` (`RATE_LIMIT_BYPASS_TOKEN` + `X-Scan-Token`) verificado con prueba negativa en `production` (`PC-SEC-RL-01`) y pasada dual sin bypass (`PC-SEC-ZAP-02` — ver `P7.1.6`)
+- [ ] Suite E2E de seguridad de sesión Playwright (`tests/e2e/admin/`, `PC-ST-SEC-01`..`PC-ST-SEC-07`) ejecutada contra `staging` (`P7.1.6`)
+- [ ] Suite de integración CORS multi-dominio (`PC-IT-CORS-01`..`PC-IT-CORS-05`) validando aislamiento entre `admin`, `admin-api` y el catálogo público (`P7.1.6`)
+- [ ] Fixtures de seguridad compartidos (`tests/fixtures/security/` + `testdata/jwt/*.txt`) firmados dinámicamente en runtime con Gitleaks en verde (`P7.1.6`)
+- [ ] Pasada pasiva OWASP ZAP Baseline sobre el Preview del catálogo público (`PC-SEC-ZAP-04` — ver `P7.1.6`)
 - [ ] Opcional: restricción por IP o Cloudflare Access/Zero Trust delante del subdominio
 - [ ] Opcional: 2FA (TOTP) como mejora futura
 
@@ -972,6 +977,71 @@ Debido a que el Panel de Control (`admin/` + `admin-api/`) constituye el princip
 - `PC-SEC-ZAP-02`: OWASP ZAP `API Scan` no autenticado sobre `admin-api` verificando respuestas `404`/`401`, rechazo de JWT `alg: none` o revocado tras logout, bloqueo por rate-limit (`429`) y rechazo de métodos HTTP no permitidos.
 - `PC-SEC-ZAP-03`: OWASP ZAP `Active/API Scan` autenticado contra `staging` (con cookie de sesión de prueba y `Origin` válido/inválido) probando inyecciones GROQ, XSS, inyección CSS, *CSV Formula Injection*, SSRF y defensa CSRF.
 - `PC-SEC-SCA-01`: Ejecución conjunta de `OWASP Dependency-Check` + `pnpm audit` + `govulncheck` verificando `0` vulnerabilidades `High`/`Critical` (CVSS ≥ 7.0).
+
+### P7.1.6 Complementos de Seguridad OWASP, E2E de Sesión, CORS Multi-Dominio y Fixtures de Seguridad (Fase 6 — Release 2)
+
+Los siguientes controles complementan directamente a `P7.1.5` y al workflow `.github/workflows/admin-security-owasp.yml` (derivados de la **Fase 6** de `planMejorasPruebas_OWASP_LectorPobre.md`), asegurando que el escaneo dinámico, las pruebas de flujo de sesión y la separación de dominios no sufran falsos negativos ni puntos ciegos durante el desarrollo y liberación de `v2.0.0`.
+
+#### 1. Interacción entre OWASP ZAP Active Scan y el Rate Limiting (`staging`)
+
+- **Problema:** El login del panel (`/api/auth/login`) bloquea con HTTP `429 Too Many Requests` tras `5` intentos fallidos. Un *Active Scan* de ZAP envía cientos de peticiones por minuto; tras las primeras `5`, todas las respuestas serán `429` y el escáner quedará "ciego", produciendo un reporte falsamente limpio.
+- **Solución controlada (exclusiva de `staging`):**
+  - Definir la variable de entorno `RATE_LIMIT_BYPASS_TOKEN` únicamente en el entorno Preview/`staging` de `admin-api` (nunca configurada en `production`).
+  - Configurar ZAP mediante `replacer` rules para enviar el token en una cabecera dedicada (`X-Scan-Token`).
+  - El middleware de rate limiting de `admin-api` solo honra el bypass cuando se cumplen **simultáneamente** ambas condiciones: `VERCEL_ENV != "production"` **y** el valor de `X-Scan-Token` coincide con `RATE_LIMIT_BYPASS_TOKEN` usando comparación en tiempo constante (`crypto/subtle.ConstantTimeCompare`).
+  - **Validación obligatoria de doble pasada:**
+    - `PC-SEC-RL-01` *(prueba negativa obligatoria)*: verificar en suite Go/integración que cuando `VERCEL_ENV == "production"`, la cabecera `X-Scan-Token` es completamente ignorada aun cuando coincida el secreto.
+    - Ejecutar el *API Scan* primero **sin** bypass (`PC-SEC-ZAP-02`) para confirmar que el `429` sigue activo, y después el *Full Active Scan* autenticado **con** bypass en `staging` (`PC-SEC-ZAP-03`) para cubrir todos los endpoints.
+
+#### 2. Pruebas E2E de seguridad de sesión con Playwright (`tests/e2e/admin/`, solo `staging`)
+
+ZAP no valida adecuadamente la lógica de estado de sesión en navegador; por ello se implementa la suite `tests/e2e/admin/` en Playwright (ejecutada exclusivamente contra `staging`):
+
+| ID | Flujo | Resultado esperado |
+|---|---|---|
+| `PC-ST-SEC-01` | Login válido | Cookie `__Host-admin_session` emitida con `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` y sin atributo `Domain` |
+| `PC-ST-SEC-02` | Logout | Token revocado en denylist (Vercel KV); reutilizar la cookie previa en cualquier endpoint devuelve `401` |
+| `PC-ST-SEC-03` | Sesión expirada | Redirección limpia a login; sin datos administrativos en caché (`Cache-Control: no-store`) |
+| `PC-ST-SEC-04` | Acceso directo a ruta protegida sin sesión | Respuesta `401`/`404`, nunca contenido parcial ni fuga en SSR |
+| `PC-ST-SEC-05` | `5` intentos fallidos de login | Bloqueo HTTP `429` en el `6.º` intento con mensaje de error genérico |
+| `PC-ST-SEC-06` | Petición mutante sin `Origin` o con `Origin` ajeno | Rechazo CSRF HTTP `403` |
+| `PC-ST-SEC-07` | Navegación "atrás" del navegador tras logout | No muestra datos administrativos cacheados en historial ni *bfcache* |
+
+#### 3. Pruebas de integración CORS y `Origin` entre dominios (`admin` ↔ `admin-api`)
+
+Al operar el panel en un dominio independiente del catálogo público (`lectorpobre.com`), la separación de planos de confianza debe probarse explícitamente:
+
+| ID | Caso | Resultado esperado |
+|---|---|---|
+| `PC-IT-CORS-01` | `Origin` del dominio admin oficial con credenciales | `Access-Control-Allow-Origin` exacto + `Access-Control-Allow-Credentials: true` |
+| `PC-IT-CORS-02` | `Origin` del catálogo público (`https://lectorpobre.com`) hacia `admin-api` | Rechazado (`403`, sin cabeceras CORS permisivas — separación estricta de planos) |
+| `PC-IT-CORS-03` | `Origin` de subdominio similar (*spoofing*: `https://admin.lectorpobre.com.evil.example`) | Rechazado (comparación exacta por lista blanca, prohibido `endsWith` o regex laxa) |
+| `PC-IT-CORS-04` | `Origin: null` | Rechazado (`403`) |
+| `PC-IT-CORS-05` | Preflight `OPTIONS` con método HTTP no permitido | Rechazado sin autorización de métodos indebidos |
+
+#### 4. Fixtures compartidos de seguridad (`tests/fixtures/security/` y `testdata/jwt/`)
+
+Reutilizables por las pruebas unitarias Go/TypeScript, la suite Playwright `tests/e2e/admin/` y como diccionario de payloads para ZAP:
+
+| Archivo | Contenido exacto |
+|---|---|
+| `tests/fixtures/security/jwt.ts` y `testdata/jwt/*.txt` | JWT con `alg: none`, confusión de algoritmo (`alg: HS512` / `RS256`), token expirado (`exp` pasado), `nbf` futuro, firma alterada, `jti` revocado y token sin `exp` |
+| `tests/fixtures/security/injection.ts` | Payloads de inyección GROQ (`"] \| *[_type=="secret"`), *Stored XSS* (`<img src=x onerror=...>`, `javascript:`), inyección CSS para paletas (`red;}body{display:none`), y fórmulas CSV (`=HYPERLINK(...)`, `+cmd`, `@SUM`, `-1+1`) |
+| `tests/fixtures/security/ssrf.ts` | URLs internas/peligrosas: `169.254.169.254`, `localhost`, `127.0.0.1`, `[::1]`, esquemas `file://`, `gopher://`, y casos de redirección DNS |
+| `tests/fixtures/security/headers.ts` | Conjunto esperado de cabeceras de seguridad (`Content-Security-Policy` con `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `Cache-Control: no-store`) |
+
+> [!IMPORTANT]
+> **Seguridad en fixtures (Gitleaks):** Todos los JWT de prueba deben firmarse **en tiempo de ejecución** dentro de los tests o fábricas con un secreto efímero exclusivo de pruebas. Nunca deben confirmarse tokens firmados con secretos reales; Gitleaks debe permanecer 100 % en verde.
+
+#### 5. Extensión de ZAP Baseline pasivo al Preview del catálogo público (`PC-SEC-ZAP-04`)
+
+- Extender una pasada **Baseline pasiva** (exclusivamente `GET`, sin *Active Scan* y sin riesgo de mutación) sobre la URL de Preview del catálogo público en `.github/workflows/admin-security-owasp.yml` (o workflow dedicado de seguridad):
+  - `PC-SEC-ZAP-04`: Auditar respuestas reales del catálogo público y validar la efectividad en producción de `vercel.json` (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, ausencia de *source maps* o fugas de entorno), exigiendo `0` alertas `High`/`Medium` sin excepción documentada en `.zap/rules.tsv`.
+
+#### 6. Reporte SARIF, Quality Gate y trazabilidad en `docs/VyV_LectorPobre.md`
+
+- Exportar resultados de OWASP ZAP y Dependency-Check en formato **SARIF** hacia GitHub Security (`security-events: write`) junto con los artefactos HTML.
+- Registrar obligatoriamente en la matriz de trazabilidad de `docs/VyV_LectorPobre.md` al implementarse el Release 2 todos los nuevos identificadores: `SEC-SCA-*`, `IT-API-*`, `PC-ST-SEC-*`, `PC-IT-CORS-*`, `PC-SEC-RL-*` y `PC-SEC-ZAP-04`.
 
 ### P7.2 Pruebas de aceptación
 
@@ -1033,7 +1103,7 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | VyV §6.1.4 | UAT-11 | Acceso del administrador al panel (P2, P7) |
 | VyV §6.1.4 | UAT-12..UAT-15 | Edición de contenido; se validan primero en Studio (Release 1) y se re-validan aquí (P4, P5) |
 | VyV NF | NF-10 | Protección de acceso (P2, P7) |
-| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-CSV-*`, `PC-IT-CSV-*`, `PC-SEC-CSV-*`, `PC-SEC-ZAP-*`, `PC-SEC-SCA-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`) y pruebas específicas del panel, escaneos OWASP y extras (`v2.0.0`); se agregan al VyV al implementarse |
+| Nuevos (este plan) | `PC-UT-SRCH-*`, `PC-ST-SRCH-*`, `PC-UT-SUB-*`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `PC-ST-MSUB-*`, `PC-UT-META-*`, `PC-IT-META-*`, `PC-SEC-META-*`, `PC-UT-CSV-*`, `PC-IT-CSV-*`, `PC-SEC-CSV-*`, `PC-SEC-ZAP-*`, `PC-SEC-SCA-*`, `PC-SEC-RL-*`, `PC-ST-SEC-*`, `PC-IT-CORS-*`, `SEC-SCA-*`, `IT-API-*`, `PC-UT-xx`, `PC-IT-xx`, `PC-ST-xx`, `PC-SEC-xx`, `PC-UAT-xx` | Cobertura de mejoras pre-panel (`v1.2.0`–`v1.4.0`), endurecimiento CI/integración (`v1.9.6`) y pruebas específicas del panel, escaneos OWASP, seguridad de sesión/CORS y extras (`v2.0.0`); se agregan al VyV al implementarse |
 
 **Nota:** en el VyV, UT-GO-25 y UT-GO-26 corresponden a pruebas HMAC (webhook), no a login; las pruebas unitarias de login del panel usan los IDs `PC-UT-*`.
 
@@ -1083,8 +1153,9 @@ Se reutiliza [VyV_LectorPobre.md](file:///c:/Users/j_pab/Documents/dev/lectorPob
 | Ambigüedad o duplicación entre subcategorías temáticas y atributos de variante | Delimitar subcategorías a colecciones/temáticas (`Lucha Libre`, `Locales`) y modelar dimensiones físicas vendibles (`Tamaño`, `Acabado`, `Herraje`) exclusivamente en `variantes[].atributos[]` |
 | Doble aplicación de ajustes `delta` o archivos CSV corruptos/BOM de Excel | Flujo obligatorio `preview → commit` con vista previa, `idempotencyKey` en Vercel KV, parser RFC 4180 con soporte de BOM UTF-8 y rechazo de binarios |
 | Ataques externos al panel (inyecciones GROQ/XSS/CSV/SSRF, fallos de verificación JWT/CSRF, cabeceras débiles, CVEs o superficie expuesta) | Escaneo automatizado **OWASP ZAP** (Baseline + API/Active Scan en `staging` con OpenAPI y reporte SARIF) + **OWASP Dependency-Check** (SCA), reglas en `.zap/rules.tsv` y Quality Gate bloqueante (`0` alertas `High`/`Critical`) en Fase `P7.1.5` |
+| Escáner OWASP ZAP Active Scan bloqueado por rate limiting (`429`), generando reportes falsamente limpios | Variable `RATE_LIMIT_BYPASS_TOKEN` + cabecera `X-Scan-Token` exclusiva de `staging` (`VERCEL_ENV != "production"`), comparación en tiempo constante, prueba negativa `PC-SEC-RL-01` y pasada dual con/sin bypass (`P7.1.6`) |
 
 ---
 
-*Última actualización: Diciembre 2026 · Versión del documento: `2.3` · Base actual del catálogo: `v1.7.2` → Prerrequisito `v1.9.0` (Variantes) · Aplica a LectorPobre ERS v1.3*
-*El Release 2 (`v2.0.0`) integra el Panel de Control propio (`admin/` + `admin-api/`) con soporte completo de productos simples y variantes/subproductos sobre la tienda pública consolidada en `v1.9.0`.*
+*Última actualización: Diciembre 2026 · Versión del documento: `2.4` · Base actual del catálogo: `v1.9.5` → Prerrequisito `v1.9.6` (Pruebas Fases 1–5 y Rendimiento Móvil) · Aplica a LectorPobre ERS v1.5*
+*El Release 2 (`v2.0.0`) integra el Panel de Control propio (`admin/` + `admin-api/`) con soporte completo de productos simples y variantes/subproductos sobre la tienda pública consolidada en `v1.9.6`.*

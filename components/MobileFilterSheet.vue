@@ -107,7 +107,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         </header>
 
             <!-- Cuerpo desplazable -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden min-w-0 px-4 py-4 space-y-5">
+            <div class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain min-w-0 px-4 py-4 space-y-5">
                 <!-- Categorías -->
                 <fieldset class="space-y-2.5 m-0 p-0 border-0 min-w-0" aria-label="Categoría">
                     <legend class="font-mono text-[11px] font-bold uppercase text-zinc-500 dark:text-slate-400 mb-1">

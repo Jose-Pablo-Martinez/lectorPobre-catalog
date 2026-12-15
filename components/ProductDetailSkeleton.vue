@@ -7,8 +7,8 @@
   @satisfies RF-02, RF-15, RNF-02, RNF-05
 -->
 <script setup lang="ts">
-const OUTER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-800/80 motion-safe:animate-pulse';
-const INNER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 motion-safe:animate-pulse';
+const OUTER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-800/80 lp-skeleton-shimmer';
+const INNER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 lp-skeleton-shimmer';
 </script>
 
 <template>

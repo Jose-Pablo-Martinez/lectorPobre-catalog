@@ -12,17 +12,42 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { Moon, ShoppingBag, Sparkles, Sun } from 'lucide-vue-next';
-import CartDrawer from '~/components/CartDrawer.vue';
-import VariantQuickSelectModal from '~/components/VariantQuickSelectModal.vue';
+import { defineAsyncOverlay } from '~/composables/ui/asyncOverlay';
 import { useCart } from '~/composables/useCart';
 import { sanitizarUrlRed } from '~/composables/useSafeUrl';
 import { isDomDarkThemeActive, useTheme } from '~/composables/useTheme';
+import { useVariantQuickSelect } from '~/composables/useVariantQuickSelect';
 import { resolverTokensPaleta } from '~/plugins/palette';
 import { resolverClaseVariante, VARIANTES_PERMITIDAS } from '~/plugins/variant';
 import type { ConfiguracionGlobal } from '~/types/sanity';
 
-const { totalItems, toggleCart } = useCart();
+const CartDrawer = defineAsyncOverlay(() => import('~/components/CartDrawer.vue'));
+const VariantQuickSelectModal = defineAsyncOverlay(
+    () => import('~/components/VariantQuickSelectModal.vue')
+);
+
+const { totalItems, toggleCart, isOpen: isCartOpen } = useCart();
+const { isOpen: isQuickSelectOpen } = useVariantQuickSelect();
 const { isDark, toggleTheme, initTheme } = useTheme();
+
+const hasOpenedCart = ref<boolean>(isCartOpen.value);
+const hasOpenedQuickSelect = ref<boolean>(isQuickSelectOpen.value);
+
+watch(
+    isCartOpen,
+    (open) => {
+        if (open) hasOpenedCart.value = true;
+    },
+    { immediate: true, flush: 'sync' }
+);
+
+watch(
+    isQuickSelectOpen,
+    (open) => {
+        if (open) hasOpenedQuickSelect.value = true;
+    },
+    { immediate: true, flush: 'sync' }
+);
 
 const configGlobal = ref<Partial<ConfiguracionGlobal> | null>(null);
 
@@ -158,7 +183,7 @@ const urlYouTube = computed(() =>
                     aria-label="Ir al inicio del catálogo de Lector Pobre"
                 >
                     <picture class="shrink-0">
-                        <source srcset="/logo.webp" type="image/webp" />
+                        <source srcset="/logo-122.webp 1x, /logo.webp 2x" type="image/webp" />
                         <img
                             src="/logo.png"
                             alt="Logotipo de Lector Pobre"
@@ -167,7 +192,6 @@ const urlYouTube = computed(() =>
                             height="112"
                             loading="eager"
                             decoding="async"
-                            fetchpriority="high"
                         />
                     </picture>
                     <div class="flex flex-col justify-center">
@@ -256,7 +280,7 @@ const urlYouTube = computed(() =>
 
                 <!-- Iconos vectoriales de redes sociales con estilo táctil (RF-05) -->
                 <div class="flex flex-col sm:items-end gap-3">
-                    <span class="font-mono text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-slate-400">
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300">
                         Síguenos en nuestras redes sociales
                     </span>
                     <div class="flex flex-wrap items-center gap-2.5" data-testid="social-links">
@@ -309,10 +333,10 @@ const urlYouTube = computed(() =>
             </div>
         </footer>
 
-        <!-- Cajón lateral global de Lista de Pedido -->
-        <CartDrawer :numero-whats-app="numeroWhatsApp" />
+        <!-- Cajón lateral global de Lista de Pedido (carga diferida al primer clic) -->
+        <CartDrawer v-if="hasOpenedCart" :numero-whats-app="numeroWhatsApp" />
 
-        <!-- Modal rápido global único de selección de variantes -->
-        <VariantQuickSelectModal />
+        <!-- Modal rápido global único de selección de variantes (carga diferida al primer clic) -->
+        <VariantQuickSelectModal v-if="hasOpenedQuickSelect" />
     </div>
 </template>

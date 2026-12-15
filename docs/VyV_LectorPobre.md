@@ -1,7 +1,7 @@
 # Plan de Verificación y Validación (V&V) — LectorPobre
 
-> **Versión:** 1.6 (alineado con `ERS v1.5`, `v1.9.0` Variantes ya en producción, `v1.9.1` Skeletons de carga progresiva, `v1.9.2` Refactorización Modular y `v1.9.3` Anti-FOUC Dark Mode, Bottom Sheets unificados y mensajes amigables; suite Go `api/*` y `pkg/*` incl. proxy `/media`, 35 archivos Vitest / 234 pruebas unitarias, Playwright E2E, SonarQube Cloud, Gitleaks y Sanity TypeGen)
-> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `planImplementacion_v1.9.2_refactor_paginas.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
+> **Versión:** 1.7 (alineado con `ERS v1.5`, `v1.9.6` Rendimiento móvil P0 y Hardening integral de Pruebas + OWASP Fases 1–5; suite Go `api/*` y `pkg/*` incl. `-race` en CI, proxy `/media` e integración HTTP `api/integration_http_test.go`, Vitest + `@vitest/coverage-v8` + fixtures centralizados, Playwright dual viewport `360×800` / `1280×800` + `@axe-core/playwright`, SonarQube Cloud, Gitleaks, `govulncheck`, `pnpm audit` y Sanity TypeGen)
+> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `planImplementacion_v1.9.6_pruebas_y_rendimiento.md` (v1.0) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `planImplementacion_v1.9.2_refactor_paginas.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
 > **Estándar de referencia:** IEEE 829 (Documentación de testing) · ISO/IEC 25010 (Calidad de software)
 > **Stack bajo prueba:** Nuxt.js 3.13+ · Vue 3.5+ · Tailwind CSS 3.4 · Go 1.22+ · Sanity.io v3 · Vercel · pnpm 9+ · Vitest 5 (`happy-dom`, `@vitest/coverage-v8`) · Playwright 1.63+ · SonarQube Cloud · Gitleaks
 
@@ -194,6 +194,8 @@ Archivos: `pkg/middleware/cors.go`, `pkg/middleware/ratelimit.go`, `pkg/middlewa
 | UT-GO-24 | `TestHMAC_FirmaCorrecta_RetornaTrue` | Payload + secreto correcto | `true` | Arquitectura §9.10 |
 | UT-GO-25 | `TestHMAC_FirmaIncorrecta_RetornaFalse` | Payload con secreto incorrecto | `false` | Arquitectura §9.10 |
 | UT-GO-26 | `TestHMAC_FirmaVacia_RetornaFalse` | Firma vacía `""` | `false` | Arquitectura §9.10 |
+| `UT-GO-RACE-01` | `go test ./... -race` (`ci.yml` `test-backend`) | Lectura/escritura concurrente de escritores/buscadores/rate-limiter con `sync.RWMutex` | 0 data races reportadas por el detector Go `-race` | RNF-04 |
+| `UT-GO-RL-CONC-01` | `TestVerificarRateLimit_ConcurrenciaExacta` | 50 gorutinas simultáneas consultando el rate limiter desde la misma IP | Exactamente 10 permitidas y 40 rechazadas con invariante atómico exacto | RNF-04 |
 
 ---
 
@@ -304,6 +306,30 @@ Las pruebas de integración verifican la interacción entre dos o más módulos 
 | IT-SANITY-03 | `GROQ schema producto soporta palabrasClave para búsqueda difusa (RF-23)` | Consulta GROQ `*[_type=="producto" && defined(palabrasClave)]` | Array de strings con etiquetas para potenciar el buscador y recomendaciones | RF-18, RF-21, RF-23 |
 | IT-SANITY-04 | `GROQ singleton configuracionGlobal consultable con paletas mexicanas, orden default y sinonimos` | Consulta GROQ a `configuracionGlobal` | Singleton único; `paletaActiva` en conjunto válido; `varianteVisual` válida; umbrales numéricos > 0; `criterioOrdenDefault` válido; array `sinonimos` con grupos válidos | RF-05, RF-15, RF-16, RF-19, RF-23 |
 | `IT-SANITY-05` | `GROQ schema producto soporta variantes[] embebidas, sku y herencia de imagen` (`v1.9.0`) | Consulta GROQ sobre productos simples y con variantes en staging | Productos simples conservan campos raíz; con variantes devuelven `variantes[]{ _key, sku, nombre, atributos[], precio, stock, activo, imagen }` y `coalesce` válido | RF-01, RF-02, RF-03, RF-11..RF-14 |
+| `IT-SANITY-06` | `Mutación controlada de comentario pendiente y exclusión pública en staging` | `stagingWriteClient` crea `test-fixture-it-comment-*` en `pendiente` y limpia en `finally`/`afterAll` | El documento persiste en `pendiente` y NO aparece en consultas públicas `estado == "aprobado"` | RF-07, RNF-04 |
+| `IT-SANITY-07` | `Transacción atómica de calificación e incremento de contadores en staging` | `stagingWriteClient.transaction()` crea `test-fixture-it-rating-*` (`valor: 5`) + `patch.inc` en `producto` | `ratingCount`, `ratingSum` y `rating5Count` incrementan con exactitud; limpieza automática posterior | RF-06, RNF-04 |
+| `IT-CONTRACT-01` | `Paridad bidireccional ErrorCode Go ↔ TypeScript` (`error-codes-contract.integration.test.ts`) | Análisis estático de `pkg/constants/errorcodes.go` y `types/api.ts` | Mismas claves y cadenas canónicas (`>= 7` códigos) sin divergencias | RNF-04 |
+
+---
+
+### 4.1.1 Integración HTTP End-to-End de Funciones Go (`api/integration_http_test.go`)
+
+> Ejecuta peticiones HTTP reales vía `httptest.NewServer` contra los handlers reales (`api/comment`, `api/rating`, `api/search`, `api/webhook`) conectados a `*sanity.Client` apuntando a un doble HTTP local de Sanity (`api/*/testdata/*.json`).
+
+| ID | Nombre del test | Escenario / Cobertura | Resultado esperado | RF/RNF |
+|---|---|---|---|---|
+| `IT-API-CORS-01` | `TestIntegration_CORS_Policies` | `Origin` autorizado en `VERCEL_ENV=production` | HTTP `201` y cabecera `Access-Control-Allow-Origin` exacta | RNF-04 |
+| `IT-API-CORS-02` | `TestIntegration_CORS_Policies` | `Origin` no autorizado (`https://evil.example`) | HTTP `403` sin `Access-Control-Allow-Origin` | RNF-04 |
+| `IT-API-CORS-03` | `TestIntegration_CORS_Policies` | `ALLOWED_ORIGIN=*` en `VERCEL_ENV=production` | Falla cerrado con HTTP `403`, jamás devuelve `*` | RNF-04 |
+| `IT-API-METHOD-01` | `TestIntegration_HTTPMethods_Return405WithAllow` | Métodos HTTP incorrectos en `comment`/`rating`/`webhook`/`search` | HTTP `405` y cabecera `Allow` (`POST` o `GET`) | RNF-04 |
+| `IT-API-CT-01` | `TestIntegration_ContentType_Returns400` | `Content-Type: text/plain` en endpoint JSON | HTTP `400` con `INVALID_PAYLOAD` | RNF-04 |
+| `IT-API-SIZE-01` | `TestIntegration_BodySizeLimit_Returns413` | Cuerpo `> 8 KB` en `/api/comment` | HTTP `413 Request Entity Too Large` | RNF-04 |
+| `IT-API-FIELDS-01` | `TestIntegration_UnknownFields_Return400` | Campos desconocidos (`unknown_field_*.json`) | HTTP `400` (`DisallowUnknownFields` + rechazo extra tokens) | RNF-04 |
+| `IT-API-HMAC-01` | `TestIntegration_WebhookHMAC` | Firma `t=...,v1=...` válida en `/api/webhook/rebuild` | HTTP `200` y exactamente 1 disparo al deploy hook | RNF-04 |
+| `IT-API-HMAC-02` | `TestIntegration_WebhookHMAC` | Firma vacía, manipulada o expirada | HTTP `401` y 0 disparos al deploy hook | RNF-04 |
+| `IT-API-RL-01` | `TestIntegration_RateLimit_Returns429OnEleventhRequest` | 11 peticiones POST seguidas a `/api/rating` | Petición 11 retorna `429` (`RATE_LIMIT_EXCEEDED`) | RNF-04 |
+| `IT-API-ERR-01` | `TestIntegration_UpstreamFailure_NeverLeaksSecrets` | Error 500 de Sanity con token/detalle interno | HTTP `500` (`INTERNAL_ERROR`) sin fuga de secretos ni trazas | RNF-04 |
+| `IT-API-GROQ-01` | `TestIntegration_SearchGROQ_ParameterizedAndSanitized` | `GET /api/search?q=luchador` e intento de inyección GROQ | `$term` parametrizado sin `Authorization`; inyección bloqueada (`400`) | RF-18, RNF-04 |
 
 ---
 
@@ -457,6 +483,24 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 
 ---
 
+### 5.9 Suite Automatizada Playwright Dual Viewport (`mobile` `360×800` + `desktop` `1280×800`, `v1.9.6`)
+
+> Ejecutada automáticamente contra el build SSG (`.vercel/output/static` servido por `scripts/serve-static-e2e.mjs` o `BASE_URL` en CI Preview), sin `waitForTimeout` ni omisiones silenciosas.
+
+| ID (`v1.9.6`) | Spec Playwright | Flujo verificado | RF / RNF |
+|---|---|---|---|
+| `ST-01`..`ST-03` | `tests/e2e/deploy.spec.ts` | Carga inicial del catálogo, navegación al PDP y enlace directo `wa.me` válido | RF-01, RF-02, RF-17 |
+| `ST-04`..`ST-05` | `tests/e2e/cart-whatsapp.spec.ts` | Carrito local (`localStorage`), ajuste/eliminación de piezas, WhatsApp codificado y targets táctiles `>= 44×44 px` | RF-14, RF-17, RNF-05 |
+| `ST-06`..`ST-07` | `tests/e2e/variants.spec.ts` | Modal rápido de variantes en catálogo y cambio/adición de variantes en PDP | RF-02, RF-14, RF-15, RNF-05 |
+| `ST-08` | `tests/e2e/search.spec.ts` | Buscador Fuse.js, estado vacío con sugerencias y botón de limpieza | RF-18, RF-23 |
+| `ST-09` | `tests/e2e/filters.spec.ts` | Filtro por categoría, ordenamiento (`MobileFilterSheet` / `BaseSelect`) y restablecimiento | RF-04, RNF-05 |
+| `ST-10` | `tests/e2e/theme.spec.ts` | Alternador Dark Mode (`.dark`) y persistencia en `localStorage` (`lp:theme`) | RF-15, RNF-05 |
+| `ST-11` | `tests/e2e/not-found.spec.ts` | HTTP `404` real en rutas y slugs inexistentes con retorno al catálogo | RF-01, RNF-05 |
+| `ST-12` | `tests/e2e/accessibility.spec.ts` | Auditoría `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`): 0 violaciones `critical`/`serious` en `/` y PDP | RNF-05 |
+| `ST-13`..`ST-14` | `tests/e2e/reviews.spec.ts` | Selector de estrellas, validación cliente de reseña y envío controlado en `E2E_TARGET_ENV=staging` | RF-06, RF-07, RNF-04 |
+
+---
+
 ## 6. Pruebas de Aceptación
 
 Las pruebas de aceptación validan que el sistema cumple con los criterios de aceptación definidos en el ERS desde la perspectiva del **usuario final** (Usuario General y Administrador). Se realizan sobre el entorno de producción o un entorno de staging idéntico.
@@ -580,6 +624,8 @@ Las pruebas de seguridad verifican directamente los controles definidos en la ar
 | SEC-10 | Rate limiting activo en endpoints de escritura | Enviar 11 peticiones POST en 1 minuto a `/api/comment` | La petición 11 retorna HTTP 429 | §9.5 |
 | SEC-11 | El repositorio no contiene secrets en el historial de Git | `gitleaks detect --source . -v` en CI (descargado con verificación SHA-256) | Sin resultados con valores reales | §10.8 |
 | SEC-12 | Proxy `/media` protege imágenes contra hotlink, descarga original y fuga de CDN | `GET /media?t=...&p=card` con `Sec-Fetch-Dest: document` o `Sec-Fetch-Site: cross-site`, o preset/token inválido | HTTP 403/400; respuestas exitosas incluyen `CORP: same-origin`, `X-Robots-Tag: noindex, noimageindex` y nunca exponen `cdn.sanity.io` ni `projectId` | RNF-04 |
+| `SEC-SCA-01` | Auditoría de vulnerabilidades en dependencias Go | `golang/govulncheck-action@v1.1.0` (`govulncheck ./...`) fijada por SHA en job `security-sca` de CI | Bloqueante: 0 vulnerabilidades alcanzables en runtime Go | §10.8, RNF-04 |
+| `SEC-SCA-02` | Auditoría de dependencias Node/npm | `pnpm audit --audit-level=high --prod` en job `security-sca` de CI *(advertencia no bloqueante con `continue-on-error: true`)* | Documentada excepción temporal exclusiva para advisories en dependencias transitivas de tooling/build SSG (`@nuxt/devtools`, `sanity`, `@vercel/nft`); **fecha de revisión obligatoria: `2027-03-14`** | §10.8, RNF-04 |
 
 ---
 
@@ -685,39 +731,39 @@ jobs:
 
 | Requisito | Pruebas Unitarias | Pruebas Integración | Pruebas Sistema | Pruebas Aceptación |
 |---|---|---|---|---|
-| RF-01 (Catálogo) | UT-VUE-10, UT-VUE-22, `infoAndTerms.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-REF-01` | IT-15, IT-16, `IT-VAR-01` | ST-01, ST-28, `ST-VAR-01` | UAT-01, `UAT-VAR-01` |
-| RF-02 (Detalle producto) | UT-VUE-10, `ProductDetail.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03`, `UT-REF-06`, `UT-REF-07`, `UT-REF-08` | IT-17, `IT-VAR-02` | ST-03, `ST-VAR-01`, `ST-VAR-02` | UAT-02, `UAT-VAR-01` |
+| RF-01 (Catálogo) | UT-VUE-10, UT-VUE-22, `infoAndTerms.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-REF-01` | IT-15, IT-16, `IT-VAR-01` | ST-01, ST-11 *(E2E 404)*, ST-28, `ST-VAR-01` | UAT-01, `UAT-VAR-01` |
+| RF-02 (Detalle producto) | UT-VUE-10, `ProductDetail.test.ts`, `UT-VAR-01`, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03`, `UT-REF-06`, `UT-REF-07`, `UT-REF-08` | IT-17, `IT-VAR-02` | ST-03, `ST-06..07` *(E2E variantes)*, `ST-VAR-01`, `ST-VAR-02` | UAT-02, `UAT-VAR-01` |
 | RF-03 (Stock real) | UT-VUE-01 a 04, UT-VUE-14, 15, `UT-VAR-04` | IT-07, `IT-SANITY-05` | ST-06, ST-07, ST-08, `ST-VAR-01` | UAT-03 |
-| RF-04 (Categorías, subcategorías, orden y precio) | `useCatalog.test.ts`, `catalogFilters.test.ts`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `UT-REF-02`, `UT-REF-04`, `UT-UI-SHEET-02..04` | IT-SANITY-02 | ST-02, `PC-ST-CAT-01`, `PC-ST-MSUB-01` | UAT-04 |
+| RF-04 (Categorías, subcategorías, orden y precio) | `useCatalog.test.ts`, `catalogFilters.test.ts`, `PC-UT-ORD-*`, `PC-UT-PRC-*`, `PC-UT-MSUB-*`, `UT-REF-02`, `UT-REF-04`, `UT-UI-SHEET-02..04` | IT-SANITY-02 | ST-02, ST-09 *(E2E filtros)*, `PC-ST-CAT-01`, `PC-ST-MSUB-01` | UAT-04 |
 | RF-05 (Redes sociales) | UT-VUE-16, `layout.test.ts` | IT-SANITY-04 | ST-16, ST-17 | UAT-16 |
-| RF-06 (Calificación) | UT-GO-05 a 07, UT-GO-15, 16, UT-GO-30, UT-VUE-08, 09, 12, `CommentsModal.test.ts`, `UT-REF-05`, `UT-UI-SHEET-04` | IT-02, IT-10, IT-SANITY-02 | ST-11, ST-12 | UAT-08 |
-| RF-07 (Comentarios) | UT-GO-01 a 04, UT-GO-11 a 14, UT-GO-30, UT-VUE-05 a 07, 17, `CommentsModal.test.ts`, `UT-UI-SHEET-04` | IT-01, IT-08, IT-09, IT-SANITY-02 | ST-09, ST-10, ST-13 | UAT-09 |
+| RF-06 (Calificación) | UT-GO-05 a 07, UT-GO-15, 16, UT-GO-30, UT-VUE-08, 09, 12, `CommentsModal.test.ts`, `UT-REF-05`, `UT-UI-SHEET-04` | IT-02, IT-10, IT-SANITY-02, `IT-SANITY-07` | ST-11, ST-12, `ST-13..14` *(E2E reseñas)* | UAT-08 |
+| RF-07 (Comentarios) | UT-GO-01 a 04, UT-GO-11 a 14, UT-GO-30, UT-VUE-05 a 07, 17, `CommentsModal.test.ts`, `UT-UI-SHEET-04` | IT-01, IT-08, IT-09, IT-SANITY-02, `IT-SANITY-06` | ST-09, ST-10, ST-13, `ST-13..14` *(E2E reseñas)* | UAT-09 |
 | RF-08 (Login admin) | `PC-UT-01..03` *(Release 2)* | — | ST-19, ST-20 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-09 (Logout admin) | `PC-UT-04` *(Release 2)* | `PC-IT-01` *(Release 2)* | ST-21 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-10 (Panel admin) | — | — | ST-18 *(Release 2)* | UAT-11 *(Release 2)* |
 | RF-11 (Editar producto) | — | — | — | UAT-12 *(R1: Studio / R2: Panel)* |
 | RF-12 (Imagen producto) | — | — | — | UAT-12 *(R1: Studio / R2: Panel)* |
 | RF-13 (Crear/eliminar producto) | — | — | — | UAT-13 *(R1: Studio / R2: Panel)* |
-| RF-14 (Stock admin y CSV) | `PC-UT-CSV-*` *(Release 2)* | `PC-IT-CSV-01` *(Release 2)* | — | UAT-14 *(R1: Studio / R2: Panel)* |
-| RF-15 (Paleta y Dark Mode) | `palette.test.ts`, `useTheme.test.ts`, `layout.test.ts`, `UT-UI-SHEET-01..03` | IT-SANITY-04 | ST-29 | UAT-15 |
+| RF-14 (Stock admin y CSV) | `PC-UT-CSV-*` *(Release 2)* | `PC-IT-CSV-01` *(Release 2)* | `ST-04..07` *(E2E carrito/variantes)* | UAT-14 *(R1: Studio / R2: Panel)* |
+| RF-15 (Paleta y Dark Mode) | `palette.test.ts`, `useTheme.test.ts`, `layout.test.ts`, `UT-UI-SHEET-01..03` | IT-SANITY-04 | ST-10 *(E2E tema)*, ST-29 | UAT-15 |
 | RF-16 (Variantes y patrón) | `variant.test.ts`, `design-tokens.test.ts` | IT-SANITY-04 | — | UAT-15 |
-| RF-17 (WhatsApp y carrito) | UT-TS-01, 02, UT-VUE-11, `infoAndTerms.test.ts`, `UT-UI-SHEET-03` | — | ST-14, ST-15, ST-27, ST-28 | UAT-10 |
-| RF-18 (Búsqueda difusa) | UT-GO-08 a 10, 17, `search.test.ts` (`UT-BUS-01..10`), `UT-REF-02`, `UT-REF-04` | IT-05, IT-06, IT-11 | ST-05, `PC-ST-SRCH-01` | UAT-05 |
+| RF-17 (WhatsApp y carrito) | UT-TS-01, 02, UT-VUE-11, `infoAndTerms.test.ts`, `UT-UI-SHEET-03` | — | ST-04, ST-05 *(E2E carrito/WA)*, ST-14, ST-15, ST-27, ST-28 | UAT-10 |
+| RF-18 (Búsqueda difusa) | UT-GO-08 a 10, 17, `search.test.ts` (`UT-BUS-01..10`), `UT-REF-02`, `UT-REF-04` | IT-05, IT-06, IT-11, `IT-API-GROQ-01` | ST-05, ST-08 *(E2E búsqueda)*, `PC-ST-SRCH-01` | UAT-05 |
 | RF-19 (Paginación) | `useCatalog.test.ts`, `UT-REF-03` | IT-SANITY-04 | ST-04 | UAT-06 |
 | RF-20 (SEO/OG/Sitemap) | `sitemap.test.ts`, `structuredData.test.ts` | IT-16 | ST-22, ST-23, ST-24, ST-28 | UAT-07 |
 | RF-21 (Similares y destacado) | `recommendations.test.ts` (`UT-REC-01..12`), `recentlyViewed.test.ts`, `UT-REF-01` | — | ST-30 | — |
 | RF-22 (Vistos recientemente) | `recentlyViewed.test.ts` (`UT-VUE-18..21`) | — | ST-30 | — |
-| RF-23 (Palabras clave y sinónimos) | `search.test.ts`, `recommendations.test.ts`, `UT-REF-07` | IT-SANITY-03, IT-SANITY-04 | ST-05 | — |
+| RF-23 (Palabras clave y sinónimos) | `search.test.ts`, `recommendations.test.ts`, `UT-REF-07` | IT-SANITY-03, IT-SANITY-04 | ST-05, ST-08 *(E2E búsqueda)* | — |
 | RNF-01 (Sin auth usuarios) | — | — | ST-25, ST-26 | — |
 | RNF-02 (Rendimiento UI) | UT-GO-27, `UT-SKEL-01`, `UT-SKEL-02`, `UT-SKEL-03`, `UT-REF-01`, `UT-REF-02`, `UT-REF-06`, `UT-REF-08` | — | NF-01 a NF-06 | — |
 | RNF-03 (Stock tiempo real) | UT-VUE-01 a 04 | IT-07 | ST-06, ST-07 | UAT-03 |
-| RNF-04 (Seguridad y `/media`) | UT-GO-18 a 30, UT-VUE-22 | IT-03, IT-04, IT-06 | ST-12, ST-20, SEC-01 a SEC-12 | — |
-| RNF-05 (Responsividad) | UT-VUE-13, UT-VUE-23, `UT-SKEL-02`, `UT-SKEL-03`, `CommentsModal.test.ts`, `UT-REF-01..04`, `UT-REF-06..08`, `UT-UI-SHEET-01..04` | — | NF-07 a NF-14 | — |
+| RNF-04 (Seguridad y `/media`) | UT-GO-18 a 30, `UT-GO-RACE-01`, `UT-GO-RL-CONC-01`, UT-VUE-22 | IT-03, IT-04, IT-06, `IT-CONTRACT-01`, `IT-API-*`, `IT-SANITY-06..07` | ST-12, ST-20, SEC-01 a SEC-12, `SEC-SCA-01..02` | — |
+| RNF-05 (Responsividad y a11y) | UT-VUE-13, UT-VUE-23, `UT-SKEL-02`, `UT-SKEL-03`, `CommentsModal.test.ts`, `UT-REF-01..04`, `UT-REF-06..08`, `UT-UI-SHEET-01..04` | — | NF-07 a NF-14, `ST-04..ST-12` *(E2E dual viewport + axe-core)* | — |
 | RNF-06 (Analítica Plausible) | `useAnalytics.test.ts` | — | NF-15 a NF-17 | — |
 | RNF-07 (Costo $0 / perf búsqueda) | `search.test.ts`, `recommendations.test.ts` (`NF-BUS-03`) | — | NF-04, ST-05 | — |
 | RNF-08 (Extensibilidad adaptadores) | `search.test.ts`, `recommendations.test.ts` | — | — | — |
 
 ---
 
-*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.5 (`v1.9.0` Variantes + `v1.9.1` Skeletons + `v1.9.2` Refactorización Modular + `v1.9.3` Anti-FOUC y Bottom Sheets) · Reutilizable para Release 2 (Panel de Control)*
+*Última actualización: Diciembre 2026 · Aplica a LectorPobre ERS v1.5 (`v1.9.6` Rendimiento móvil P0 + Hardening de Pruebas/OWASP Fases 1–5) · Reutilizable para Release 2 (Panel de Control)*
 *Este plan debe revisarse cuando se agreguen requisitos al ERS o cambien las decisiones de arquitectura.*

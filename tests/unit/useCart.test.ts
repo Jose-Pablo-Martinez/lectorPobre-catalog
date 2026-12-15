@@ -411,4 +411,50 @@ describe('UT-VAR-03: Carrito Multi-Variante, CartDrawer y WhatsApp', () => {
         expect(feedback.stockLimitReached.value).toBe(true);
         vi.useRealTimers();
     });
+
+    it('CartDrawer ubica Vaciar lista fuera del footer solo con >= 2 artículos y exige confirmación en 2 pasos', async () => {
+        const { addItem, openCart, closeCart, items } = useCart();
+        addItem(PRODUCTO_VARIANTES, 1, VAR_CHICO_HOLO);
+        openCart();
+
+        const wrapper = mount(CartDrawer, {
+            props: { numeroWhatsApp: '5219991234567' },
+        });
+
+        // Con 1 solo artículo no compite en pantalla (ya existe eliminar individual en su fila)
+        expect(wrapper.find('[data-testid="clear-cart-button"]').exists()).toBe(false);
+
+        // Con 2 líneas aparece encima de la lista, nunca dentro del footer de conversión
+        addItem(PRODUCTO_VARIANTES, 1, VAR_GRANDE_HOLO);
+        await wrapper.vm.$nextTick();
+
+        const clearBtn = wrapper.find('[data-testid="clear-cart-button"]');
+        expect(clearBtn.exists()).toBe(true);
+        expect(wrapper.find('footer [data-testid="clear-cart-button"]').exists()).toBe(false);
+
+        // Paso 1: solicitar confirmación sin vaciar todavía
+        await clearBtn.trigger('click');
+        expect(items.value).toHaveLength(2);
+        expect(wrapper.find('[data-testid="clear-cart-confirm"]').exists()).toBe(true);
+
+        // Cancelar conserva las piezas
+        await wrapper.find('[data-testid="clear-cart-cancel"]').trigger('click');
+        expect(items.value).toHaveLength(2);
+        expect(wrapper.find('[data-testid="clear-cart-confirm"]').exists()).toBe(false);
+
+        // Cerrar drawer reinicia confirmación activa si estaba abierta
+        await wrapper.find('[data-testid="clear-cart-button"]').trigger('click');
+        expect(wrapper.find('[data-testid="clear-cart-confirm"]').exists()).toBe(true);
+        closeCart();
+        await wrapper.vm.$nextTick();
+        openCart();
+        await wrapper.vm.$nextTick();
+        expect(wrapper.find('[data-testid="clear-cart-confirm"]').exists()).toBe(false);
+
+        // Paso 2: confirmar vaciado limpia todo y muestra el estado vacío
+        await wrapper.find('[data-testid="clear-cart-button"]').trigger('click');
+        await wrapper.find('[data-testid="clear-cart-confirm-button"]').trigger('click');
+        expect(items.value).toHaveLength(0);
+        expect(wrapper.find('[data-testid="cart-empty-state"]').exists()).toBe(true);
+    });
 });

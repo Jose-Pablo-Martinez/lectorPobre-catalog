@@ -5,9 +5,25 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 )
+
+func decodeStrictBytes(data []byte, dst any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return err
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return errors.New("se detectaron datos JSON adicionales")
+	}
+	return nil
+}
 
 func resolveBilingualField[T comparable](primary, alias, zero T, fieldName string) (T, error) {
 	if primary != zero && alias != zero && primary != alias {
@@ -50,7 +66,7 @@ func (c *CommentPayload) UnmarshalJSON(data []byte) error {
 		Alias: (*Alias)(c),
 	}
 
-	if err := json.Unmarshal(data, &aux); err != nil {
+	if err := decodeStrictBytes(data, &aux); err != nil {
 		return err
 	}
 
@@ -101,7 +117,7 @@ func (r *RatingPayload) UnmarshalJSON(data []byte) error {
 		Alias: (*Alias)(r),
 	}
 
-	if err := json.Unmarshal(data, &aux); err != nil {
+	if err := decodeStrictBytes(data, &aux); err != nil {
 		return err
 	}
 

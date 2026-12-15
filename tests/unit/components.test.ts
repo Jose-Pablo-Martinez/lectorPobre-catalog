@@ -63,6 +63,15 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
         expect(lowWrapper.find('svg').exists()).toBe(false);
         expect(lowWrapper.text()).toContain('Quedan solo 3');
 
+        const lastUnitWrapper = mount(StockIndicator, {
+            props: { stock: 1, umbralStockBajo: 5, mostrarUnidades: true },
+        });
+        expect(lastUnitWrapper.find('[data-testid="stock-bajo"]').exists()).toBe(true);
+        expect(lastUnitWrapper.find('[data-testid="stock-bajo"]').attributes('aria-label')).toBe(
+            'Disponibilidad: Queda solo 1'
+        );
+        expect(lastUnitWrapper.text()).toBe('Queda solo 1');
+
         const zeroWrapper = mount(StockIndicator, {
             props: { stock: 0, umbralStockBajo: 5 },
         });
@@ -298,7 +307,9 @@ describe('UT-VUE-08 a UT-VUE-13: Componentes y Composables del Frontend', () => 
 
         // Abrir el modal completo de comentarios muestra todos (5) y permite cerrarlo
         await wrapper.find('[data-testid="toggle-comments-button"]').trigger('click');
-        expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        await vi.waitFor(() => {
+            expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(true);
+        });
         expect(wrapper.findAll('[data-testid="modal-comment-item"]')).toHaveLength(5);
         await wrapper.find('[data-testid="comments-modal-close"]').trigger('click');
         expect(wrapper.find('[data-testid="comments-modal"]').exists()).toBe(false);

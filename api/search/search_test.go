@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	handler "github.com/tu-org/lectorpobre/api/search"
@@ -206,5 +207,28 @@ func TestBuscarHandler_PanicRecuperado_Retorna500(t *testing.T) {
 
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("Esperado 500 para panic, obtenido %d", w.Code)
+	}
+}
+
+// TestBuscarHandler_SinClienteConfigurado_Retorna500 cubre el fallback a sanity.NewPublicClient cuando no hay mock inyectado.
+func TestBuscarHandler_SinClienteConfigurado_Retorna500(t *testing.T) {
+	middleware.DefaultRateLimiter.Reset()
+	handler.SetSanitySearcher(nil)
+	t.Cleanup(func() { handler.SetSanitySearcher(&mockSearcher{}) })
+	t.Setenv("SANITY_PROJECT_ID", "")
+	t.Setenv("NUXT_PUBLIC_SANITY_PROJECT_ID", "")
+	t.Setenv("SANITY_WRITE_TOKEN", "")
+	t.Setenv("SANITY_REVIEWS_TOKEN", "")
+
+	req := httptest.NewRequest(http.MethodGet, "/api/search?q=llavero", nil)
+	w := httptest.NewRecorder()
+
+	handler.Handler(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("Esperado 500 al faltar configuración pública de Sanity, obtenido %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "INTERNAL_ERROR") {
+		t.Fatalf("Esperado código INTERNAL_ERROR, obtenido %s", w.Body.String())
 	}
 }

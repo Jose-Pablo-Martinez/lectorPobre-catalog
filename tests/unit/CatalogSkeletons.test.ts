@@ -7,8 +7,10 @@
 
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import AsyncOverlayFallback from '~/components/AsyncOverlayFallback.vue';
 import ProductCardSkeleton from '~/components/ProductCardSkeleton.vue';
 import ProductDetailSkeleton from '~/components/ProductDetailSkeleton.vue';
+import { defineAsyncOverlay } from '~/composables/ui/asyncOverlay';
 
 const UNICODE_EMOJI_RE = /[\u{1F300}-\u{1FAFF}]/u;
 
@@ -23,7 +25,7 @@ describe('UT-SKEL-02: Skeletons estructurales de catálogo y detalle de producto
 
         const html = wrapper.html();
         expect(html).toContain('aspect-square');
-        expect(html).toContain('motion-safe:animate-pulse');
+        expect(html).toContain('lp-skeleton-shimmer');
         expect(html).toContain('dark:bg-slate-700/60');
         expect(html).toContain('min-h-[44px]');
         expect(UNICODE_EMOJI_RE.test(wrapper.text())).toBe(false);
@@ -49,11 +51,27 @@ describe('UT-SKEL-02: Skeletons estructurales de catálogo y detalle de producto
 
         const html = wrapper.html();
         expect(html).toContain('aspect-square');
-        expect(html).toContain('motion-safe:animate-pulse');
+        expect(html).toContain('lp-skeleton-shimmer');
         expect(html).toContain('dark:bg-slate-800/80');
         expect(html).toContain('min-h-[44px]');
         expect(UNICODE_EMOJI_RE.test(wrapper.text())).toBe(false);
 
         wrapper.unmount();
+    });
+
+    it('AsyncOverlayFallback y defineAsyncOverlay proveen feedback accesible ligero en overlays diferidos', async () => {
+        const wrapper = mount(AsyncOverlayFallback);
+        const root = wrapper.find('[data-testid="async-overlay-fallback"]');
+        expect(root.exists()).toBe(true);
+        expect(root.element.tagName).toBe('OUTPUT');
+        expect(root.attributes('role')).toBeUndefined();
+        expect(root.attributes('aria-live')).toBe('polite');
+        expect(wrapper.find('.sr-only').text()).toContain('Cargando panel');
+        expect(wrapper.html()).toContain('lp-skeleton-shimmer');
+        expect(UNICODE_EMOJI_RE.test(wrapper.text())).toBe(false);
+        wrapper.unmount();
+
+        const AsyncComp = defineAsyncOverlay(async () => ProductCardSkeleton);
+        expect(AsyncComp).toBeDefined();
     });
 });

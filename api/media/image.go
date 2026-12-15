@@ -22,6 +22,7 @@ const errInternalServer = "error interno del servidor"
 var (
 	proxyMu          sync.Mutex
 	defaultProxy     MediaServer
+	rateLimiterMu    sync.RWMutex
 	mediaRateLimiter = middleware.NewRateLimiterWithOptions(180, time.Minute)
 )
 
@@ -34,9 +35,18 @@ func SetMediaProxy(p MediaServer) {
 
 // SetMediaRateLimiter permite inyectar un limitador específico en pruebas unitarias.
 func SetMediaRateLimiter(rl *middleware.RateLimiter) {
-	if rl != nil {
-		mediaRateLimiter = rl
+	if rl == nil {
+		return
 	}
+	rateLimiterMu.Lock()
+	defer rateLimiterMu.Unlock()
+	mediaRateLimiter = rl
+}
+
+func getMediaRateLimiter() *middleware.RateLimiter {
+	rateLimiterMu.RLock()
+	defer rateLimiterMu.RUnlock()
+	return mediaRateLimiter
 }
 
 func getMediaProxy() (MediaServer, error) {
@@ -62,7 +72,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	if !mediaRateLimiter.AllowActionRequest(r, "media") {
+	if !getMediaRateLimiter().AllowActionRequest(r, "media") {
 		http.Error(w, "demasiadas solicitudes", http.StatusTooManyRequests)
 		return
 	}

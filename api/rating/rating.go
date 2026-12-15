@@ -5,24 +5,32 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
+	"sync"
 
 	"github.com/tu-org/lectorpobre/pkg/constants"
 	"github.com/tu-org/lectorpobre/pkg/handlers"
 	"github.com/tu-org/lectorpobre/pkg/sanity"
 )
 
-var ratingSanityWriter sanity.Writer
+var (
+	ratingWriterMu    sync.RWMutex
+	ratingSanityWriter sanity.Writer
+)
 
 // SetSanityWriter permite inyectar un mock de sanity.Writer durante las pruebas unitarias de calificaciones.
 func SetSanityWriter(w sanity.Writer) {
+	ratingWriterMu.Lock()
+	defer ratingWriterMu.Unlock()
 	ratingSanityWriter = w
 }
 
 func getRatingWriter() (sanity.Writer, error) {
-	if ratingSanityWriter != nil {
-		return ratingSanityWriter, nil
+	ratingWriterMu.RLock()
+	w := ratingSanityWriter
+	ratingWriterMu.RUnlock()
+	if w != nil {
+		return w, nil
 	}
 	return sanity.NewClient()
 }
@@ -41,11 +49,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	handlers.ExecuteMutation(w, r, handlers.MutationConfig[handlers.RatingPayload]{
 		HandlerName: "RatingHandler",
 		ActionName:  "calificar",
-		Decode: func(req *http.Request) (handlers.RatingPayload, error) {
-			var p handlers.RatingPayload
-			err := json.NewDecoder(req.Body).Decode(&p)
-			return p, err
-		},
+		Decode: handlers.DecodeStrictJSON[handlers.RatingPayload],
 		Validate:  handlers.ValidateRating,
 		ErrorCode: constants.ErrCodes.RatingOutOfRange,
 		Execute: func(ctx context.Context, p handlers.RatingPayload) error {

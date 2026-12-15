@@ -8,23 +8,16 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import ProductCard from '~/components/ProductCard.vue';
 import { useCart } from '~/composables/useCart';
+import { buildSimpleProduct } from '~/tests/fixtures';
 import type { Producto } from '~/types/sanity';
 
-const BASE_PRODUCTO: Producto = {
+const BASE_PRODUCTO: Producto = buildSimpleProduct({
     _id: 'prod-card-1',
-    _type: 'producto',
-    _createdAt: '2026-01-01T00:00:00Z',
-    _updatedAt: '2026-01-01T00:00:00Z',
-    _rev: '1',
     nombre: 'Llavero Totoro Esmaltado',
     slug: { _type: 'slug', current: 'llavero-totoro' },
     descripcion: 'Llavero metálico con diseño de Totoro.',
-    categoria: { nombre: 'Llaveros', slug: { _type: 'slug', current: 'llaveros' } },
-    stock: 8,
-    precio: 120,
-    activo: true,
     calificacionPromedio: 4.9,
-};
+});
 
 describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
     beforeEach(() => {
@@ -132,10 +125,16 @@ describe('UT-VUE-04 & UT-VUE-05: ProductCard.vue', () => {
         const lazyCard = mount(ProductCard, {
             props: { producto: productoConImagen },
         });
+        expect(lazyCard.classes()).toContain('transition-transform');
+        expect(lazyCard.classes()).not.toContain('transition-all');
+
         const lazyImg = lazyCard.find('img');
         expect(lazyImg.exists()).toBe(true);
         expect(lazyImg.attributes('loading')).toBe('lazy');
         expect(lazyImg.attributes('fetchpriority')).toBeUndefined();
+        expect(lazyImg.attributes('srcset')).toContain('360w');
+        expect(lazyImg.attributes('srcset')).toContain('600w');
+        expect(lazyImg.attributes('sizes')).toContain('46vw');
 
         const eagerCard = mount(ProductCard, {
             props: { producto: productoConImagen, priority: true },

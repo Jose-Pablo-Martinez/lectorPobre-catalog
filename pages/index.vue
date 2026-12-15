@@ -13,13 +13,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CatalogEmptyState from '~/components/CatalogEmptyState.vue';
 import CatalogPagination from '~/components/CatalogPagination.vue';
 import CatalogSearchToolbar from '~/components/CatalogSearchToolbar.vue';
-import DesktopStickySearchBar from '~/components/DesktopStickySearchBar.vue';
 import FeaturedProductCard from '~/components/FeaturedProductCard.vue';
-import MobileFilterSheet from '~/components/MobileFilterSheet.vue';
 import MobileFloatingFilterBar from '~/components/MobileFloatingFilterBar.vue';
 import ProductCard from '~/components/ProductCard.vue';
 import ProductCardSkeleton from '~/components/ProductCardSkeleton.vue';
 import RecentlyViewed from '~/components/RecentlyViewed.vue';
+import { defineAsyncOverlay } from '~/composables/ui/asyncOverlay';
+
+const DesktopStickySearchBar = defineAsyncOverlay(
+    () => import('~/components/DesktopStickySearchBar.vue')
+);
+const MobileFilterSheet = defineAsyncOverlay(
+    () => import('~/components/MobileFilterSheet.vue')
+);
 import {
     buildActiveFilterChips,
     countActiveFilters,
@@ -117,6 +123,11 @@ const inputPrecioMax = ref<string | number>('');
 const errorRangoPrecio = ref('');
 const mostrarMasFiltros = ref(false);
 const mobileSheetOpen = ref(false);
+const hasOpenedMobileSheet = ref(false);
+
+watch(mobileSheetOpen, (open) => {
+    if (open) hasOpenedMobileSheet.value = true;
+});
 
 const enfocarBuscadorPrincipal = (): void => {
     toolbarRef.value?.focusSearchInput();
@@ -125,6 +136,11 @@ const enfocarBuscadorPrincipal = (): void => {
 const { showFloatingPill, showDesktopStickyBar } = useSmartStickyBar({
     anchorRef: toolbarAnchorRef,
     onFocusSearch: enfocarBuscadorPrincipal,
+});
+
+const hasShownDesktopSticky = ref(false);
+watch(showDesktopStickyBar, (visible) => {
+    if (visible) hasShownDesktopSticky.value = true;
 });
 
 const defaultSortOrder = computed<CriterioOrdenCatalogo>(() =>
@@ -521,8 +537,9 @@ try {
             :umbral-stock-bajo="umbralStockBajo"
         />
 
-        <!-- Barra rápida fija inteligente en escritorio -->
+        <!-- Barra rápida fija inteligente en escritorio (diferida hasta hacer scroll) -->
         <DesktopStickySearchBar
+            v-if="hasShownDesktopSticky"
             :visible="showDesktopStickyBar"
             :search-query="searchQuery"
             :active-filter-count="activeFilterCount"
@@ -541,8 +558,9 @@ try {
             @open-filters="mobileSheetOpen = true"
         />
 
-        <!-- Bottom Sheet unificado de filtros y orden en móvil/táctil (Opción 1) -->
+        <!-- Bottom Sheet unificado de filtros y orden en móvil/táctil (diferido al primer clic) -->
         <MobileFilterSheet
+            v-if="hasOpenedMobileSheet"
             :open="mobileSheetOpen"
             :categorias="categorias"
             :selected-category="categoriaSeleccionada"
