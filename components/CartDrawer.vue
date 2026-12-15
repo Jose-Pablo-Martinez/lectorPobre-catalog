@@ -7,7 +7,7 @@
   @satisfies RF-14, RF-15, RF-17, RNF-05
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
     Image as ImageIcon,
     Minus,
@@ -78,6 +78,29 @@ const obtenerMiniatura = (imagen?: SanityImage): string | null => {
     if (!imagen) return null;
     return urlFor(imagen, { width: 160, height: 160, preset: 'thumb' });
 };
+
+// Confirmación inline en 2 pasos para vaciar la lista (solo cuando hay >= 2 líneas)
+const confirmingClear = ref(false);
+const canClearCart = computed<boolean>(() => items.value.length >= 2);
+
+watch([isOpen, () => items.value.length], ([open, count]) => {
+    if (!open || count < 2) {
+        confirmingClear.value = false;
+    }
+});
+
+const requestClearCart = (): void => {
+    confirmingClear.value = true;
+};
+
+const cancelClearCart = (): void => {
+    confirmingClear.value = false;
+};
+
+const confirmClearCart = (): void => {
+    clearCart();
+    confirmingClear.value = false;
+};
 </script>
 
 <template>
@@ -135,7 +158,62 @@ const obtenerMiniatura = (imagen?: SanityImage): string | null => {
                     </p>
                 </div>
 
-                <ul v-else class="space-y-3" aria-label="Productos en carrito de compras">
+                <div v-else class="space-y-3">
+                    <div
+                        v-if="canClearCart"
+                        class="min-h-[44px]"
+                    >
+                        <div
+                            v-if="!confirmingClear"
+                            class="flex items-center justify-between gap-2 px-1"
+                        >
+                            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-400">
+                                Piezas seleccionadas
+                            </span>
+                            <button
+                                type="button"
+                                class="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-sans text-xs font-semibold text-zinc-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                                data-testid="clear-cart-button"
+                                @click="requestClearCart"
+                            >
+                                <Trash2 class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>Vaciar lista</span>
+                            </button>
+                        </div>
+
+                        <div
+                            v-else
+                            class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80"
+                            data-testid="clear-cart-confirm"
+                        >
+                            <output
+                                aria-live="polite"
+                                class="font-sans text-xs font-semibold text-rose-900 dark:text-rose-200"
+                            >
+                                ¿Vaciar toda tu lista?
+                            </output>
+                            <div class="flex items-center gap-2 ml-auto">
+                                <button
+                                    type="button"
+                                    class="min-h-[44px] px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-zinc-300 dark:border-slate-600 font-sans text-xs font-semibold text-zinc-800 dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                                    data-testid="clear-cart-cancel"
+                                    @click="cancelClearCart"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    class="min-h-[44px] px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 font-sans text-xs font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                                    data-testid="clear-cart-confirm-button"
+                                    @click="confirmClearCart"
+                                >
+                                    Vaciar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul class="space-y-3" aria-label="Productos en carrito de compras">
                     <li
                         v-for="item in items"
                         :key="item.cartLineId"
@@ -229,6 +307,7 @@ const obtenerMiniatura = (imagen?: SanityImage): string | null => {
                         </div>
                     </li>
                 </ul>
+                </div>
             </div>
 
             <!-- Pie con resumen y CTA de WhatsApp -->
@@ -255,23 +334,12 @@ const obtenerMiniatura = (imagen?: SanityImage): string | null => {
 
                 <TermsNoticeLink context="cart" @navigate="closeCart" />
 
-                <div class="space-y-2">
-                    <WhatsAppButton
-                        :href="urlWhatsAppPedido"
-                        label="Comprar por WhatsApp"
-                        :full-width="true"
-                        origen="cart_drawer"
-                    />
-
-                    <button
-                        type="button"
-                        class="w-full py-2 rounded-lg font-sans text-xs font-semibold text-zinc-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                        data-testid="clear-cart-button"
-                        @click="clearCart"
-                    >
-                        Vaciar carrito de compras
-                    </button>
-                </div>
+                <WhatsAppButton
+                    :href="urlWhatsAppPedido"
+                    label="Comprar por WhatsApp"
+                    :full-width="true"
+                    origen="cart_drawer"
+                />
             </footer>
     </BottomSheetDialog>
 </template>
