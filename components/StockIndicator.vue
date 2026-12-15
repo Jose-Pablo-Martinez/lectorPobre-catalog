@@ -1,7 +1,7 @@
 <!--
   @file StockIndicator.vue
   @description Badge atómico táctil del taller que muestra el estado de disponibilidad de un producto
-  ("Disponibles", "Quedan solo X" o "Agotado") mediante etiquetas cromáticas limpias, reservando
+  ("Disponibles", "Quedan solo X" / "Queda solo 1" o "Agotado") mediante etiquetas cromáticas limpias, reservando
   el indicador animado únicamente para la lectura en curso.
   Compatible con Dark Mode (RF-15, RNF-05).
   @satisfies RF-03, RF-14, RF-15, RNF-05
@@ -34,7 +34,7 @@ const etiquetaTexto = computed<string>(() => {
     if (estado.value === 'cargando') return 'Verificando disponibilidad';
     if (estado.value === 'agotado') return 'Agotado';
     if (estado.value === 'bajo') {
-        return `Quedan solo ${props.stock}`;
+        return props.stock === 1 ? 'Queda solo 1' : `Quedan solo ${props.stock}`;
     }
     return 'Disponibles';
 });
