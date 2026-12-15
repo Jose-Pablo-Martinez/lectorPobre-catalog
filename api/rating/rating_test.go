@@ -20,7 +20,7 @@ type mockRatingWriter struct {
 	upsertRatingFunc func(ctx context.Context, p handlers.RatingPayload) error
 }
 
-func (m *mockRatingWriter) CreateComment(ctx context.Context, productID string, text string) error {
+func (m *mockRatingWriter) CreateComment(ctx context.Context, productID, text string) error {
 	return nil
 }
 
@@ -331,6 +331,30 @@ func TestCalificarHandler_ProductoNoEncontradoOInvalido_Retorna400(t *testing.T)
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("Esperado 400 para productId %q, obtenido %d", pid, w.Code)
 		}
+	}
+}
+
+// TestCalificarHandler_SinClienteConfigurado_Retorna500 cubre el fallback a sanity.NewClient cuando no hay mock inyectado.
+func TestCalificarHandler_SinClienteConfigurado_Retorna500(t *testing.T) {
+	middleware.DefaultRateLimiter.Reset()
+	handler.SetSanityWriter(nil)
+	t.Cleanup(func() { handler.SetSanityWriter(&mockRatingWriter{}) })
+	t.Setenv("SANITY_PROJECT_ID", "")
+	t.Setenv("NUXT_PUBLIC_SANITY_PROJECT_ID", "")
+	t.Setenv("SANITY_WRITE_TOKEN", "")
+	t.Setenv("SANITY_REVIEWS_TOKEN", "")
+
+	req := httptest.NewRequest(http.MethodPost, "/api/rating", strings.NewReader(`{"productId":"prod-1","value":5,"userId":"usr-1"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	handler.Handler(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("Esperado 500 al faltar configuración de Sanity, obtenido %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "INTERNAL_ERROR") {
+		t.Fatalf("Esperado código INTERNAL_ERROR, obtenido %s", w.Body.String())
 	}
 }
 

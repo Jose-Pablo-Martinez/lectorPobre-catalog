@@ -2,6 +2,7 @@ package handlers_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -287,5 +288,52 @@ func TestExecuteMutation_RateLimitExceeded(t *testing.T) {
 	handlers.ExecuteMutation(w11, req11, cfg)
 	if w11.Code != http.StatusTooManyRequests {
 		t.Fatalf("esperado 429, obtenido %d", w11.Code)
+	}
+}
+
+func TestDecodeStrictJSON_ValidoYRechazoEstricto(t *testing.T) {
+	reqOK := httptest.NewRequest(http.MethodPost, "/api/test", strings.NewReader(`{"name":"valido"}`))
+	got, err := handlers.DecodeStrictJSON[sampleMutationPayload](reqOK)
+	if err != nil {
+		t.Fatalf("no se esperaba error en JSON válido: %v", err)
+	}
+	if got.Name != "valido" {
+		t.Fatalf("esperado name=valido, obtenido %q", got.Name)
+	}
+
+	reqUnknown := httptest.NewRequest(http.MethodPost, "/api/test", strings.NewReader(`{"name":"ok","extra":"prohibido"}`))
+	if _, err := handlers.DecodeStrictJSON[sampleMutationPayload](reqUnknown); err == nil {
+		t.Fatal("se esperaba error al enviar campo desconocido")
+	}
+
+	reqTrailing := httptest.NewRequest(http.MethodPost, "/api/test", strings.NewReader(`{"name":"ok"}{"segundo":true}`))
+	if _, err := handlers.DecodeStrictJSON[sampleMutationPayload](reqTrailing); err == nil {
+		t.Fatal("se esperaba error al enviar datos JSON adicionales tras el objeto principal")
+	}
+}
+
+func TestPayloadsUnmarshalJSON_RechazanCamposDesconocidosYExtra(t *testing.T) {
+	var c handlers.CommentPayload
+	if err := json.Unmarshal([]byte(`{"productId":"prod-1","text":"hola","injected":true}`), &c); err == nil {
+		t.Fatal("CommentPayload debía rechazar campos desconocidos")
+	}
+
+	var r handlers.RatingPayload
+	if err := json.Unmarshal([]byte(`{"productId":"prod-1","value":5,"injected":1}`), &r); err == nil {
+		t.Fatal("RatingPayload debía rechazar campos desconocidos")
+	}
+}
+
+func TestValidateJSONPostRequest_SeteaAllowHeaderEn405(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/api/test", nil)
+	w := httptest.NewRecorder()
+	if handlers.ValidateJSONPostRequest(w, req) {
+		t.Fatal("GET debe rechazarse")
+	}
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("esperado 405, obtenido %d", w.Code)
+	}
+	if w.Header().Get("Allow") != http.MethodPost {
+		t.Fatalf("esperado cabecera Allow=POST, obtenido %q", w.Header().Get("Allow"))
 	}
 }

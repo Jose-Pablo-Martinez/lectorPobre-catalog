@@ -5,23 +5,31 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
+	"sync"
 
 	"github.com/tu-org/lectorpobre/pkg/handlers"
 	"github.com/tu-org/lectorpobre/pkg/sanity"
 )
 
-var commentSanityWriter sanity.Writer
+var (
+	commentWriterMu    sync.RWMutex
+	commentSanityWriter sanity.Writer
+)
 
 // SetSanityWriter permite inyectar un mock de sanity.Writer durante las pruebas unitarias de comentarios.
 func SetSanityWriter(w sanity.Writer) {
+	commentWriterMu.Lock()
+	defer commentWriterMu.Unlock()
 	commentSanityWriter = w
 }
 
 func getCommentWriter() (sanity.Writer, error) {
-	if commentSanityWriter != nil {
-		return commentSanityWriter, nil
+	commentWriterMu.RLock()
+	w := commentSanityWriter
+	commentWriterMu.RUnlock()
+	if w != nil {
+		return w, nil
 	}
 	return sanity.NewClient()
 }
@@ -40,11 +48,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	handlers.ExecuteMutation(w, r, handlers.MutationConfig[handlers.CommentPayload]{
 		HandlerName: "CommentHandler",
 		ActionName:  "comentar",
-		Decode: func(req *http.Request) (handlers.CommentPayload, error) {
-			var p handlers.CommentPayload
-			err := json.NewDecoder(req.Body).Decode(&p)
-			return p, err
-		},
+		Decode: handlers.DecodeStrictJSON[handlers.CommentPayload],
 		Validate: handlers.ValidateComment,
 		Execute: func(ctx context.Context, p handlers.CommentPayload) error {
 			writer, err := getCommentWriter()

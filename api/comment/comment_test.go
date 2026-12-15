@@ -17,13 +17,13 @@ import (
 
 // mockSanityWriter implementa sanity.Writer y sanity.ReviewWriter para pruebas unitarias.
 type mockSanityWriter struct {
-	createCommentFunc func(ctx context.Context, productID string, text string) error
+	createCommentFunc func(ctx context.Context, productID, text string) error
 	createRatingFunc  func(ctx context.Context, productID string, value int) error
 	upsertCommentFunc func(ctx context.Context, p handlers.CommentPayload) error
 	upsertRatingFunc  func(ctx context.Context, p handlers.RatingPayload) error
 }
 
-func (m *mockSanityWriter) CreateComment(ctx context.Context, productID string, text string) error {
+func (m *mockSanityWriter) CreateComment(ctx context.Context, productID, text string) error {
 	if m.createCommentFunc != nil {
 		return m.createCommentFunc(ctx, productID, text)
 	}
@@ -108,7 +108,7 @@ func TestComentarHandler_PayloadJSON_Retorna201(t *testing.T) {
 	middleware.DefaultRateLimiter.Reset()
 	var capturedProductID, capturedText string
 	mock := &mockSanityWriter{
-		createCommentFunc: func(ctx context.Context, productID string, text string) error {
+		createCommentFunc: func(ctx context.Context, productID, text string) error {
 			capturedProductID = productID
 			capturedText = text
 			return nil
@@ -220,7 +220,7 @@ func TestRespuestaError_NuncaExponeTrazas(t *testing.T) {
 	middleware.DefaultRateLimiter.Reset()
 	// Mock que simula un fallo interno en Sanity
 	mock := &mockSanityWriter{
-		createCommentFunc: func(ctx context.Context, productID string, text string) error {
+		createCommentFunc: func(ctx context.Context, productID, text string) error {
 			return errors.New("sanity network connection refused at internal/net/dial.go:123")
 		},
 	}
@@ -323,7 +323,7 @@ func TestComentarHandler_RateLimitExcedido_Retorna429(t *testing.T) {
 func TestComentarHandler_PanicRecuperado_Retorna500(t *testing.T) {
 	middleware.DefaultRateLimiter.Reset()
 	mock := &mockSanityWriter{
-		createCommentFunc: func(ctx context.Context, productID string, text string) error {
+		createCommentFunc: func(ctx context.Context, productID, text string) error {
 			panic("simulated fatal panic inside writer")
 		},
 	}
@@ -349,7 +349,7 @@ func TestComentarHandler_PanicRecuperado_Retorna500(t *testing.T) {
 func TestComentarHandler_ProductoNoEncontradoOInvalido_Retorna400(t *testing.T) {
 	middleware.DefaultRateLimiter.Reset()
 	mock := &mockSanityWriter{
-		createCommentFunc: func(ctx context.Context, productID string, text string) error {
+		createCommentFunc: func(ctx context.Context, productID, text string) error {
 			return handlers.ErrProductNotFound
 		},
 	}
@@ -383,6 +383,30 @@ func TestComentarHandler_BodyExcede8KB_Retorna413(t *testing.T) {
 
 	if w.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("Esperado 413 Request Entity Too Large para body > 8 KB, obtenido %d", w.Code)
+	}
+}
+
+// TestComentarHandler_SinClienteConfigurado_Retorna500 cubre el fallback a sanity.NewClient cuando no hay mock inyectado.
+func TestComentarHandler_SinClienteConfigurado_Retorna500(t *testing.T) {
+	middleware.DefaultRateLimiter.Reset()
+	handler.SetSanityWriter(nil)
+	t.Cleanup(func() { handler.SetSanityWriter(&mockSanityWriter{}) })
+	t.Setenv("SANITY_PROJECT_ID", "")
+	t.Setenv("NUXT_PUBLIC_SANITY_PROJECT_ID", "")
+	t.Setenv("SANITY_WRITE_TOKEN", "")
+	t.Setenv("SANITY_REVIEWS_TOKEN", "")
+
+	req := httptest.NewRequest(http.MethodPost, "/api/comment", strings.NewReader(`{"productId":"prod-1","text":"Comentario válido","userId":"usr-1"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	handler.Handler(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("Esperado 500 al faltar configuración de Sanity, obtenido %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "INTERNAL_ERROR") {
+		t.Fatalf("Esperado código INTERNAL_ERROR, obtenido %s", w.Body.String())
 	}
 }
 
