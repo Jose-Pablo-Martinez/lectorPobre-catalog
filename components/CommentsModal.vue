@@ -102,9 +102,9 @@ watch(isOpen, async (opened) => {
         :labelled-by="titleId"
         close-label="Cerrar ventana de comentarios"
         desktop-variant="centered"
-        panel-max-width-class="md:max-w-3xl"
-        panel-max-height-class="max-h-[92vh] md:max-h-[86vh]"
-        panel-class="md:shadow-hard md:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)]"
+        panel-max-width-class="tablet:max-w-[640px] desktop:max-w-3xl"
+        panel-max-height-class="max-h-[92dvh] short:h-[100dvh] short:max-h-[100dvh] desktop:max-h-[86vh]"
+        panel-class="desktop:shadow-hard desktop:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)]"
         dialog-test-id="comments-modal"
         backdrop-test-id="comments-modal-backdrop"
         panel-test-id="comments-modal-panel"
@@ -112,7 +112,7 @@ watch(isOpen, async (opened) => {
         @close="closeModal"
     >
         <!-- Cabecera compacta: prioriza el título y mantiene las estrellas como dato discreto -->
-        <header class="px-4 sm:px-5 pt-1 md:pt-3.5 pb-2.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
+        <header class="px-4 desktop:px-5 pt-1 short:pt-2 desktop:pt-3.5 pb-2.5 short:pb-1.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
             <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2 min-w-0">
@@ -157,7 +157,7 @@ watch(isOpen, async (opened) => {
                 </header>
 
                 <!-- Controles compactos: filtros a ancho completo sin recortes y fila inferior con conteo/ordenamiento -->
-                <div class="px-4 sm:px-5 py-2.5 space-y-2 border-b border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900 shrink-0">
+                <div class="px-4 desktop:px-5 py-2.5 short:py-1.5 space-y-2 short:space-y-1.5 border-b border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900 shrink-0">
                     <CommentFilterBar
                         v-model="selectedFilter"
                         :total-count="comments.length"
@@ -195,7 +195,7 @@ watch(isOpen, async (opened) => {
 
                 <!-- Lista desplazable con margen seguro inferior para gestos en móviles -->
                 <div
-                    class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 rounded-b-none md:rounded-b-2xl"
+                    class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 desktop:px-5 py-4 short:py-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 rounded-b-none desktop:rounded-b-2xl"
                     data-testid="comments-modal-list"
                 >
                     <template v-if="filteredComments.length > 0">

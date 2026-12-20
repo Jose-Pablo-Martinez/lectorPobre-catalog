@@ -8,6 +8,24 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.7] - 2026-12-19
+
+### Corregido / Responsividad Multi-Viewport (`RF-01`, `RF-02`, `RF-04`, `RF-17`, `RF-18`, `RNF-05`)
+- **Variantes semánticas de viewport y entrada (`tailwind.config.ts`, `composables/ui/viewportBreakpoints.ts`, `assets/css/global.css`):** incorporación de `tablet` (`min-width: 768px and max-width: 1023px and min-height: 540px`), `desktop` (`min-width: 1024px and min-height: 540px`), `desktop-keyboard` (`hover: hover and pointer: fine`), `short` (`max-height: 500px`), `short-wide` (`min-width: 640px and max-height: 500px`) y `pointer-coarse` (`hover: none, pointer: coarse`) sin sobrescribir `sm`/`md`/`lg`, más utilidad SSR-safe `isDesktopViewport()` y tokens CSS `--lp-header-offset` / `--lp-desktop-sticky-top` alineados a WCAG 2.2 AA (`2.4.11 Focus Not Obscured`).
+- **Encabezado `sticky` compacto en móvil horizontal y escalado en tableta vertical (`layouts/default.vue`, `pages/index.vue`, `MobileFloatingFilterBar.vue`, `CatalogSearchToolbar.vue`, `ProductCard.vue`):** conservación del comportamiento `sticky` en viewports cortos (`max-height: 500px`) reduciendo su altura a `min-h-[3.25rem]` (logo `short:h-9`, subtítulo oculto); en tableta vertical (`768–1023 px`, incl. `Surface Pro 10 960×1440`) se conserva el flujo móvil con escala proporcional completa (Hero `tablet:text-2xl` + párrafo visible, logo `tablet:h-24`, header/filtros/acciones `tablet:min-h-[50px]`, píldora flotante `tablet:min-h-[54px]`, tipografía escalada en `ProductCard` y etiqueta `"Carrito de Compras"` visible); enlace `Catálogo` reservado para `desktop:`.
+- **Overlays adaptativos M3 y NN/g/Baymard (`BottomSheetDialog.vue`, `SheetDragHandle.vue`, `CartDrawer.vue`, `MobileFilterSheet.vue`, `VariantQuickSelectModal.vue`, `CommentsModal.vue`, `BaseSelect.vue`, `VariantSelector.vue`, `QuantityStepper.vue`):** corrección de recorte de footer añadiendo `!m-0` en `<dialog>` (anti-colisión `space-y-*`), `min-h-0` en cuerpos desplazables y `short:h-[100dvh] short:max-h-[100dvh]` full-height sin `SheetDragHandle` en `short:` (manteniendo cierre accesible `X` `>= 44×44 px`); diseño split en 2 columnas para `CartDrawer` (`short-wide:flex-row`), pie en 1 fila para `VariantQuickSelectModal`, ordenamiento en 2 columnas para `MobileFilterSheet` y `BaseSelect`; en tableta vertical todos los overlays se mantienen como **bottom sheets pegados abajo y centrados** con límite Material Design 3 (`tablet:max-w-[640px]`) y escala interna `tablet:text-sm/base/xl`.
+- **Tabletas en flujo móvil y escritorio exclusivo `>= 1024×540 px`:** migración de `pages/index.vue`, `DesktopStickySearchBar.vue`, `FeaturedProductCard.vue`, `ProductMobileStickyBar.vue`, `pages/product/[slug].vue`, `ProductGallery.vue`, `ProductDetailSkeleton.vue`, `LegalTocNav.vue` y `pages/terminos.vue` al umbral `desktop:`, manteniendo objetivos táctiles `>= 44×44 px` en dispositivos `pointer: coarse` y ocultando hints de teclado (`Ctrl + K` / `Ctrl K`) fuera de `desktop-keyboard:`.
+
+### Rendimiento (`RNF-02`)
+- **Eliminación de CSS Tailwind duplicado (`nuxt.config.ts`):** sustitución de `css: ['~/assets/css/global.css']` por `tailwindcss: { cssPath: '~/assets/css/global.css' }`, eliminando la segunda copia completa de Tailwind CSS inyectada por `@nuxtjs/tailwindcss` en `<head>` (`138.73 KB` → `75.23 KB`, `-63.5 KB` / `-45.8 %` por página SSG; `index.html` de `218.98 KB` → `155.47 KB`).
+- **Eliminación de *forced reflow* inicial en hidratación (`composables/catalog/useSmartStickyBar.ts`):** omisión de `evaluateScroll()` en `onMounted` cuando `scrollY === 0` (manteniendo evaluación inmediata si el navegador restaura scroll `> 0`), reduciendo `Style & Layout` en móvil de `1,224 ms` → `515 ms` y `TBT` en `/` móvil de `1,040 ms` → `120 ms` (Lighthouse local: `/` móvil `76 → 98`, PDP móvil `95 → 99`, PC `100`).
+
+### Pruebas y Documentación
+- **Cobertura unitaria y E2E en 4 viewports:** incorporación de `tests/unit/viewportBreakpoints.test.ts` (`UT-RESP-01`), aserciones `UT-RESP-02..05` en pruebas unitarias existentes, ampliación de `playwright.config.ts` a `mobile` (`360×800`), `mobile-landscape` (`844×390`), `tablet` (`768×1024`) y `desktop` (`1280×800`), helper `tests/e2e/helpers/viewport.ts` y spec `tests/e2e/responsive.spec.ts` (`ST-RESP-01..04`, sin `test.skip` y con verificaciones geométricas de no-recorte en overlays `short-wide`, split 2 columnas de `CartDrawer` y límites M3/escala `>= 48px` en `tablet`).
+- Actualización de `docs/VyV_LectorPobre.md` (`v1.8`).
+
+---
+
 ## [1.9.6] - 2026-12-15
 
 ### Rendimiento y UX (`P0` · `RNF-02`, `RNF-05`)
@@ -283,6 +301,7 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
+[1.9.7]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/v1.9.6...v1.9.7
 [1.9.6]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/v1.9.5...v1.9.6
 [1.9.5]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/91a86ea...v1.9.5
 [1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...91a86ea

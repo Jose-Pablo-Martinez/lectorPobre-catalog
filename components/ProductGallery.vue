@@ -71,7 +71,7 @@ const seleccionarMiniatura = (idx: number): void => {
 
 <template>
     <!-- Columna izquierda: Galería 1:1 y miniaturas -->
-    <div class="lg:col-span-6 space-y-3 sm:space-y-4">
+    <div class="desktop:col-span-6 space-y-3 sm:space-y-4">
         <div class="aspect-square w-full bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm overflow-hidden flex items-center justify-center transition-colors">
             <ProtectedImage
                 v-if="imagenActivaUrl"

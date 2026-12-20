@@ -13,7 +13,7 @@ const INNER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 lp-skeleton-s
 
 <template>
     <section
-        class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+        class="relative grid grid-cols-1 desktop:grid-cols-12 gap-6 desktop:gap-8 items-start"
         aria-busy="true"
         aria-label="Cargando detalle del producto"
         data-testid="product-detail-skeleton"
@@ -21,7 +21,7 @@ const INNER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 lp-skeleton-s
         <output class="sr-only">Cargando detalle de la pieza...</output>
 
         <!-- Columna izquierda: Galería 1:1 y tira de miniaturas -->
-        <div class="lg:col-span-6 space-y-3 sm:space-y-4" aria-hidden="true">
+        <div class="desktop:col-span-6 space-y-3 sm:space-y-4" aria-hidden="true">
             <div
                 class="aspect-square w-full rounded-2xl border border-zinc-200 dark:border-slate-800"
                 :class="OUTER_SHIMMER_CLASSES"
@@ -37,7 +37,7 @@ const INNER_SHIMMER_CLASSES = 'bg-zinc-200/80 dark:bg-slate-700/60 lp-skeleton-s
         </div>
 
         <!-- Columna derecha: Tarjeta de Buy Box, selector de variantes y descripción -->
-        <div class="lg:col-span-6 space-y-6" aria-hidden="true">
+        <div class="desktop:col-span-6 space-y-6" aria-hidden="true">
             <div class="bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 p-5 sm:p-6 space-y-5 shadow-sm">
                 <!-- Badges superiores -->
                 <div class="flex flex-wrap items-center justify-between gap-2">

@@ -18,6 +18,16 @@ export default {
       mono: ['"Space Grotesk"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
     },
     extend: {
+      screens: {
+        tablet: { raw: '(min-width: 768px) and (max-width: 1023px) and (min-height: 540px)' },
+        desktop: { raw: '(min-width: 1024px) and (min-height: 540px)' },
+        'desktop-keyboard': {
+          raw: '(min-width: 1024px) and (min-height: 540px) and (hover: hover) and (pointer: fine)',
+        },
+        short: { raw: '(max-height: 500px)' },
+        'short-wide': { raw: '(min-width: 640px) and (max-height: 500px)' },
+        'pointer-coarse': { raw: '(hover: none), (pointer: coarse)' },
+      },
       colors: {
         brand: {
           primario: 'var(--color-brand-primario)',

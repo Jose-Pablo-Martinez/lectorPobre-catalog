@@ -33,7 +33,7 @@ describe('UT-SKEL-02: Skeletons estructurales de catálogo y detalle de producto
         wrapper.unmount();
     });
 
-    it('ProductDetailSkeleton expone estado accesible aria-busy, Split Layout lg:col-span-6, Dark Mode y cero emojis', () => {
+    it('ProductDetailSkeleton expone estado accesible aria-busy, Split Layout desktop:col-span-6, Dark Mode y cero emojis', () => {
         const wrapper = mount(ProductDetailSkeleton);
 
         const root = wrapper.find('[data-testid="product-detail-skeleton"]');
@@ -46,7 +46,7 @@ describe('UT-SKEL-02: Skeletons estructurales de catálogo y detalle de producto
         expect(liveStatus.exists()).toBe(true);
         expect(liveStatus.text()).toContain('Cargando detalle de la pieza');
 
-        const columns = wrapper.findAll('.lg\\:col-span-6');
+        const columns = wrapper.findAll('.desktop\\:col-span-6');
         expect(columns).toHaveLength(2);
 
         const html = wrapper.html();

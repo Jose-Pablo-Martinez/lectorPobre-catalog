@@ -109,7 +109,7 @@ const confirmClearCart = (): void => {
         labelled-by="cart-drawer-title"
         close-label="Cerrar lista de pedido"
         desktop-variant="drawer-right"
-        panel-max-width-class="md:max-w-md"
+        panel-max-width-class="tablet:max-w-[640px] desktop:max-w-md"
         dialog-test-id="cart-drawer"
         backdrop-test-id="cart-drawer-backdrop"
         panel-test-id="cart-drawer-panel"
@@ -117,19 +117,19 @@ const confirmClearCart = (): void => {
         @close="closeCart"
     >
         <!-- Encabezado -->
-        <header class="flex items-center justify-between gap-2 px-4 md:px-5 pt-1 md:pt-4 pb-3.5 bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-800 shrink-0">
+        <header class="flex items-center justify-between gap-2 px-4 tablet:px-5 desktop:px-5 pt-1 short:pt-2 desktop:pt-4 pb-3.5 short:pb-2 bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-800 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="p-2 rounded-lg bg-brand-secundario/10 dark:bg-sky-950/40 text-brand-secundario dark:text-sky-300 shrink-0">
-                    <ShoppingBag class="w-5 h-5" aria-hidden="true" />
+                <div class="p-2 short:p-1.5 rounded-lg bg-brand-secundario/10 dark:bg-sky-950/40 text-brand-secundario dark:text-sky-300 shrink-0">
+                    <ShoppingBag class="w-5 h-5 short:w-4 short:h-4" aria-hidden="true" />
                 </div>
                 <div class="min-w-0">
                     <h2
                         id="cart-drawer-title"
-                        class="font-display font-bold text-lg text-zinc-900 dark:text-slate-100 leading-tight truncate"
+                        class="font-display font-bold text-lg short:text-base tablet:text-xl text-zinc-900 dark:text-slate-100 leading-tight truncate"
                     >
                         Mi carrito de compras
                     </h2>
-                    <p class="font-sans text-xs text-zinc-500 dark:text-slate-400">
+                    <p class="font-sans text-xs short:text-[11px] tablet:text-sm text-zinc-500 dark:text-slate-400">
                         {{ totalItems }} {{ totalItems === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
                     </p>
                 </div>
@@ -142,8 +142,10 @@ const confirmClearCart = (): void => {
             />
         </header>
 
+        <!-- Contenedor adaptable: columna única vertical y split 2 columnas en móvil horizontal (short-wide) -->
+        <div class="flex-1 min-h-0 flex flex-col short-wide:flex-row overflow-hidden">
         <!-- Cuerpo con lista de productos -->
-        <div class="flex-1 overflow-y-auto overscroll-contain p-5 space-y-3 bg-zinc-50/70 dark:bg-slate-900">
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 short:p-3 space-y-3 bg-zinc-50/70 dark:bg-slate-900">
                 <div
                     v-if="items.length === 0"
                     class="py-12 px-4 text-center bg-white dark:bg-slate-800/90 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-sm space-y-3 transition-colors"
@@ -245,7 +247,7 @@ const confirmClearCart = (): void => {
                                     </span>
                                     <NuxtLink
                                         :to="obtenerHrefItem(item)"
-                                        class="font-display font-bold text-sm text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
+                                        class="font-display font-bold text-sm tablet:text-base text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
                                         @click="closeCart"
                                     >
                                         {{ item.nombre }}
@@ -275,7 +277,7 @@ const confirmClearCart = (): void => {
                                 <div class="inline-flex items-center rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 overflow-hidden">
                                     <button
                                         type="button"
-                                        class="px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 transition-colors focus-visible:outline-none cursor-pointer"
+                                        class="min-h-[36px] min-w-[36px] tablet:min-h-[44px] tablet:min-w-[44px] inline-flex items-center justify-center px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 transition-colors focus-visible:outline-none cursor-pointer"
                                         :aria-label="`Disminuir cantidad de ${obtenerNombreAccesibleItem(item)}`"
                                         data-testid="decrease-qty"
                                         @click="updateQuantity(item.cartLineId, item.cantidad - 1)"
@@ -291,7 +293,7 @@ const confirmClearCart = (): void => {
                                     <button
                                         type="button"
                                         :disabled="item.cantidad >= item.stockMax"
-                                        class="px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline-none cursor-pointer"
+                                        class="min-h-[36px] min-w-[36px] tablet:min-h-[44px] tablet:min-w-[44px] inline-flex items-center justify-center px-2 py-1 hover:bg-zinc-200 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline-none cursor-pointer"
                                         :aria-label="`Aumentar cantidad de ${obtenerNombreAccesibleItem(item)}`"
                                         data-testid="increase-qty"
                                         @click="updateQuantity(item.cartLineId, item.cantidad + 1)"
@@ -300,7 +302,7 @@ const confirmClearCart = (): void => {
                                     </button>
                                 </div>
 
-                                <span class="font-mono font-bold text-sm text-zinc-900 dark:text-slate-100">
+                                <span class="font-mono font-bold text-sm tablet:text-base text-zinc-900 dark:text-slate-100">
                                     {{ formatearPrecioMXN(item.precio * item.cantidad) }}
                                 </span>
                             </div>
@@ -313,33 +315,36 @@ const confirmClearCart = (): void => {
             <!-- Pie con resumen y CTA de WhatsApp -->
             <footer
                 v-if="items.length > 0"
-                class="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-zinc-200 dark:border-slate-800 space-y-4 shrink-0"
+                class="p-5 short:p-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t short-wide:border-t-0 short-wide:border-l border-zinc-200 dark:border-slate-800 space-y-4 short:space-y-2.5 shrink-0 short-wide:w-80 short-wide:overflow-y-auto short-wide:flex short-wide:flex-col short-wide:justify-between"
             >
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-sans text-sm text-zinc-600 dark:text-slate-300 font-medium">
+                <div class="space-y-1.5 short:space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-sm short:text-xs text-zinc-600 dark:text-slate-300 font-medium">
                             Total estimado del pedido
                         </span>
                         <span
-                            class="font-mono font-extrabold text-xl text-zinc-900 dark:text-slate-100"
+                            class="font-mono font-extrabold text-xl short:text-lg tablet:text-2xl text-zinc-900 dark:text-slate-100 shrink-0"
                             data-testid="cart-total"
                         >
                             {{ formatearPrecioMXN(totalAmount) }}
                         </span>
                     </div>
-                    <p class="font-sans text-xs text-zinc-500 dark:text-slate-400">
+                    <p class="font-sans text-xs short:leading-snug text-zinc-500 dark:text-slate-400">
                         Sin cobros automáticos. Tu lista se enviará por WhatsApp para confirmar existencias y entrega con la artista.
                     </p>
                 </div>
 
-                <TermsNoticeLink context="cart" @navigate="closeCart" />
+                <div class="space-y-3 short:space-y-2">
+                    <TermsNoticeLink context="cart" @navigate="closeCart" />
 
-                <WhatsAppButton
-                    :href="urlWhatsAppPedido"
-                    label="Comprar por WhatsApp"
-                    :full-width="true"
-                    origen="cart_drawer"
-                />
+                    <WhatsAppButton
+                        :href="urlWhatsAppPedido"
+                        label="Comprar por WhatsApp"
+                        :full-width="true"
+                        origen="cart_drawer"
+                    />
+                </div>
             </footer>
+        </div>
     </BottomSheetDialog>
 </template>

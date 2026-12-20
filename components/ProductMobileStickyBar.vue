@@ -26,7 +26,7 @@ const emit = defineEmits<{
     <Transition name="lp-sticky-bar">
         <div
             v-if="visible"
-            class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+            class="desktop:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t-2 border-brand-texto dark:border-slate-700 px-4 pt-2.5 short:pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
             data-testid="mobile-sticky-cta"
         >
             <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
