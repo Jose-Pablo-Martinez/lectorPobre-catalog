@@ -129,7 +129,7 @@ const confirmClearCart = (): void => {
                     >
                         Mi carrito de compras
                     </h2>
-                    <p class="font-sans text-xs short:text-[11px] text-zinc-500 dark:text-slate-400">
+                    <p class="font-sans text-xs short:text-[11px] tablet:text-sm text-zinc-500 dark:text-slate-400">
                         {{ totalItems }} {{ totalItems === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
                     </p>
                 </div>
@@ -247,7 +247,7 @@ const confirmClearCart = (): void => {
                                     </span>
                                     <NuxtLink
                                         :to="obtenerHrefItem(item)"
-                                        class="font-display font-bold text-sm text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
+                                        class="font-display font-bold text-sm tablet:text-base text-zinc-900 dark:text-slate-100 hover:text-brand-primario line-clamp-1"
                                         @click="closeCart"
                                     >
                                         {{ item.nombre }}
@@ -302,7 +302,7 @@ const confirmClearCart = (): void => {
                                     </button>
                                 </div>
 
-                                <span class="font-mono font-bold text-sm text-zinc-900 dark:text-slate-100">
+                                <span class="font-mono font-bold text-sm tablet:text-base text-zinc-900 dark:text-slate-100">
                                     {{ formatearPrecioMXN(item.precio * item.cantidad) }}
                                 </span>
                             </div>
@@ -323,7 +323,7 @@ const confirmClearCart = (): void => {
                             Total estimado del pedido
                         </span>
                         <span
-                            class="font-mono font-extrabold text-xl short:text-lg text-zinc-900 dark:text-slate-100 shrink-0"
+                            class="font-mono font-extrabold text-xl short:text-lg tablet:text-2xl text-zinc-900 dark:text-slate-100 shrink-0"
                             data-testid="cart-total"
                         >
                             {{ formatearPrecioMXN(totalAmount) }}

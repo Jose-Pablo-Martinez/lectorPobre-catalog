@@ -225,7 +225,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                 <footer class="px-4 tablet:px-5 pt-3 short:pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
                     <button
                         type="button"
-                        class="min-h-[44px] tablet:min-h-[48px] shrink-0 px-3.5 tablet:px-5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs tablet:text-sm font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        class="min-h-[44px] tablet:min-h-[50px] shrink-0 px-3.5 tablet:px-5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs tablet:text-sm font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                         data-testid="mobile-filter-sheet-reset"
                         @click="emit('resetAll')"
                     >
@@ -233,7 +233,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                     </button>
                     <button
                         type="button"
-                        class="flex-1 min-w-0 min-h-[44px] tablet:min-h-[48px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm tablet:text-base font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
+                        class="flex-1 min-w-0 min-h-[44px] tablet:min-h-[50px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm tablet:text-base font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
                         data-testid="mobile-filter-sheet-apply"
                         @click="emit('close')"
                     >

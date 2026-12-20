@@ -180,7 +180,7 @@ const handleNavigateToDetail = (): void => {
         :labelled-by="titleId"
         close-label="Cerrar selector de opciones"
         desktop-variant="centered"
-        panel-max-width-class="tablet:max-w-[600px] desktop:max-w-md"
+        panel-max-width-class="tablet:max-w-[640px] desktop:max-w-md"
         dialog-test-id="variant-quick-select-modal"
         backdrop-test-id="quick-select-backdrop"
         panel-test-id="quick-select-panel"
@@ -190,7 +190,7 @@ const handleNavigateToDetail = (): void => {
         <template v-if="activeProduct">
             <!-- Cabecera con miniatura sincronizada, título, precio y stock en vivo -->
             <header class="flex items-start short:items-center gap-3 px-4 tablet:px-5 pt-1.5 short:pt-2 desktop:pt-3.5 pb-3.5 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0">
-                <div class="w-16 h-16 short:w-11 short:h-11 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+                <div class="w-16 h-16 short:w-11 short:h-11 tablet:w-20 tablet:h-20 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
                     <ProtectedImage
                         v-if="previewImageUrl"
                         :src="previewImageUrl"
@@ -210,7 +210,7 @@ const handleNavigateToDetail = (): void => {
                 <div class="flex-1 min-w-0 space-y-1 short:space-y-0.5">
                     <h2
                         :id="titleId"
-                        class="font-display font-extrabold text-base short:text-sm tablet:text-lg text-brand-texto dark:text-slate-100 leading-snug line-clamp-2 short:line-clamp-1"
+                        class="font-display font-extrabold text-base short:text-sm tablet:text-xl text-brand-texto dark:text-slate-100 leading-snug line-clamp-2 short:line-clamp-1"
                         data-testid="quick-select-title"
                     >
                         {{ activeProduct.nombre }}
@@ -218,7 +218,7 @@ const handleNavigateToDetail = (): void => {
 
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            class="font-mono font-extrabold text-base short:text-sm tablet:text-lg text-brand-primario"
+                            class="font-mono font-extrabold text-base short:text-sm tablet:text-xl text-brand-primario"
                             data-testid="quick-select-price"
                         >
                             {{ activePriceFormatted }}
@@ -255,7 +255,7 @@ const handleNavigateToDetail = (): void => {
 
                 <p
                     v-if="!isOutOfStock && inCartQuantity > 0 && remainingStock > 0"
-                    class="font-sans text-xs font-medium text-zinc-600 dark:text-slate-300"
+                    class="font-sans text-xs tablet:text-sm font-medium text-zinc-600 dark:text-slate-300"
                     data-testid="quick-select-cart-remaining"
                 >
                     Ya tienes {{ inCartQuantity }} en tu carrito (puedes agregar hasta {{ remainingStock }} más).
@@ -264,7 +264,7 @@ const handleNavigateToDetail = (): void => {
                 <output
                     v-if="showCartLimitState"
                     aria-live="polite"
-                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                    class="inline-flex items-center gap-1.5 text-xs tablet:text-sm font-semibold text-amber-700 dark:text-amber-300"
                     data-testid="quick-select-limit-msg"
                 >
                     <CircleAlert class="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -279,7 +279,7 @@ const handleNavigateToDetail = (): void => {
                     :disabled="isAddButtonDisabled"
                     :aria-disabled="isAddButtonDisabled"
                     :class="[
-                        'min-h-[44px] tablet:min-h-[48px] w-full short:flex-1 inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm tablet:text-base font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
+                        'min-h-[44px] tablet:min-h-[50px] w-full short:flex-1 inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm tablet:text-base font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         addButtonClasses,
                     ]"
                     data-testid="quick-select-add"
