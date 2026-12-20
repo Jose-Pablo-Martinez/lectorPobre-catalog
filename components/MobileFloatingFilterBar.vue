@@ -38,7 +38,7 @@ const emit = defineEmits<{
             <div class="pointer-events-auto inline-flex items-center gap-1 tablet:gap-1.5 p-1.5 tablet:p-2 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.7)]">
                 <button
                     type="button"
-                    class="min-h-[44px] tablet:min-h-[50px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-6 py-2 tablet:py-2.5 rounded-full text-xs tablet:text-sm font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="min-h-[44px] tablet:min-h-[54px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-7 py-2 tablet:py-3 rounded-full text-xs tablet:text-base font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     aria-label="Ir al buscador"
                     data-testid="floating-search-button"
                     @click="emit('focusSearch')"
@@ -60,7 +60,7 @@ const emit = defineEmits<{
 
                 <button
                     type="button"
-                    class="min-h-[44px] tablet:min-h-[50px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-6 py-2 tablet:py-2.5 rounded-full text-xs tablet:text-sm font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="min-h-[44px] tablet:min-h-[54px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-7 py-2 tablet:py-3 rounded-full text-xs tablet:text-base font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     aria-label="Abrir filtros"
                     data-testid="floating-filter-button"
                     @click="emit('openFilters')"

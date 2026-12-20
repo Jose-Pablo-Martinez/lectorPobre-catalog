@@ -415,18 +415,18 @@ try {
     <div class="space-y-4 sm:space-y-7 pb-20 desktop:pb-0" data-testid="catalog-page">
         <!-- Hero Banner compacto para mantener buscador y recomendación visibles (Opción A) -->
         <section
-            class="rounded-2xl bg-gradient-to-r from-blue-50/50 via-white to-pink-50/50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 border border-zinc-200 dark:border-slate-800 p-3 short:p-2.5 desktop:p-6 shadow-sm relative overflow-hidden transition-colors"
+            class="rounded-2xl bg-gradient-to-r from-blue-50/50 via-white to-pink-50/50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 border border-zinc-200 dark:border-slate-800 p-3 short:p-2.5 tablet:p-5 desktop:p-6 shadow-sm relative overflow-hidden transition-colors"
             aria-labelledby="catalog-hero-heading"
         >
             <div class="max-w-3xl">
                 <h1
                     id="catalog-hero-heading"
-                    class="font-display font-extrabold text-lg short:text-base desktop:text-4xl text-zinc-900 dark:text-slate-100 tracking-tight leading-snug"
+                    class="font-display font-extrabold text-lg short:text-base tablet:text-2xl desktop:text-4xl text-zinc-900 dark:text-slate-100 tracking-tight leading-snug"
                 >
                     ¡Piezas de arte e ilustración originales, artesanales y semiartesanales!
                 </h1>
 
-                <p class="hidden desktop:block font-sans text-zinc-600 dark:text-slate-300 text-sm desktop:text-base max-w-2xl mt-2 leading-relaxed">
+                <p class="hidden tablet:block desktop:block font-sans text-zinc-600 dark:text-slate-300 text-sm tablet:text-base desktop:text-base max-w-2xl mt-2 leading-relaxed">
                     Arma tu lista de artículos agregando tus piezas favoritas del catálogo al carrito y envíala por WhatsApp para confirmar existencias y entrega.
                 </p>
             </div>
