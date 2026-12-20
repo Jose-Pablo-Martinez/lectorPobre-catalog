@@ -37,6 +37,12 @@
   }
 }
 
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 540px) {
+  :root {
+    --lp-header-offset: 6.5rem;
+  }
+}
+
 @media (min-width: 1024px) and (min-height: 540px) {
   :root {
     --lp-header-offset: 9.5rem;
