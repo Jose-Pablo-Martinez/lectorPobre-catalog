@@ -341,9 +341,9 @@ git commit -m "docs(vyv): actualizar matriz VyV y changelog para la versión v1.
 Basado en revisión visual sobre `iPad Mini (768×1024)`, `Surface Pro 10 (960×1440)` y `Samsung Galaxy A55 (800×360)`, alineado a **Material Design 3** (`max-width: 640px` centrado en bottom sheets) y **NN/g + Baymard** (conversión a full-height en landscape corto, eliminación de recortes y agrupación ergonómica):
 
 - **Nuevas variantes mutuamente excluyentes en `tailwind.config.ts`:**
-  - `tablet`: `(min-width: 768px) and (max-width: 1023px) and (min-height: 540px)` (con `--lp-header-offset: 6.5rem`).
+  - `tablet`: `(min-width: 768px) and (max-width: 1023px) and (min-height: 540px)` (con `--lp-header-offset: 7.75rem`).
   - `short-wide`: `(min-width: 640px) and (max-height: 500px)`.
-- **Tableta vertical (`tablet:`):** escala proporcionalmente controles y tipografía (`logo tablet:h-20`, botón tema/carrito/filtros/acciones `>= 48px`, píldora flotante `>= 50px`, etiqueta `"Carrito de Compras"` visible) y acota bottom sheets (`tablet:max-w-[600px]` / `tablet:max-w-[640px]`).
+- **Tableta vertical (`tablet:`, incl. `Surface Pro 10 960×1440`):** escala proporcionalmente Hero (`tablet:text-2xl` + párrafo visible), header/toolbar/tarjetas (`logo tablet:h-24`, botón tema/carrito/filtros/acciones `>= 50px`, píldora flotante `>= 54px`, etiqueta `"Carrito de Compras"` visible, tipografía escalada en `ProductCard`) y mantiene todos los overlays como **bottom sheets pegados abajo y centrados** con límite M3 (`tablet:max-w-[640px]`) por coherencia visual con el flujo móvil.
 - **Móvil horizontal (`short:` / `short-wide:`):**
   - `SheetDragHandle` oculto en `short:` (`short:hidden`) liberando `44 px` (el botón `X` `>= 44×44 px` mantiene cierre de 1 toque según WCAG 2.2 AA 2.5.7).
   - `BottomSheetDialog` usa `max-h-[88dvh] short:h-[100dvh] short:max-h-[100dvh] short:rounded-none short:border-0` (eliminando el duplicado `max-h-[88vh]`).

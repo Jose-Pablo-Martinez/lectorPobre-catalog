@@ -152,10 +152,16 @@ async function assertMobileLandscapeCatalog(page: Page): Promise<void> {
 }
 
 async function assertTabletCatalog(page: Page): Promise<void> {
+    const heroHeading = page.locator('#catalog-hero-heading');
+    await expect(heroHeading).toBeVisible();
+    const heroFontSize = await heroHeading.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+    expect(heroFontSize).toBeGreaterThanOrEqual(24);
+    await expect(heroHeading.locator('+ p')).toBeVisible();
+
     const openFiltersBtn = page.locator('[data-testid="mobile-open-filters-button"]');
     await expect(openFiltersBtn).toBeVisible();
     const filterBox = await openFiltersBtn.boundingBox();
-    expect(filterBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(filterBox?.height ?? 0).toBeGreaterThanOrEqual(50);
 
     await expect(page.locator('[data-testid="toggle-more-filters-button"]')).toBeHidden();
 
@@ -163,13 +169,16 @@ async function assertTabletCatalog(page: Page): Promise<void> {
     await expect(openCartBtn).toContainText('Carrito de Compras');
     await expect(openCartBtn.getByText('Carrito de Compras')).toBeVisible();
     const openCartBox = await openCartBtn.boundingBox();
-    expect(openCartBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(openCartBox?.height ?? 0).toBeGreaterThanOrEqual(50);
 
     const cartDrawer = page.locator('[data-testid="cart-drawer"]');
     await openOverlayWithRetry(openCartBtn, cartDrawer);
+    await waitForAnimations(page);
     await expect(page.locator('[data-testid="cart-drawer-handle"]')).toBeVisible();
     const panelBox = await page.locator('[data-testid="cart-drawer-panel"]').boundingBox();
     expect(panelBox?.width ?? 999).toBeLessThanOrEqual(640);
+    const tabletHeight = page.viewportSize()?.height ?? 1024;
+    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeGreaterThanOrEqual(tabletHeight - 2);
     await page.locator('[data-testid="close-cart-button"]').click();
     await expect(cartDrawer).toBeHidden();
 
@@ -177,8 +186,29 @@ async function assertTabletCatalog(page: Page): Promise<void> {
     await waitForAnimations(page);
     const floatingSearchBox = await page.locator('[data-testid="floating-search-button"]').boundingBox();
     const floatingFilterBox = await page.locator('[data-testid="floating-filter-button"]').boundingBox();
-    expect(floatingSearchBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-    expect(floatingFilterBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(floatingSearchBox?.height ?? 0).toBeGreaterThanOrEqual(54);
+    expect(floatingFilterBox?.height ?? 0).toBeGreaterThanOrEqual(54);
+
+    // Validación en Surface Pro 10 vertical (960×1440): bottom sheet pegado abajo y <= 640px
+    await page.setViewportSize({ width: 960, height: 1440 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expectNoHorizontalOverflow(page);
+
+    const variantBtn = page
+        .locator('[data-testid="product-card"] [data-testid="add-to-order-button"]:not([disabled])')
+        .filter({ hasText: /Elegir opci/i })
+        .first();
+    await expect(variantBtn).toBeVisible();
+    const quickModal = page.locator('[data-testid="variant-quick-select-modal"]');
+    await openOverlayWithRetry(variantBtn, quickModal);
+    await waitForAnimations(page);
+    const quickPanelBox = await page.locator('[data-testid="quick-select-panel"]').boundingBox();
+    expect(quickPanelBox?.width ?? 999).toBeLessThanOrEqual(640);
+    expect((quickPanelBox?.y ?? 0) + (quickPanelBox?.height ?? 0)).toBeGreaterThanOrEqual(1438);
+    await page.locator('[data-testid="quick-select-close"]').click();
+    await expect(quickModal).toBeHidden();
+
+    await page.setViewportSize({ width: 768, height: 1024 });
 }
 
 async function assertDesktopCatalog(page: Page): Promise<void> {
