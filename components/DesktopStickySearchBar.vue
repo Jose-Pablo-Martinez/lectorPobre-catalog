@@ -42,7 +42,7 @@ const emit = defineEmits<{
     >
         <aside
             v-if="visible"
-            class="hidden md:block fixed top-[9.25rem] inset-x-0 z-20 px-4 sm:px-6 lg:px-8 pointer-events-none !mt-0"
+            class="hidden desktop:block fixed top-[var(--lp-desktop-sticky-top,9.25rem)] inset-x-0 z-20 px-4 sm:px-6 lg:px-8 pointer-events-none !mt-0"
             aria-label="Acceso rápido al buscador y filtros"
             data-testid="desktop-smart-sticky-bar"
         >
@@ -59,7 +59,7 @@ const emit = defineEmits<{
                             {{ searchQuery ? `Buscando: "${searchQuery}"` : 'Buscar llaveros, pines, stickers...' }}
                         </span>
                     </span>
-                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 font-mono text-[10px] font-bold">
+                    <kbd class="hidden desktop-keyboard:inline-flex items-center px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 font-mono text-[10px] font-bold">
                         Ctrl + K
                     </kbd>
                 </button>

@@ -32,7 +32,7 @@ const emit = defineEmits<{
     >
         <div
             v-if="visible"
-            class="md:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 flex justify-center px-4 pointer-events-none !mt-0"
+            class="desktop:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] short:bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 flex justify-center px-4 pointer-events-none !mt-0"
             data-testid="mobile-floating-bar"
         >
             <div class="pointer-events-auto inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.7)]">

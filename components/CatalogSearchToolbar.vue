@@ -197,7 +197,7 @@ defineExpose({
 
 <template>
     <section
-        class="p-3 sm:p-4 bg-white dark:bg-slate-900/95 rounded-2xl border border-zinc-300 dark:border-slate-700 sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 shadow-sm sm:shadow-hard-sm dark:sm:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] space-y-2.5 sm:space-y-3 transition-colors min-w-0"
+        class="p-3 desktop:p-4 bg-white dark:bg-slate-900/95 rounded-2xl border border-zinc-300 dark:border-slate-700 desktop:border-2 desktop:border-brand-texto desktop:dark:border-slate-600 shadow-sm desktop:shadow-hard-sm dark:desktop:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] space-y-2.5 desktop:space-y-3 transition-colors min-w-0"
         aria-label="Buscador y filtros del catálogo"
         data-testid="catalog-search-toolbar"
     >
@@ -225,8 +225,8 @@ defineExpose({
                         :aria-activedescendant="idSugerenciaActiva"
                         placeholder="Busca llaveros, pines, stickers..."
                         :class="[
-                            'w-full min-w-0 min-h-[44px] pl-10 py-2 rounded-xl border-2 border-brand-texto/70 dark:border-slate-600 focus:border-brand-secundario focus:ring-2 focus:ring-brand-secundario/20 bg-zinc-50/80 dark:bg-slate-800 text-zinc-900 dark:text-slate-100 placeholder-zinc-500 dark:placeholder-slate-400 font-sans text-base sm:text-sm focus:outline-none transition-all',
-                            searchQuery ? 'pr-[4.75rem] sm:pr-11' : 'pr-3 lg:pr-20',
+                            'w-full min-w-0 min-h-[44px] pl-10 py-2 rounded-xl border-2 border-brand-texto/70 dark:border-slate-600 focus:border-brand-secundario focus:ring-2 focus:ring-brand-secundario/20 bg-zinc-50/80 dark:bg-slate-800 text-zinc-900 dark:text-slate-100 placeholder-zinc-500 dark:placeholder-slate-400 font-sans text-base desktop:text-sm focus:outline-none transition-all',
+                            searchQuery ? 'pr-[4.75rem] desktop:pr-11' : 'pr-3 desktop-keyboard:pr-20',
                         ]"
                         data-testid="search-input"
                         @input="handleSearchInput"
@@ -238,7 +238,7 @@ defineExpose({
                     <!-- Atajo de teclado incrustado dentro del input cuando está vacío (0 px extra) -->
                     <kbd
                         v-if="!searchQuery"
-                        class="hidden lg:inline-flex items-center pointer-events-none absolute right-2.5 px-1.5 py-0.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[10px] font-bold text-zinc-500 dark:text-slate-400"
+                        class="hidden desktop-keyboard:inline-flex items-center pointer-events-none absolute right-2.5 px-1.5 py-0.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[10px] font-bold text-zinc-500 dark:text-slate-400"
                         data-testid="search-shortcut-hint"
                     >
                         Ctrl K
@@ -260,7 +260,7 @@ defineExpose({
                         </button>
                         <button
                             type="button"
-                            class="sm:hidden min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-brand-secundario text-white hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                            class="desktop:hidden min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-brand-secundario text-white hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                             aria-label="Ejecutar búsqueda"
                             data-testid="mobile-search-submit-button"
                             @click="submitCurrentSearch"
@@ -270,10 +270,10 @@ defineExpose({
                     </div>
                 </div>
 
-                <!-- Móvil (< sm): botón compacto de Filtros junto al buscador -->
+                <!-- Móvil y tableta (< desktop): botón compacto de Filtros junto al buscador -->
                 <button
                     type="button"
-                    class="sm:hidden min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-display font-bold border-2 transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="desktop:hidden min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-display font-bold border-2 transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     :class="
                         activeFilterCount > 0
                             ? 'bg-brand-secundario/10 dark:bg-brand-secundario/20 border-brand-secundario text-brand-secundario'
@@ -294,10 +294,10 @@ defineExpose({
                     </span>
                 </button>
 
-                <!-- Escritorio (sm+): botón explícito Buscar -->
+                <!-- Escritorio (desktop): botón explícito Buscar -->
                 <button
                     type="button"
-                    class="hidden sm:inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-primario text-white font-display font-bold text-sm border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm hover:opacity-95 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="hidden desktop:inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-primario text-white font-display font-bold text-sm border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm hover:opacity-95 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     aria-label="Buscar productos"
                     data-testid="search-submit-button"
                     @click="submitCurrentSearch"
@@ -354,17 +354,17 @@ defineExpose({
                     <NuxtLink
                         v-if="sug.type === 'producto' && sug.slug"
                         :to="`/product/${encodeURIComponent(sug.slug)}`"
-                        class="min-h-[40px] sm:min-h-[32px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 sm:py-1 text-xs font-medium bg-zinc-100 dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-200 hover:text-zinc-950 border border-zinc-300 dark:border-slate-700 transition-colors touch-manipulation"
+                        class="min-h-[44px] desktop:min-h-[32px] pointer-coarse:min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 desktop:py-1 text-xs font-medium bg-zinc-100 dark:bg-slate-800 hover:bg-brand-acento dark:hover:bg-brand-acento text-brand-texto dark:text-slate-200 hover:text-zinc-950 border border-zinc-300 dark:border-slate-700 transition-colors touch-manipulation"
                     >
-                        <span class="truncate max-w-[calc(100vw-5rem)] sm:max-w-[220px]">{{ sug.label }}</span>
+                        <span class="truncate max-w-[calc(100vw-5rem)] desktop:max-w-[220px]">{{ sug.label }}</span>
                     </NuxtLink>
                     <button
                         v-else
                         type="button"
-                        class="min-h-[40px] sm:min-h-[32px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 sm:py-1 text-xs font-medium bg-zinc-100 dark:bg-slate-800 hover:bg-brand-secundario hover:text-white text-brand-texto dark:text-slate-200 border border-zinc-300 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation"
+                        class="min-h-[44px] desktop:min-h-[32px] pointer-coarse:min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 desktop:py-1 text-xs font-medium bg-zinc-100 dark:bg-slate-800 hover:bg-brand-secundario hover:text-white text-brand-texto dark:text-slate-200 border border-zinc-300 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation"
                         @click="selectSuggestion(sug)"
                     >
-                        <span class="truncate max-w-[calc(100vw-5rem)] sm:max-w-[220px]">{{ sug.label }}</span>
+                        <span class="truncate max-w-[calc(100vw-5rem)] desktop:max-w-[220px]">{{ sug.label }}</span>
                     </button>
                 </template>
             </div>
@@ -373,11 +373,11 @@ defineExpose({
         <!-- Carrusel táctil de categorías con indicador visual de desbordamiento en móvil -->
         <div class="relative">
             <fieldset
-                :class="tieneSubcategoriasActivas ? 'hidden md:flex' : 'flex'"
-                class="items-center gap-2 overflow-x-auto md:flex-wrap no-scrollbar py-1 pr-6 md:pr-0 m-0 border-0 min-w-0"
+                :class="tieneSubcategoriasActivas ? 'hidden desktop:flex' : 'flex'"
+                class="items-center gap-2 overflow-x-auto desktop:flex-wrap no-scrollbar py-1 pr-6 desktop:pr-0 m-0 border-0 min-w-0"
                 aria-label="Filtrar por categoría"
             >
-                <span class="sr-only md:not-sr-only md:inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-zinc-600 dark:text-slate-400 mr-1 shrink-0">
+                <span class="sr-only desktop:not-sr-only desktop:inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-zinc-600 dark:text-slate-400 mr-1 shrink-0">
                     <Filter class="w-3.5 h-3.5 text-brand-secundario" aria-hidden="true" />
                     <span>Categorías:</span>
                 </span>
@@ -385,7 +385,7 @@ defineExpose({
                 <button
                     type="button"
                     :aria-pressed="categoriaSeleccionada === ''"
-                    class="min-h-[44px] sm:min-h-[36px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     :class="
                         categoriaSeleccionada === ''
                             ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] font-bold'
@@ -402,7 +402,7 @@ defineExpose({
                     :key="cat._id"
                     type="button"
                     :aria-pressed="categoriaSeleccionada === (cat.slug?.current ?? cat.nombre)"
-                    class="min-h-[44px] sm:min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     :class="
                         categoriaSeleccionada === (cat.slug?.current ?? cat.nombre)
                             ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] font-bold'
@@ -416,17 +416,17 @@ defineExpose({
                 </button>
             </fieldset>
 
-            <!-- Degradado visual derecho en móvil indicando contenido desplazable -->
+            <!-- Degradado visual derecho en móvil y tableta indicando contenido desplazable -->
             <div
                 v-if="!tieneSubcategoriasActivas"
-                class="md:hidden pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"
+                class="desktop:hidden pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"
                 aria-hidden="true"
                 data-testid="category-scroll-fade"
             />
         </div>
 
-        <!-- Móvil/Touch (< md): Drill-down en una sola fila con breadcrumb -->
-        <div v-if="tieneSubcategoriasActivas" class="relative md:hidden">
+        <!-- Móvil y tableta (< desktop): Drill-down en una sola fila con breadcrumb -->
+        <div v-if="tieneSubcategoriasActivas" class="relative desktop:hidden">
             <fieldset
                 class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 pr-6 m-0 p-0 border-0 min-w-0"
                 aria-label="Filtrar por subcategoría en móvil"
@@ -483,7 +483,7 @@ defineExpose({
         >
             <div
                 v-if="tieneSubcategoriasActivas"
-                class="hidden md:block ml-2 pl-4 pr-3 py-2.5 rounded-r-xl rounded-bl-xl bg-zinc-50/90 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 border-l-4 border-l-brand-acento transition-colors"
+                class="hidden desktop:block ml-2 pl-4 pr-3 py-2.5 rounded-r-xl rounded-bl-xl bg-zinc-50/90 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 border-l-4 border-l-brand-acento transition-colors"
                 data-testid="subcategory-nested-tray"
             >
                 <fieldset
@@ -507,8 +507,8 @@ defineExpose({
             </div>
         </Transition>
 
-        <!-- Controles secundarios SOLO en escritorio (sm+): en móvil los filtros y el orden viven en el Bottom Sheet -->
-        <div class="hidden sm:block space-y-3 pt-2.5 border-t border-zinc-200/80 dark:border-slate-800 min-w-0">
+        <!-- Controles secundarios SOLO en escritorio (desktop): en móvil/tableta viven en el Bottom Sheet -->
+        <div class="hidden desktop:block space-y-3 pt-2.5 border-t border-zinc-200/80 dark:border-slate-800 min-w-0">
             <div class="flex items-center justify-between gap-3 min-w-0">
                 <!-- Escritorio (sm+): despliega panel de presupuesto inline -->
                 <button
