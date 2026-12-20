@@ -204,6 +204,7 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
 
         const logoImg = wrapper.find('header img');
         expect(logoImg.classes()).toContain('short:h-9');
+        expect(logoImg.classes()).toContain('tablet:h-20');
         expect(logoImg.classes()).toContain('desktop:h-28');
 
         const catalogLink = wrapper
@@ -217,6 +218,7 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
             .findAll('span')
             .find((s) => s.text() === 'Carrito de Compras');
         expect(cartTextSpan?.classes()).toContain('hidden');
+        expect(cartTextSpan?.classes()).toContain('tablet:inline');
         expect(cartTextSpan?.classes()).toContain('desktop:inline');
     });
 });
