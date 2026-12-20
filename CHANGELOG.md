@@ -8,6 +8,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.9.7] - 2026-12-19
+
+### Corregido / Responsividad Multi-Viewport (`RF-01`, `RF-02`, `RF-04`, `RF-17`, `RF-18`, `RNF-05`)
+- **Variantes semánticas de viewport y entrada (`tailwind.config.ts`, `composables/ui/viewportBreakpoints.ts`, `assets/css/global.css`):** incorporación de `desktop` (`min-width: 1024px and min-height: 540px`), `desktop-keyboard` (`hover: hover and pointer: fine`), `short` (`max-height: 500px`) y `pointer-coarse` (`hover: none, pointer: coarse`) sin sobrescribir `sm`/`md`/`lg`, más utilidad SSR-safe `isDesktopViewport()` y tokens CSS `--lp-header-offset` / `--lp-desktop-sticky-top` alineados a WCAG 2.2 AA (`2.4.11 Focus Not Obscured`).
+- **Encabezado `sticky` compacto en móvil horizontal (`layouts/default.vue`):** conservación del comportamiento `sticky` en viewports cortos (`max-height: 500px`) reduciendo su altura a `min-h-[3.25rem]` (logo `short:h-9`, subtítulo oculto) y reservando el encabezado completo, enlace `Catálogo` y etiqueta `Carrito de Compras` para `desktop:`.
+- **Tabletas en flujo móvil y escritorio exclusivo `>= 1024×540 px`:** migración de `pages/index.vue`, `CatalogSearchToolbar.vue`, `DesktopStickySearchBar.vue`, `MobileFloatingFilterBar.vue`, `FeaturedProductCard.vue`, `BottomSheetDialog.vue`, `SheetDragHandle.vue`, `BaseSelect.vue`, `CartDrawer.vue`, `MobileFilterSheet.vue`, `CommentsModal.vue`, `VariantQuickSelectModal.vue`, `ProductMobileStickyBar.vue`, `pages/product/[slug].vue`, `ProductGallery.vue`, `ProductDetailSkeleton.vue`, `LegalTocNav.vue` y `pages/terminos.vue` al umbral `desktop:`, manteniendo objetivos táctiles `>= 44×44 px` en dispositivos `pointer: coarse`, compactación vertical `short:` en overlays y ocultando hints de teclado (`Ctrl + K` / `Ctrl K`) fuera de `desktop-keyboard:`.
+
+### Pruebas y Documentación
+- **Cobertura unitaria y E2E en 4 viewports:** incorporación de `tests/unit/viewportBreakpoints.test.ts` (`UT-RESP-01`), aserciones `UT-RESP-02..05` en pruebas unitarias existentes, ampliación de `playwright.config.ts` a `mobile` (`360×800`), `mobile-landscape` (`844×390`), `tablet` (`768×1024`) y `desktop` (`1280×800`), helper `tests/e2e/helpers/viewport.ts` y spec `tests/e2e/responsive.spec.ts` (`ST-RESP-01..04`).
+- Actualización de `docs/VyV_LectorPobre.md` (`v1.8`).
+
+---
+
 ## [1.9.6] - 2026-12-15
 
 ### Rendimiento y UX (`P0` · `RNF-02`, `RNF-05`)
@@ -283,6 +296,7 @@ Publicada en `main` mediante `#21` (`1971f16`) — **Lanzamiento completo de Rel
 - **Backend serverless Go y reseñas:** funciones en Go 1.22+ (`/api/comment`, `/api/rating`, `/api/search`, `/api/webhook/rebuild`) con paquetes compartidos en `pkg/` (`handlers`, `middleware`, `sanity`), verificación HMAC-SHA256 en webhook, rate limiting, CORS, sistema unificado de reseñas y calificación por estrellas (`CommentForm.vue`) con desglose y contadores atómicos.
 - **SEO, analítica y calidad:** integración de Plausible Analytics (`useAnalytics.ts`), `sitemap.xml` dinámico, `robots.txt`, suites Go + Vitest + Playwright E2E, Gitleaks y SonarQube Cloud en CI.
 
+[1.9.7]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/v1.9.6...v1.9.7
 [1.9.6]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/v1.9.5...v1.9.6
 [1.9.5]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/91a86ea...v1.9.5
 [1.9.4]: https://github.com/Jose-Pablo-Martinez/lectorPobre-catalog/compare/b9dd240...91a86ea
