@@ -298,6 +298,13 @@ describe('UT-REF-01..04: Componentes extraídos de pages/index.vue', () => {
             expect(
                 visibleWrapper.find('[data-testid="desktop-smart-sticky-bar"]').exists()
             ).toBe(true);
+            const stickyBar = visibleWrapper.find('[data-testid="desktop-smart-sticky-bar"]');
+            expect(stickyBar.classes()).toContain('hidden');
+            expect(stickyBar.classes()).toContain('desktop:block');
+            expect(stickyBar.classes()).toContain('top-[var(--lp-desktop-sticky-top,9.25rem)]');
+            const shortcutHint = stickyBar.find('kbd');
+            expect(shortcutHint.classes()).toContain('hidden');
+            expect(shortcutHint.classes()).toContain('desktop-keyboard:inline-flex');
             expect(
                 visibleWrapper.find('[data-testid="desktop-sticky-search-trigger"]').text()
             ).toContain('Buscar llaveros, pines, stickers...');

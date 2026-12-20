@@ -33,6 +33,20 @@ export default defineConfig({
             },
         },
         {
+            name: 'mobile-landscape',
+            use: {
+                ...devices['Pixel 5'],
+                viewport: { width: 844, height: 390 },
+            },
+        },
+        {
+            name: 'tablet',
+            use: {
+                ...devices['Pixel 5'],
+                viewport: { width: 768, height: 1024 },
+            },
+        },
+        {
             name: 'desktop',
             use: {
                 ...devices['Desktop Chrome'],

@@ -164,6 +164,7 @@ describe('UT-REF-05..08: Módulo de calificación y componentes extraídos de pa
 
             const mainImg = wrapper.find('[data-testid="detail-main-image"]');
             expect(mainImg.exists()).toBe(true);
+            expect(wrapper.find('.desktop\\:col-span-6').exists()).toBe(true);
             expect(mainImg.attributes('width')).toBe('800');
             expect(mainImg.attributes('height')).toBe('800');
             expect(mainImg.attributes('loading')).toBe('eager');
@@ -317,6 +318,8 @@ describe('UT-REF-05..08: Módulo de calificación y componentes extraídos de pa
 
             const bar = wrapper.find('[data-testid="mobile-sticky-cta"]');
             expect(bar.exists()).toBe(true);
+            expect(bar.classes()).toContain('desktop:hidden');
+            expect(bar.classes()).toContain('short:pt-1.5');
             expect(bar.text()).toContain('Llavero Totoro — Azul');
             expect(bar.text()).toContain('$150.00 MXN');
 
