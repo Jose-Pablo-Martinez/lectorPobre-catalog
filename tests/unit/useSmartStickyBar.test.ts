@@ -416,4 +416,44 @@ describe('useSmartStickyBar composable', () => {
             });
         }
     });
+
+    it('evita recalcular layout al montar en scrollY === 0 y evalúa de inmediato si scrollY > 0', () => {
+        const anchorRectSpy = vi.fn(
+            () =>
+                ({
+                    bottom: 240 - window.scrollY,
+                    height: 180,
+                    top: 60 - window.scrollY,
+                    left: 0,
+                    right: 320,
+                    width: 320,
+                    x: 0,
+                    y: 60 - window.scrollY,
+                    toJSON: () => ({}),
+                }) as DOMRect
+        );
+        const anchorEl = document.createElement('div');
+        anchorEl.getBoundingClientRect = anchorRectSpy;
+
+        let api!: ReturnType<typeof useSmartStickyBar>;
+        const Harness = defineComponent({
+            setup() {
+                const anchorRef = ref<HTMLElement | null>(anchorEl);
+                api = useSmartStickyBar({ anchorRef, onFocusSearch: vi.fn() });
+                return () => null;
+            },
+        });
+
+        setWindowScrollY(0);
+        const wrapperTop = mount(Harness);
+        expect(anchorRectSpy).not.toHaveBeenCalled();
+        expect(api.isPastToolbar.value).toBe(false);
+        wrapperTop.unmount();
+
+        setWindowScrollY(500);
+        const wrapperScrolled = mount(Harness);
+        expect(anchorRectSpy).toHaveBeenCalled();
+        expect(api.isPastToolbar.value).toBe(true);
+        wrapperScrolled.unmount();
+    });
 });

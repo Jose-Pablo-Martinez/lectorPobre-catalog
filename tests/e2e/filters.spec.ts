@@ -4,6 +4,7 @@
  * @satisfies RF-04, RNF-05 — ST-09
  */
 import { test, expect } from '@playwright/test';
+import { isMobileUiProject } from './helpers/viewport';
 
 test.describe('Filtros por categoría y ordenamiento (ST-09)', () => {
     test('ST-09: filtra por categoría, cambia el criterio de ordenamiento y restablece filtros', async ({
@@ -33,8 +34,8 @@ test.describe('Filtros por categoría y ordenamiento (ST-09)', () => {
 
         await expect(cards.first()).toBeVisible();
 
-        // Cambiar ordenamiento según viewport (Bottom Sheet en móvil, popover en escritorio)
-        if (testInfo.project.name === 'mobile') {
+        // Cambiar ordenamiento según viewport (Bottom Sheet en móvil/tableta, popover en escritorio)
+        if (isMobileUiProject(testInfo.project.name)) {
             await page.locator('[data-testid="mobile-open-filters-button"]').click();
             const sheet = page.locator('[data-testid="mobile-filter-sheet"]');
             await expect(sheet).toBeVisible();
@@ -72,7 +73,7 @@ test.describe('Filtros por categoría y ordenamiento (ST-09)', () => {
 
         // Volver a "Todas" y confirmar estado activo
         const backBtn = page.locator('[data-testid="mobile-drilldown-back"]');
-        if (testInfo.project.name === 'mobile' && (await backBtn.isVisible())) {
+        if (isMobileUiProject(testInfo.project.name) && (await backBtn.isVisible())) {
             await backBtn.click();
         } else {
             await page.locator('[data-testid="category-chip-all"]').click();

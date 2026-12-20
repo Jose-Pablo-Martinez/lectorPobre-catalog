@@ -5,6 +5,7 @@
  * @satisfies RF-14, RF-17, RNF-05 — ST-04, ST-05
  */
 import { test, expect } from '@playwright/test';
+import { isMobileUiProject } from './helpers/viewport';
 
 const MIN_TOUCH_TARGET_PX = 44;
 
@@ -20,7 +21,7 @@ test.describe('Carrito de cotización y pedido por WhatsApp (ST-04, ST-05)', () 
             .first();
         await expect(simpleAddBtn).toBeVisible();
 
-        if (testInfo.project.name === 'mobile') {
+        if (isMobileUiProject(testInfo.project.name)) {
             const box = await simpleAddBtn.boundingBox();
             expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
         }
@@ -34,7 +35,7 @@ test.describe('Carrito de cotización y pedido por WhatsApp (ST-04, ST-05)', () 
         }).toPass({ timeout: 5000 });
 
         const openCartBtn = page.locator('[data-testid="open-cart-button"]');
-        if (testInfo.project.name === 'mobile') {
+        if (isMobileUiProject(testInfo.project.name)) {
             const openBox = await openCartBtn.boundingBox();
             expect(openBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
             expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
@@ -102,7 +103,7 @@ test.describe('Carrito de cotización y pedido por WhatsApp (ST-04, ST-05)', () 
         await expect(waBtn).toBeVisible();
         await expect(waBtn).toHaveAttribute('href', /^https:\/\/wa\.me\/\d*\?text=.+/);
 
-        if (testInfo.project.name === 'mobile') {
+        if (isMobileUiProject(testInfo.project.name)) {
             const waBox = await waBtn.boundingBox();
             expect(waBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
             const closeBtn = drawer.locator('[data-testid="close-cart-button"]');

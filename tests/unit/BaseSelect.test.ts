@@ -159,14 +159,24 @@ describe('BaseSelect.vue', () => {
         expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
     });
 
-    it('mantiene sm:z-20 debajo del header y cierra al hacer scroll de página en PC pero no en móvil ni dentro del menú', async () => {
+    it('mantiene desktop:z-20 debajo del header y cierra al hacer scroll solo en escritorio (>= 1024×540)', async () => {
         const originalInnerWidth = window.innerWidth;
-        try {
+        const originalInnerHeight = window.innerHeight;
+        const setSize = (width: number, height: number): void => {
             Object.defineProperty(window, 'innerWidth', {
-                value: 1024,
+                value: width,
                 writable: true,
                 configurable: true,
             });
+            Object.defineProperty(window, 'innerHeight', {
+                value: height,
+                writable: true,
+                configurable: true,
+            });
+        };
+
+        try {
+            setSize(1280, 800);
 
             wrapper = mount(BaseSelect, {
                 attachTo: document.body,
@@ -180,8 +190,8 @@ describe('BaseSelect.vue', () => {
 
             await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
             const panel = wrapper.find('[data-testid="demo-select-panel"]');
-            expect(panel.classes()).toContain('sm:z-20');
-            expect(panel.classes()).not.toContain('sm:z-30');
+            expect(panel.classes()).toContain('desktop:z-20');
+            expect(panel.classes()).not.toContain('desktop:z-30');
 
             // Scroll interno dentro de la lista de opciones NO cierra el menú
             const listEl = panel.find('ul').element;
@@ -189,27 +199,27 @@ describe('BaseSelect.vue', () => {
             await wrapper.vm.$nextTick();
             expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
 
-            // Scroll de la página en escritorio SÍ cierra el popover
+            // Scroll de la página en escritorio (>= 1024×540) SÍ cierra el popover
             window.dispatchEvent(new Event('scroll'));
             await wrapper.vm.$nextTick();
             expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(false);
 
-            // Scroll en viewport móvil (< 640px) NO cierra el bottom sheet
-            Object.defineProperty(window, 'innerWidth', {
-                value: 375,
-                writable: true,
-                configurable: true,
-            });
-            await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
-            window.dispatchEvent(new Event('scroll'));
-            await wrapper.vm.$nextTick();
-            expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+            // Scroll en móvil vertical, móvil horizontal y tableta NO cierra el bottom sheet
+            const nonDesktopViewports: Array<[number, number]> = [
+                [375, 800],
+                [844, 390],
+                [768, 1024],
+            ];
+            for (const [width, height] of nonDesktopViewports) {
+                setSize(width, height);
+                await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
+                window.dispatchEvent(new Event('scroll'));
+                await wrapper.vm.$nextTick();
+                expect(wrapper.find('[data-testid="demo-select-panel"]').exists()).toBe(true);
+                await wrapper.find('[data-testid="demo-select-trigger"]').trigger('click');
+            }
         } finally {
-            Object.defineProperty(window, 'innerWidth', {
-                value: originalInnerWidth,
-                writable: true,
-                configurable: true,
-            });
+            setSize(originalInnerWidth, originalInnerHeight);
         }
     });
 });

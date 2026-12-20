@@ -1,7 +1,7 @@
 # Plan de Verificación y Validación (V&V) — LectorPobre
 
-> **Versión:** 1.7 (alineado con `ERS v1.5`, `v1.9.6` Rendimiento móvil P0 y Hardening integral de Pruebas + OWASP Fases 1–5; suite Go `api/*` y `pkg/*` incl. `-race` en CI, proxy `/media` e integración HTTP `api/integration_http_test.go`, Vitest + `@vitest/coverage-v8` + fixtures centralizados, Playwright dual viewport `360×800` / `1280×800` + `@axe-core/playwright`, SonarQube Cloud, Gitleaks, `govulncheck`, `pnpm audit` y Sanity TypeGen)
-> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `planImplementacion_v1.9.6_pruebas_y_rendimiento.md` (v1.0) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `planImplementacion_v1.9.2_refactor_paginas.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
+> **Versión:** 1.8 (alineado con `ERS v1.5`, `v1.9.7` Responsividad multi-viewport: móvil horizontal `844×390`, tableta `768×1024` en flujo móvil y escritorio exclusivo `>= 1024×540 px`, sobre `v1.9.6` Rendimiento móvil P0 y Hardening integral de Pruebas + OWASP Fases 1–5; suite Go `api/*` y `pkg/*` incl. `-race` en CI, proxy `/media` e integración HTTP `api/integration_http_test.go`, Vitest + `@vitest/coverage-v8` + fixtures centralizados, Playwright 4 viewports `360×800` / `844×390` / `768×1024` / `1280×800` + `@axe-core/playwright`, SonarQube Cloud, Gitleaks, `govulncheck`, `pnpm audit` y Sanity TypeGen)
+> **Basado en:** `ERS_LectorPobre.md` (v1.5) · `planImplementacion_v1.9.7_responsividad_movil_tableta.md` (v1.0) · `planImplementacion_v1.9.6_pruebas_y_rendimiento.md` (v1.0) · `panelControlImplementacion.md` (v2.3) · `planImplementacion_v1.9.0_variantes.md` (v2.0) · `planImplementacion_v1.9.1_skeletons.md` (v1.0) · `planImplementacion_v1.9.2_refactor_paginas.md` (v1.0) · `Arquitectura_Tecnica_Detallada_LectorPobre.md` (v2.3) · `Stack_Tecnologico_LectorPobre.md` (v1.1)
 > **Estándar de referencia:** IEEE 829 (Documentación de testing) · ISO/IEC 25010 (Calidad de software)
 > **Stack bajo prueba:** Nuxt.js 3.13+ · Vue 3.5+ · Tailwind CSS 3.4 · Go 1.22+ · Sanity.io v3 · Vercel · pnpm 9+ · Vitest 5 (`happy-dom`, `@vitest/coverage-v8`) · Playwright 1.63+ · SonarQube Cloud · Gitleaks
 
@@ -483,11 +483,11 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 
 ---
 
-### 5.9 Suite Automatizada Playwright Dual Viewport (`mobile` `360×800` + `desktop` `1280×800`, `v1.9.6`)
+### 5.9 Suite Automatizada Playwright Multi-Viewport (`mobile` `360×800`, `mobile-landscape` `844×390`, `tablet` `768×1024`, `desktop` `1280×800`, `v1.9.6`–`v1.9.7`)
 
-> Ejecutada automáticamente contra el build SSG (`.vercel/output/static` servido por `scripts/serve-static-e2e.mjs` o `BASE_URL` en CI Preview), sin `waitForTimeout` ni omisiones silenciosas.
+> Ejecutada automáticamente contra el build SSG (`.vercel/output/static` servido por `scripts/serve-static-e2e.mjs` o `BASE_URL` en CI Preview), sin `waitForTimeout` ni omisiones silenciosas. Los perfiles `mobile`, `mobile-landscape` y `tablet` se agrupan bajo el flujo móvil/táctil (`isMobileUiProject()`), reservando la UI de escritorio exclusivamente para `>= 1024×540 px`.
 
-| ID (`v1.9.6`) | Spec Playwright | Flujo verificado | RF / RNF |
+| ID (`v1.9.6`–`v1.9.7`) | Spec Playwright | Flujo verificado | RF / RNF |
 |---|---|---|---|
 | `ST-01`..`ST-03` | `tests/e2e/deploy.spec.ts` | Carga inicial del catálogo, navegación al PDP y enlace directo `wa.me` válido | RF-01, RF-02, RF-17 |
 | `ST-04`..`ST-05` | `tests/e2e/cart-whatsapp.spec.ts` | Carrito local (`localStorage`), ajuste/eliminación de piezas, WhatsApp codificado y targets táctiles `>= 44×44 px` | RF-14, RF-17, RNF-05 |
@@ -498,6 +498,7 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 | `ST-11` | `tests/e2e/not-found.spec.ts` | HTTP `404` real en rutas y slugs inexistentes con retorno al catálogo | RF-01, RNF-05 |
 | `ST-12` | `tests/e2e/accessibility.spec.ts` | Auditoría `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`): 0 violaciones `critical`/`serious` en `/` y PDP | RNF-05 |
 | `ST-13`..`ST-14` | `tests/e2e/reviews.spec.ts` | Selector de estrellas, validación cliente de reseña y envío controlado en `E2E_TARGET_ENV=staging` | RF-06, RF-07, RNF-04 |
+| `ST-RESP-01`..`ST-RESP-04` | `tests/e2e/responsive.spec.ts` | Header sticky compacto en móvil horizontal (`<= 64 px`), overlays full-height sin recorte (`short-wide`: `CartDrawer` 2 columnas, `VariantQuickSelectModal` footer 1 fila, `MobileFilterSheet`), tableta vertical en flujo móvil (`768×1024`, `"Carrito de Compras"` visible, botones `>= 48 px`, `CartDrawer <= 640 px` M3), escritorio exclusivo sin solapamiento (`1280×800`) y barra sticky PDP sin overflow (`UT-RESP-01..05` en Vitest; `0` `test.skip`) | RF-01, RF-02, RF-04, RF-18, RNF-05 |
 
 ---
 

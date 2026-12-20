@@ -190,4 +190,37 @@ describe('Layout default.vue: Header y Conmutador Dark Mode (RF-15, RNF-05)', ()
         expect(sanitizarHrefWhatsApp(null)).toBeUndefined();
         expect(sanitizarHrefWhatsApp(undefined)).toBeUndefined();
     });
+
+    it('UT-RESP-02: compacta header sticky en short y reserva controles de escritorio para desktop', () => {
+        const wrapper = mount(DefaultLayout, {
+            global: {
+                stubs: STUBS_DEFAULT,
+            },
+        });
+
+        const headerContainer = wrapper.find('header > div');
+        expect(headerContainer.classes()).toContain('short:min-h-[3.25rem]');
+        expect(headerContainer.classes()).toContain('desktop:min-h-[6rem]');
+
+        const logoImg = wrapper.find('header img');
+        expect(logoImg.classes()).toContain('short:h-9');
+        expect(logoImg.classes()).toContain('tablet:h-24');
+        expect(logoImg.classes()).toContain('desktop:h-28');
+
+        const catalogLink = wrapper
+            .findAll('header a')
+            .find((a) => a.text().includes('Catálogo'));
+        expect(catalogLink?.classes()).toContain('hidden');
+        expect(catalogLink?.classes()).toContain('desktop:inline-flex');
+
+        const cartBtn = wrapper.find('[data-testid="open-cart-button"]');
+        expect(cartBtn.classes()).toContain('tablet:min-h-[50px]');
+
+        const cartTextSpan = cartBtn
+            .findAll('span')
+            .find((s) => s.text() === 'Carrito de Compras');
+        expect(cartTextSpan?.classes()).toContain('hidden');
+        expect(cartTextSpan?.classes()).toContain('tablet:inline');
+        expect(cartTextSpan?.classes()).toContain('desktop:inline');
+    });
 });

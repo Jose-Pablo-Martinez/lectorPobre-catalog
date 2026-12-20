@@ -15,13 +15,13 @@ const SYNTHETIC_CLICK_GUARD_MS = 80;
 export interface SheetDragHandleProps {
     ariaLabel?: string;
     testId?: string;
-    hideOnDesktop?: 'md' | 'sm' | 'none';
+    hideOnDesktop?: 'md' | 'sm' | 'desktop' | 'none';
 }
 
 const {
     ariaLabel = 'Cerrar panel',
     testId = undefined,
-    hideOnDesktop = 'md',
+    hideOnDesktop = 'desktop',
 } = defineProps<SheetDragHandleProps>();
 
 const emit = defineEmits<{
@@ -32,7 +32,8 @@ const emit = defineEmits<{
 const visibilityClass = computed<string>(() => {
     if (hideOnDesktop === 'none') return 'flex';
     if (hideOnDesktop === 'sm') return 'flex sm:hidden';
-    return 'flex md:hidden';
+    if (hideOnDesktop === 'md') return 'flex md:hidden';
+    return 'flex desktop:hidden';
 });
 
 let activeSource: 'touch' | 'pointer' | null = null;
@@ -146,7 +147,7 @@ onBeforeUnmount(() => {
         type="button"
         :class="[
             visibilityClass,
-            'group w-full min-h-[44px] items-center justify-center pt-2 pb-1.5 px-4 shrink-0 cursor-pointer touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario',
+            'group w-full min-h-[44px] short:hidden items-center justify-center pt-2 pb-1.5 px-4 shrink-0 cursor-pointer touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario',
         ]"
         :aria-label="ariaLabel"
         :data-testid="testId"

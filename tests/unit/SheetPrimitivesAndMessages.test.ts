@@ -137,6 +137,10 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
             await wrapper.setProps({ hideOnDesktop: 'md' });
             expect(handle.classes()).toContain('md:hidden');
 
+            await wrapper.setProps({ hideOnDesktop: 'desktop' });
+            expect(handle.classes()).toContain('desktop:hidden');
+            expect(handle.classes()).toContain('short:hidden');
+
             wrapper.unmount();
         });
     });
@@ -177,6 +181,10 @@ describe('UT-UI-SHEET-01..04: Primitivas de Bottom Sheet, Botón Cerrar y Mensaj
             const panel = wrapper.find('[data-testid="sheet-panel"]');
             expect(panel.exists()).toBe(true);
             expect(panel.classes()).toContain('lp-modal-panel');
+            expect(panel.classes()).toContain('tablet:max-w-[600px]');
+            expect(panel.classes()).toContain('desktop:max-w-md');
+            expect(panel.classes()).toContain('short:h-[100dvh]');
+            expect(panel.classes()).toContain('short:max-h-[100dvh]');
 
             // Arrastre de la viñeta actualiza transform inline en tiempo real y luego se limpia al soltar
             const handle = wrapper.find('[data-testid="sheet-handle"]');

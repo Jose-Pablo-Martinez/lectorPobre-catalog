@@ -239,6 +239,9 @@ describe('MobileFloatingFilterBar.vue', () => {
         const wrapper = mount(MobileFloatingFilterBar, {
             props: { visible: true, activeFilterCount: 2, hasSearchQuery: true },
         });
+        const pill = wrapper.find('[data-testid="mobile-floating-bar"]');
+        expect(pill.classes()).toContain('desktop:hidden');
+        expect(pill.classes()).toContain('short:bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))]');
         expect(wrapper.find('[data-testid="floating-search-active-dot"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="floating-filter-count"]').text()).toBe('2');
 
@@ -293,6 +296,15 @@ describe('CatalogSearchToolbar.vue', () => {
             props: { ...baseProps, searchQuery: '', busquedaConfirmada: '', activeChips: [] },
         });
         expect(emptyWrapper.find('[data-testid="search-shortcut-hint"]').text()).toBe('Ctrl K');
+        expect(emptyWrapper.find('[data-testid="search-shortcut-hint"]').classes()).toContain(
+            'desktop-keyboard:inline-flex'
+        );
+        expect(emptyWrapper.find('[data-testid="mobile-open-filters-button"]').classes()).toContain(
+            'desktop:hidden'
+        );
+        expect(emptyWrapper.find('[data-testid="category-chip-all"]').classes()).toContain(
+            'pointer-coarse:min-h-[44px]'
+        );
         expect(emptyWrapper.find('[data-testid="mobile-search-submit-button"]').exists()).toBe(false);
 
         const wrapper = mount(CatalogSearchToolbar, { props: baseProps });

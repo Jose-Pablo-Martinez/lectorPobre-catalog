@@ -66,7 +66,7 @@ const {
 
 <template>
     <section
-        class="bg-white dark:bg-slate-900/90 border-2 border-brand-texto dark:border-slate-600 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] rounded-xl p-3.5 sm:p-6 md:p-7 grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3 sm:gap-x-6 sm:gap-y-3.5 md:gap-x-7 transition-colors"
+        class="bg-white dark:bg-slate-900/90 border-2 border-brand-texto dark:border-slate-600 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] rounded-xl p-3.5 short:p-3 desktop:p-7 grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3 sm:gap-x-6 sm:gap-y-3.5 md:gap-x-7 transition-colors"
         :aria-labelledby="headingId"
         :data-stock-threshold="umbralStockBajo"
         data-testid="featured-product-section"
@@ -123,8 +123,8 @@ const {
                 </span>
             </div>
 
-            <!-- Disparador interactivo y tooltip de explicabilidad de caja blanca (visible en sm+ para mantener limpio móvil) -->
-            <div class="relative hidden sm:inline-block">
+            <!-- Disparador interactivo y tooltip de explicabilidad de caja blanca (visible en escritorio para mantener limpio móvil/tableta) -->
+            <div class="relative hidden desktop:inline-block">
                 <button
                     type="button"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-slate-300 hover:text-brand-secundario dark:hover:text-brand-secundario transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded px-2 py-1 -ml-1 cursor-pointer"

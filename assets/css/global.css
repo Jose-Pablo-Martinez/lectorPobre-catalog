@@ -25,6 +25,29 @@
 
   /* Transiciones */
   --transition-base: 200ms ease-in-out;
+
+  /* Desplazamiento coordinado con el encabezado sticky por perfil de viewport */
+  --lp-header-offset: 5.25rem;
+  --lp-desktop-sticky-top: 9.25rem;
+}
+
+@media (max-height: 500px) {
+  :root {
+    --lp-header-offset: 3.75rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 540px) {
+  :root {
+    --lp-header-offset: 7.75rem;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 540px) {
+  :root {
+    --lp-header-offset: 9.5rem;
+    --lp-desktop-sticky-top: 9.25rem;
+  }
 }
 
 body {
@@ -364,11 +387,11 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
 
 /* WCAG 2.2 AA (2.4.11 Focus Not Obscured): evita que barras sticky oculten elementos enfocados */
 :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: var(--lp-header-offset, 5.25rem);
   scroll-margin-bottom: 6.5rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (min-height: 540px) {
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     scroll-margin-bottom: 2rem;
   }
@@ -403,7 +426,7 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
   opacity: 0;
   transform: translateY(100%);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) and (min-height: 540px) {
   .lp-modal-enter-from .lp-modal-panel,
   .lp-modal-leave-to .lp-modal-panel {
     transform: translateY(12px) scale(0.96);
@@ -436,7 +459,7 @@ html.dark .variante-minimalista .tarjeta-producto .aspect-square {
   opacity: 0;
   transform: translateY(100%);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) and (min-height: 540px) {
   .lp-drawer-enter-from .lp-drawer-panel,
   .lp-drawer-leave-to .lp-drawer-panel {
     opacity: 0.96;

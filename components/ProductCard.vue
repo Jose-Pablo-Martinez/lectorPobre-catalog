@@ -116,12 +116,12 @@ const {
             <div class="space-y-1.5">
                 <span
                     v-if="producto.categoria?.nombre"
-                    class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider text-brand-secundario"
+                    class="inline-block font-mono text-[11px] tablet:text-xs font-bold uppercase tracking-wider text-brand-secundario"
                 >
                     {{ producto.categoria.nombre }}
                 </span>
 
-                <h3 class="font-display font-bold text-sm sm:text-base text-brand-texto group-hover:text-brand-primario transition-colors line-clamp-2">
+                <h3 class="font-display font-bold text-sm sm:text-base tablet:text-lg text-brand-texto group-hover:text-brand-primario transition-colors line-clamp-2">
                     <NuxtLink
                         :to="detailHref"
                         class="focus-visible:outline-none focus-visible:underline"
@@ -132,7 +132,7 @@ const {
 
                 <span
                     v-if="activeOptionsCount > 1"
-                    class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-zinc-500 dark:text-slate-400"
+                    class="inline-flex items-center gap-1 font-mono text-[11px] tablet:text-xs font-semibold text-zinc-500 dark:text-slate-400"
                     data-testid="product-options-count"
                 >
                     <Layers class="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -141,7 +141,7 @@ const {
 
                 <p
                     v-if="producto.descripcion"
-                    class="font-sans text-xs text-zinc-600 dark:text-slate-300 line-clamp-2"
+                    class="font-sans text-xs tablet:text-sm text-zinc-600 dark:text-slate-300 line-clamp-2"
                 >
                     {{ producto.descripcion }}
                 </p>
@@ -149,9 +149,9 @@ const {
 
             <div class="pt-2.5 border-t border-zinc-100 dark:border-slate-700/60 space-y-2.5">
                 <div class="flex items-baseline justify-between gap-2">
-                    <span class="font-mono text-xs uppercase text-zinc-500 dark:text-slate-400 font-medium">Precio</span>
+                    <span class="font-mono text-xs tablet:text-sm uppercase text-zinc-500 dark:text-slate-400 font-medium">Precio</span>
                     <span
-                        class="font-mono font-bold text-sm sm:text-base text-brand-texto"
+                        class="font-mono font-bold text-sm sm:text-base tablet:text-lg text-brand-texto"
                         data-testid="product-price"
                     >
                         {{ formattedPrice }}
@@ -163,7 +163,7 @@ const {
                     :disabled="isButtonDisabled"
                     :aria-disabled="isButtonDisabled"
                     :class="[
-                        'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
+                        'min-h-[44px] tablet:min-h-[50px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm tablet:text-base font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         buttonClasses,
                     ]"
                     data-testid="add-to-order-button"

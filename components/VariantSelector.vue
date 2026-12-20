@@ -176,7 +176,9 @@ const getOptionButtonClasses = (
     isSelected: boolean,
     isOutOfStock: boolean
 ): string => {
-    const paddingClass = compact ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2 text-xs sm:text-sm';
+    const paddingClass = compact
+        ? 'px-3 py-1.5 text-xs tablet:px-4 tablet:py-2 tablet:text-sm tablet:min-h-[48px]'
+        : 'px-3.5 py-2 text-xs sm:text-sm tablet:min-h-[48px] tablet:text-sm';
 
     return [
         'min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border-2 font-sans font-bold transition-all cursor-pointer touch-manipulation focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-secundario',
@@ -228,7 +230,7 @@ const liveAnnouncement = computed<string>(() => {
                 :data-testid="`variant-dimension-${dim.name}`"
             >
                 <legend
-                    class="font-sans text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
+                    class="font-sans text-xs tablet:text-sm font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
                 >
                     {{ dim.name }}:
                     <span class="text-brand-texto dark:text-slate-100 normal-case font-extrabold">
@@ -296,7 +298,7 @@ const liveAnnouncement = computed<string>(() => {
             data-testid="variant-dimension-flat"
         >
             <legend
-                class="font-sans text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
+                class="font-sans text-xs tablet:text-sm font-bold uppercase tracking-wider text-zinc-600 dark:text-slate-300 mb-1.5"
             >
                 Opciones:
                 <span class="text-brand-texto dark:text-slate-100 normal-case font-extrabold">

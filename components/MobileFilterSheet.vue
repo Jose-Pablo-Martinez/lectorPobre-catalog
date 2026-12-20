@@ -72,6 +72,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         labelled-by="mobile-filter-sheet-title"
         close-label="Cerrar panel de filtros"
         desktop-variant="sheet"
+        panel-max-width-class="tablet:max-w-[640px] desktop:max-w-md"
         dialog-test-id="mobile-filter-sheet"
         backdrop-test-id="mobile-filter-sheet-backdrop"
         panel-test-id="mobile-filter-sheet-panel"
@@ -79,13 +80,13 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         @close="emit('close')"
     >
         <!-- Cabecera del Bottom Sheet -->
-        <header class="px-4 pt-0.5 pb-3 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
+        <header class="px-4 tablet:px-5 pt-0.5 short:pt-2 pb-3 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
             <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <SlidersHorizontal class="w-4 h-4 text-brand-secundario shrink-0" aria-hidden="true" />
                     <h2
                         id="mobile-filter-sheet-title"
-                        class="font-display font-extrabold text-base text-brand-texto dark:text-slate-100 truncate"
+                        class="font-display font-extrabold text-base tablet:text-lg text-brand-texto dark:text-slate-100 truncate"
                     >
                         Filtros
                     </h2>
@@ -107,7 +108,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         </header>
 
             <!-- Cuerpo desplazable -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain min-w-0 px-4 py-4 space-y-5">
+            <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain min-w-0 px-4 tablet:px-5 py-4 short:py-2.5 space-y-5 short:space-y-3">
                 <!-- Categorías -->
                 <fieldset class="space-y-2.5 m-0 p-0 border-0 min-w-0" aria-label="Categoría">
                     <legend class="font-mono text-[11px] font-bold uppercase text-zinc-500 dark:text-slate-400 mb-1">
@@ -117,7 +118,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                         <button
                             type="button"
                             :aria-pressed="selectedCategory === ''"
-                            class="min-h-[44px] max-w-full rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            class="min-h-[44px] tablet:min-h-[48px] max-w-full rounded-full px-3.5 tablet:px-4 py-1.5 text-xs tablet:text-sm font-semibold transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                             :class="
                                 selectedCategory === ''
                                     ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm font-bold'
@@ -133,7 +134,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                             :key="`sheet-${cat._id}`"
                             type="button"
                             :aria-pressed="selectedCategory === getCategorySlug(cat)"
-                            class="min-h-[44px] min-w-0 max-w-full inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            class="min-h-[44px] tablet:min-h-[48px] min-w-0 max-w-full inline-flex items-center gap-1.5 rounded-full px-3.5 tablet:px-4 py-1.5 text-xs tablet:text-sm font-semibold transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                             :class="
                                 selectedCategory === getCategorySlug(cat)
                                     ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm font-bold'
@@ -194,13 +195,13 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                     <legend class="font-mono text-[11px] font-bold uppercase text-zinc-500 dark:text-slate-400 mb-1">
                         Ordenar por
                     </legend>
-                    <div class="grid grid-cols-1 gap-1.5 min-w-0">
+                    <div class="grid grid-cols-1 short-wide:grid-cols-2 gap-1.5 min-w-0">
                         <button
                             v-for="opt in OPCIONES_ORDEN_CATALOGO"
                             :key="`sheet-sort-${opt.value}`"
                             type="button"
                             :aria-pressed="sortValue === opt.value"
-                            class="min-h-[44px] w-full min-w-0 max-w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-left text-xs font-sans transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            class="min-h-[44px] tablet:min-h-[48px] w-full min-w-0 max-w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-left text-xs tablet:text-sm font-sans transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                             :class="
                                 sortValue === opt.value
                                     ? 'bg-brand-acento text-zinc-950 font-bold border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm'
@@ -221,10 +222,10 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
             </div>
 
                 <!-- Pie pegajoso en zona del pulgar -->
-                <footer class="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
+                <footer class="px-4 tablet:px-5 pt-3 short:pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
                     <button
                         type="button"
-                        class="min-h-[44px] shrink-0 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        class="min-h-[44px] tablet:min-h-[50px] shrink-0 px-3.5 tablet:px-5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs tablet:text-sm font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                         data-testid="mobile-filter-sheet-reset"
                         @click="emit('resetAll')"
                     >
@@ -232,7 +233,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
                     </button>
                     <button
                         type="button"
-                        class="flex-1 min-w-0 min-h-[44px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
+                        class="flex-1 min-w-0 min-h-[44px] tablet:min-h-[50px] px-4 py-2 rounded-xl bg-brand-primario text-white font-display text-sm tablet:text-base font-extrabold border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario truncate"
                         data-testid="mobile-filter-sheet-apply"
                         @click="emit('close')"
                     >
