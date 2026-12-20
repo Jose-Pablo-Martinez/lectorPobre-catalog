@@ -163,7 +163,7 @@ const {
                     :disabled="isButtonDisabled"
                     :aria-disabled="isButtonDisabled"
                     :class="[
-                        'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
+                        'min-h-[44px] tablet:min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 text-xs sm:text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         buttonClasses,
                     ]"
                     data-testid="add-to-order-button"

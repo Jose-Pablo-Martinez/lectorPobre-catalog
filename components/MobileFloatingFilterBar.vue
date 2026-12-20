@@ -32,18 +32,18 @@ const emit = defineEmits<{
     >
         <div
             v-if="visible"
-            class="desktop:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] short:bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 flex justify-center px-4 pointer-events-none !mt-0"
+            class="desktop:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] tablet:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] short:bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 flex justify-center px-4 pointer-events-none !mt-0"
             data-testid="mobile-floating-bar"
         >
-            <div class="pointer-events-auto inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.7)]">
+            <div class="pointer-events-auto inline-flex items-center gap-1 tablet:gap-1.5 p-1.5 tablet:p-2 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-brand-texto dark:border-slate-500 shadow-hard dark:shadow-[4px_4px_0px_rgba(0,0,0,0.7)]">
                 <button
                     type="button"
-                    class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="min-h-[44px] tablet:min-h-[50px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-6 py-2 tablet:py-2.5 rounded-full text-xs tablet:text-sm font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     aria-label="Ir al buscador"
                     data-testid="floating-search-button"
                     @click="emit('focusSearch')"
                 >
-                    <Search class="w-4 h-4 text-brand-primario shrink-0" aria-hidden="true" />
+                    <Search class="w-4 h-4 tablet:w-5 tablet:h-5 text-brand-primario shrink-0" aria-hidden="true" />
                     <span>Buscar</span>
                     <span
                         v-if="hasSearchQuery"
@@ -54,22 +54,22 @@ const emit = defineEmits<{
                 </button>
 
                 <span
-                    class="h-6 w-px bg-zinc-300 dark:bg-slate-700 shrink-0"
+                    class="h-6 tablet:h-7 w-px bg-zinc-300 dark:bg-slate-700 shrink-0"
                     aria-hidden="true"
                 />
 
                 <button
                     type="button"
-                    class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="min-h-[44px] tablet:min-h-[50px] inline-flex items-center gap-2 tablet:gap-2.5 px-4 tablet:px-6 py-2 tablet:py-2.5 rounded-full text-xs tablet:text-sm font-display font-bold text-brand-texto dark:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     aria-label="Abrir filtros"
                     data-testid="floating-filter-button"
                     @click="emit('openFilters')"
                 >
-                    <SlidersHorizontal class="w-4 h-4 text-brand-secundario shrink-0" aria-hidden="true" />
+                    <SlidersHorizontal class="w-4 h-4 tablet:w-5 tablet:h-5 text-brand-secundario shrink-0" aria-hidden="true" />
                     <span>Filtrar</span>
                     <span
                         v-if="activeFilterCount > 0"
-                        class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-brand-acento text-zinc-950 font-mono text-[11px] font-extrabold border border-zinc-950"
+                        class="inline-flex items-center justify-center min-w-[1.25rem] tablet:min-w-[1.5rem] h-5 tablet:h-6 px-1.5 tablet:px-2 rounded-full bg-brand-acento text-zinc-950 font-mono text-[11px] tablet:text-xs font-extrabold border border-zinc-950"
                         data-testid="floating-filter-count"
                     >
                         {{ activeFilterCount }}

@@ -225,7 +225,7 @@ defineExpose({
                         :aria-activedescendant="idSugerenciaActiva"
                         placeholder="Busca llaveros, pines, stickers..."
                         :class="[
-                            'w-full min-w-0 min-h-[44px] pl-10 py-2 rounded-xl border-2 border-brand-texto/70 dark:border-slate-600 focus:border-brand-secundario focus:ring-2 focus:ring-brand-secundario/20 bg-zinc-50/80 dark:bg-slate-800 text-zinc-900 dark:text-slate-100 placeholder-zinc-500 dark:placeholder-slate-400 font-sans text-base desktop:text-sm focus:outline-none transition-all',
+                            'w-full min-w-0 min-h-[44px] tablet:min-h-[48px] pl-10 py-2 rounded-xl border-2 border-brand-texto/70 dark:border-slate-600 focus:border-brand-secundario focus:ring-2 focus:ring-brand-secundario/20 bg-zinc-50/80 dark:bg-slate-800 text-zinc-900 dark:text-slate-100 placeholder-zinc-500 dark:placeholder-slate-400 font-sans text-base desktop:text-sm focus:outline-none transition-all',
                             searchQuery ? 'pr-[4.75rem] desktop:pr-11' : 'pr-3 desktop-keyboard:pr-20',
                         ]"
                         data-testid="search-input"
@@ -273,7 +273,7 @@ defineExpose({
                 <!-- Móvil y tableta (< desktop): botón compacto de Filtros junto al buscador -->
                 <button
                     type="button"
-                    class="desktop:hidden min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-display font-bold border-2 transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="desktop:hidden min-h-[44px] tablet:min-h-[48px] shrink-0 inline-flex items-center justify-center gap-1.5 tablet:gap-2 px-3 tablet:px-5 py-2 rounded-xl text-xs tablet:text-sm font-display font-bold border-2 transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     :class="
                         activeFilterCount > 0
                             ? 'bg-brand-secundario/10 dark:bg-brand-secundario/20 border-brand-secundario text-brand-secundario'
@@ -283,7 +283,7 @@ defineExpose({
                     data-testid="mobile-open-filters-button"
                     @click="emit('openMobileFilters')"
                 >
-                    <SlidersHorizontal class="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <SlidersHorizontal class="w-4 h-4 tablet:w-[18px] tablet:h-[18px] shrink-0" aria-hidden="true" />
                     <span>Filtros</span>
                     <span
                         v-if="activeFilterCount > 0"
@@ -385,7 +385,7 @@ defineExpose({
                 <button
                     type="button"
                     :aria-pressed="categoriaSeleccionada === ''"
-                    class="min-h-[44px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] tablet:min-h-[46px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 rounded-full px-4 py-1.5 text-xs tablet:text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     :class="
                         categoriaSeleccionada === ''
                             ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] font-bold'
@@ -402,7 +402,7 @@ defineExpose({
                     :key="cat._id"
                     type="button"
                     :aria-pressed="categoriaSeleccionada === (cat.slug?.current ?? cat.nombre)"
-                    class="min-h-[44px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] tablet:min-h-[46px] desktop:min-h-[36px] pointer-coarse:min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs tablet:text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     :class="
                         categoriaSeleccionada === (cat.slug?.current ?? cat.nombre)
                             ? 'bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] font-bold'
@@ -434,7 +434,7 @@ defineExpose({
             >
                 <button
                     type="button"
-                    class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] tablet:min-h-[46px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 tablet:px-4 py-1.5 text-xs tablet:text-sm font-semibold bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     aria-label="Volver a todas las categorías"
                     data-testid="mobile-drilldown-back"
                     @click="emit('selectCategory', '')"
@@ -448,7 +448,7 @@ defineExpose({
                 <button
                     type="button"
                     :aria-pressed="subcategoriasSeleccionadas.length === 0"
-                    class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
+                    class="min-h-[44px] tablet:min-h-[46px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 tablet:px-4 py-1.5 text-xs tablet:text-sm font-bold bg-brand-secundario text-white border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation"
                     data-testid="mobile-drilldown-parent"
                     @click="emit('selectSubcategory', '')"
                 >
