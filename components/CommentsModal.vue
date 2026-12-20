@@ -102,8 +102,8 @@ watch(isOpen, async (opened) => {
         :labelled-by="titleId"
         close-label="Cerrar ventana de comentarios"
         desktop-variant="centered"
-        panel-max-width-class="desktop:max-w-3xl"
-        panel-max-height-class="max-h-[92vh] max-h-[92dvh] short:max-h-[95dvh] desktop:max-h-[86vh]"
+        panel-max-width-class="tablet:max-w-[640px] desktop:max-w-3xl"
+        panel-max-height-class="max-h-[92dvh] short:h-[100dvh] short:max-h-[100dvh] desktop:max-h-[86vh]"
         panel-class="desktop:shadow-hard desktop:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.75)]"
         dialog-test-id="comments-modal"
         backdrop-test-id="comments-modal-backdrop"
@@ -112,7 +112,7 @@ watch(isOpen, async (opened) => {
         @close="closeModal"
     >
         <!-- Cabecera compacta: prioriza el título y mantiene las estrellas como dato discreto -->
-        <header class="px-4 desktop:px-5 pt-1 short:pt-0.5 desktop:pt-3.5 pb-2.5 short:pb-1.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
+        <header class="px-4 desktop:px-5 pt-1 short:pt-2 desktop:pt-3.5 pb-2.5 short:pb-1.5 border-b border-zinc-200 dark:border-slate-800 shrink-0 rounded-t-2xl">
             <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2 min-w-0">

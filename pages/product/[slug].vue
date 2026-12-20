@@ -549,18 +549,28 @@ onMounted(() => {
     }
 
     if (typeof globalThis.IntersectionObserver === 'function') {
-        if (buyBoxRef.value) {
-            buyBoxObserver = new globalThis.IntersectionObserver(
-                (entries) => {
-                    const entry = entries[0];
-                    if (entry) {
-                        buyBoxOutOfView.value = !entry.isIntersecting;
-                    }
-                },
-                { threshold: 0.1 }
-            );
-            buyBoxObserver.observe(buyBoxRef.value);
-        }
+        watch(
+            buyBoxRef,
+            (el) => {
+                buyBoxObserver?.disconnect();
+                buyBoxObserver = null;
+                if (!el) {
+                    buyBoxOutOfView.value = false;
+                    return;
+                }
+                buyBoxObserver = new globalThis.IntersectionObserver(
+                    (entries) => {
+                        const entry = entries[0];
+                        if (entry) {
+                            buyBoxOutOfView.value = !entry.isIntersecting;
+                        }
+                    },
+                    { threshold: 0.1 }
+                );
+                buyBoxObserver.observe(el);
+            },
+            { immediate: true }
+        );
 
         const footerEl =
             typeof document !== 'undefined' ? document.querySelector('footer') : null;

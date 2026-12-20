@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
                 v-if="abierto"
                 ref="panelRef"
                 :style="panelDragStyle"
-                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))] desktop:pb-1.5 pt-0 px-3 desktop:absolute desktop:inset-auto desktop:right-0 desktop:top-full desktop:mt-2 desktop:z-20 desktop:w-64 desktop:rounded-xl desktop:border-2 desktop:border-brand-texto desktop:dark:border-slate-600 desktop:bg-white desktop:dark:bg-slate-800 desktop:shadow-hard desktop:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] desktop:p-1.5"
+                class="fixed inset-x-0 bottom-0 z-50 tablet:max-w-[540px] tablet:mx-auto rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))] short:max-h-[92dvh] desktop:pb-1.5 pt-0 px-3 desktop:absolute desktop:inset-auto desktop:right-0 desktop:top-full desktop:mt-2 desktop:z-20 desktop:w-64 desktop:max-w-none desktop:mx-0 desktop:rounded-xl desktop:border-2 desktop:border-brand-texto desktop:dark:border-slate-600 desktop:bg-white desktop:dark:bg-slate-800 desktop:shadow-hard desktop:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] desktop:p-1.5"
                 :data-testid="`${testIdPrefix}-panel`"
             >
                 <div class="desktop:hidden pb-2.5 short:pb-1.5 mb-2 border-b border-zinc-200 dark:border-slate-800">
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
                 <ul
                     :id="panelId"
                     :aria-label="tituloDialogo"
-                    class="space-y-1 max-h-[60vh] short:max-h-[65dvh] desktop:max-h-72 overflow-y-auto"
+                    class="space-y-1 short-wide:grid short-wide:grid-cols-2 short-wide:gap-1.5 short-wide:space-y-0 max-h-[60vh] short:max-h-[calc(92dvh-4.5rem)] desktop:max-h-72 overflow-y-auto"
                 >
                     <li v-for="opt in options" :key="opt.value">
                         <button

@@ -36,8 +36,8 @@ const {
     labelledBy,
     closeLabel,
     desktopVariant = 'centered',
-    panelMaxWidthClass = 'desktop:max-w-md',
-    panelMaxHeightClass = 'max-h-[88vh] max-h-[88dvh] short:max-h-[94dvh]',
+    panelMaxWidthClass = 'tablet:max-w-[600px] desktop:max-w-md',
+    panelMaxHeightClass = 'max-h-[88dvh] short:h-[100dvh] short:max-h-[100dvh]',
     panelClass = '',
     dialogTestId = undefined,
     backdropTestId = undefined,
@@ -67,7 +67,7 @@ const transitionName = computed<string>(() => {
 
 const dialogAlignmentClass = computed<string>(() => {
     if (desktopVariant === 'drawer-right') {
-        return 'justify-end items-end desktop:items-stretch p-0';
+        return 'justify-center desktop:justify-end items-end desktop:items-stretch p-0';
     }
     if (desktopVariant === 'sheet') {
         return 'items-end justify-center p-0';
@@ -77,12 +77,12 @@ const dialogAlignmentClass = computed<string>(() => {
 
 const panelChromeClass = computed<string>(() => {
     if (desktopVariant === 'drawer-right') {
-        return 'lp-drawer-panel desktop:max-h-none rounded-t-2xl desktop:rounded-none border-t-2 border-x-2 desktop:border-t-0 desktop:border-r-0 desktop:border-l-2 shadow-2xl';
+        return 'lp-drawer-panel desktop:max-h-none rounded-t-2xl short:rounded-none desktop:rounded-none border-t-2 border-x-2 short:border-0 desktop:border-t-0 desktop:border-r-0 desktop:border-l-2 shadow-2xl';
     }
     if (desktopVariant === 'sheet') {
-        return 'lp-sheet-panel rounded-t-2xl border-t-2 border-x-2 shadow-2xl';
+        return 'lp-sheet-panel rounded-t-2xl short:rounded-none border-t-2 border-x-2 short:border-0 shadow-2xl';
     }
-    return 'lp-modal-panel rounded-t-2xl desktop:rounded-2xl border-t-2 border-x-2 desktop:border-2 shadow-2xl';
+    return 'lp-modal-panel rounded-t-2xl short:rounded-none desktop:rounded-2xl border-t-2 border-x-2 short:border-0 desktop:border-2 shadow-2xl';
 });
 
 const handleVisibility = computed<'desktop' | 'none'>(() =>
@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
             :aria-labelledby="labelledBy"
             :class="[
                 dialogAlignmentClass,
-                'fixed inset-0 z-50 m-0 flex w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain',
+                'fixed inset-0 z-50 !m-0 flex w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain',
             ]"
             :data-testid="dialogTestId"
         >

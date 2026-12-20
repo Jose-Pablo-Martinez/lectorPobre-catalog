@@ -41,7 +41,7 @@ const increase = (): void => {
 
 <template>
     <div class="flex items-center justify-between gap-4">
-        <span class="font-sans text-xs font-semibold text-zinc-700 dark:text-slate-300">
+        <span class="font-sans text-xs tablet:text-sm font-semibold text-zinc-700 dark:text-slate-300">
             {{ label }}:
         </span>
 
@@ -49,7 +49,7 @@ const increase = (): void => {
             <button
                 type="button"
                 :disabled="disabled || model <= min"
-                class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
+                class="min-h-[44px] min-w-[44px] tablet:min-h-[48px] tablet:min-w-[48px] inline-flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 aria-label="Disminuir cantidad"
                 :data-testid="`${testIdPrefix}-decrease-qty`"
                 @click="decrease"
@@ -67,7 +67,7 @@ const increase = (): void => {
             <button
                 type="button"
                 :disabled="disabled || model >= effectiveMax"
-                class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
+                class="min-h-[44px] min-w-[44px] tablet:min-h-[48px] tablet:min-w-[48px] inline-flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario"
                 aria-label="Aumentar cantidad"
                 :data-testid="`${testIdPrefix}-increase-qty`"
                 @click="increase"

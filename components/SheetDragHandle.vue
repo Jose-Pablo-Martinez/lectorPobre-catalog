@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
         type="button"
         :class="[
             visibilityClass,
-            'group w-full min-h-[44px] items-center justify-center pt-2 pb-1.5 px-4 shrink-0 cursor-pointer touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario',
+            'group w-full min-h-[44px] short:hidden items-center justify-center pt-2 pb-1.5 px-4 shrink-0 cursor-pointer touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-secundario',
         ]"
         :aria-label="ariaLabel"
         :data-testid="testId"

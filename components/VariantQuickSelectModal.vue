@@ -180,7 +180,7 @@ const handleNavigateToDetail = (): void => {
         :labelled-by="titleId"
         close-label="Cerrar selector de opciones"
         desktop-variant="centered"
-        panel-max-width-class="desktop:max-w-md"
+        panel-max-width-class="tablet:max-w-[600px] desktop:max-w-md"
         dialog-test-id="variant-quick-select-modal"
         backdrop-test-id="quick-select-backdrop"
         panel-test-id="quick-select-panel"
@@ -189,8 +189,8 @@ const handleNavigateToDetail = (): void => {
     >
         <template v-if="activeProduct">
             <!-- Cabecera con miniatura sincronizada, título, precio y stock en vivo -->
-            <header class="flex items-start gap-3 px-4 pt-1.5 short:pt-0.5 desktop:pt-3.5 pb-3.5 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0">
-                <div class="w-16 h-16 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+            <header class="flex items-start short:items-center gap-3 px-4 tablet:px-5 pt-1.5 short:pt-2 desktop:pt-3.5 pb-3.5 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0">
+                <div class="w-16 h-16 short:w-11 short:h-11 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
                     <ProtectedImage
                         v-if="previewImageUrl"
                         :src="previewImageUrl"
@@ -202,15 +202,15 @@ const handleNavigateToDetail = (): void => {
                     />
                     <ImageIcon
                         v-else
-                        class="w-6 h-6 text-zinc-400 dark:text-slate-500"
+                        class="w-6 h-6 short:w-5 short:h-5 text-zinc-400 dark:text-slate-500"
                         aria-hidden="true"
                     />
                 </div>
 
-                <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex-1 min-w-0 space-y-1 short:space-y-0.5">
                     <h2
                         :id="titleId"
-                        class="font-display font-extrabold text-base text-brand-texto dark:text-slate-100 leading-snug line-clamp-2"
+                        class="font-display font-extrabold text-base short:text-sm tablet:text-lg text-brand-texto dark:text-slate-100 leading-snug line-clamp-2 short:line-clamp-1"
                         data-testid="quick-select-title"
                     >
                         {{ activeProduct.nombre }}
@@ -218,7 +218,7 @@ const handleNavigateToDetail = (): void => {
 
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            class="font-mono font-extrabold text-base text-brand-primario"
+                            class="font-mono font-extrabold text-base short:text-sm tablet:text-lg text-brand-primario"
                             data-testid="quick-select-price"
                         >
                             {{ activePriceFormatted }}
@@ -238,7 +238,7 @@ const handleNavigateToDetail = (): void => {
             </header>
 
             <!-- Cuerpo desplazable: Selector de variantes y cantidad -->
-            <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 short:py-2.5 space-y-4 short:space-y-2.5">
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 tablet:px-5 py-4 short:py-2.5 space-y-4 short:space-y-2.5">
                 <VariantSelector
                     v-model="selectedKey"
                     :variantes="activeProduct.variantes ?? []"
@@ -273,13 +273,13 @@ const handleNavigateToDetail = (): void => {
             </div>
 
             <!-- Pie fijo en zona del pulgar -->
-            <footer class="px-4 pt-3 short:pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 space-y-2 short:space-y-1.5 shrink-0">
+            <footer class="px-4 tablet:px-5 pt-3 short:py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 space-y-2 short:space-y-0 short:flex short:flex-row-reverse short:items-center short:gap-2.5 shrink-0">
                 <button
                     type="button"
                     :disabled="isAddButtonDisabled"
                     :aria-disabled="isAddButtonDisabled"
                     :class="[
-                        'min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
+                        'min-h-[44px] tablet:min-h-[48px] w-full short:flex-1 inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm tablet:text-base font-bold font-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer touch-manipulation',
                         addButtonClasses,
                     ]"
                     data-testid="quick-select-add"
@@ -300,7 +300,7 @@ const handleNavigateToDetail = (): void => {
 
                 <NuxtLink
                     :to="detailHref"
-                    class="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2 px-4 text-xs font-display font-bold text-brand-secundario dark:text-sky-300 hover:bg-brand-secundario/10 dark:hover:bg-sky-950/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                    class="min-h-[44px] tablet:min-h-[48px] w-full short:w-auto short:shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 px-4 text-xs tablet:text-sm font-display font-bold text-brand-secundario dark:text-sky-300 hover:bg-brand-secundario/10 dark:hover:bg-sky-950/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                     data-testid="quick-select-detail-link"
                     @click="handleNavigateToDetail"
                 >
