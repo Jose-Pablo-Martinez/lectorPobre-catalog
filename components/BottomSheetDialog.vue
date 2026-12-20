@@ -36,8 +36,8 @@ const {
     labelledBy,
     closeLabel,
     desktopVariant = 'centered',
-    panelMaxWidthClass = 'md:max-w-md',
-    panelMaxHeightClass = 'max-h-[88vh]',
+    panelMaxWidthClass = 'desktop:max-w-md',
+    panelMaxHeightClass = 'max-h-[88vh] max-h-[88dvh] short:max-h-[94dvh]',
     panelClass = '',
     dialogTestId = undefined,
     backdropTestId = undefined,
@@ -67,26 +67,26 @@ const transitionName = computed<string>(() => {
 
 const dialogAlignmentClass = computed<string>(() => {
     if (desktopVariant === 'drawer-right') {
-        return 'justify-end items-end md:items-stretch p-0';
+        return 'justify-end items-end desktop:items-stretch p-0';
     }
     if (desktopVariant === 'sheet') {
         return 'items-end justify-center p-0';
     }
-    return 'items-end md:items-center justify-center p-0 md:p-4';
+    return 'items-end desktop:items-center justify-center p-0 desktop:p-4';
 });
 
 const panelChromeClass = computed<string>(() => {
     if (desktopVariant === 'drawer-right') {
-        return 'lp-drawer-panel md:max-h-none rounded-t-2xl md:rounded-none border-t-2 border-x-2 md:border-t-0 md:border-r-0 md:border-l-2 shadow-2xl';
+        return 'lp-drawer-panel desktop:max-h-none rounded-t-2xl desktop:rounded-none border-t-2 border-x-2 desktop:border-t-0 desktop:border-r-0 desktop:border-l-2 shadow-2xl';
     }
     if (desktopVariant === 'sheet') {
         return 'lp-sheet-panel rounded-t-2xl border-t-2 border-x-2 shadow-2xl';
     }
-    return 'lp-modal-panel rounded-t-2xl md:rounded-2xl border-t-2 border-x-2 md:border-2 shadow-2xl';
+    return 'lp-modal-panel rounded-t-2xl desktop:rounded-2xl border-t-2 border-x-2 desktop:border-2 shadow-2xl';
 });
 
-const handleVisibility = computed<'md' | 'none'>(() =>
-    desktopVariant === 'sheet' ? 'none' : 'md'
+const handleVisibility = computed<'desktop' | 'none'>(() =>
+    desktopVariant === 'sheet' ? 'none' : 'desktop'
 );
 
 const panelInlineStyle = computed<Record<string, string> | undefined>(() => {

@@ -79,7 +79,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         @close="emit('close')"
     >
         <!-- Cabecera del Bottom Sheet -->
-        <header class="px-4 pt-0.5 pb-3 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
+        <header class="px-4 pt-0.5 pb-3 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0 min-w-0">
             <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <SlidersHorizontal class="w-4 h-4 text-brand-secundario shrink-0" aria-hidden="true" />
@@ -107,7 +107,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
         </header>
 
             <!-- Cuerpo desplazable -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain min-w-0 px-4 py-4 space-y-5">
+            <div class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain min-w-0 px-4 py-4 short:py-2.5 space-y-5 short:space-y-3.5">
                 <!-- Categorías -->
                 <fieldset class="space-y-2.5 m-0 p-0 border-0 min-w-0" aria-label="Categoría">
                     <legend class="font-mono text-[11px] font-bold uppercase text-zinc-500 dark:text-slate-400 mb-1">
@@ -221,7 +221,7 @@ const getCategorySlug = (cat: Categoria): string => cat.slug?.current ?? cat.nom
             </div>
 
                 <!-- Pie pegajoso en zona del pulgar -->
-                <footer class="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
+                <footer class="px-4 pt-3 short:pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 flex items-center gap-2.5 shrink-0 min-w-0">
                     <button
                         type="button"
                         class="min-h-[44px] shrink-0 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-display text-xs font-bold border-2 border-zinc-300 dark:border-slate-700 hover:border-brand-texto transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"

@@ -1,8 +1,8 @@
 <!--
   @file BaseSelect.vue
   @description Selector accesible reutilizable con estética Neo-Pop.
-  Se despliega como Bottom Sheet táctil en móvil (< sm) y como popover
-  anclado en escritorio (sm+), evitando los cuadros nativos inconsistentes.
+  Se despliega como Bottom Sheet táctil en móvil/tableta (< desktop) y como popover
+  anclado en escritorio (desktop), evitando los cuadros nativos inconsistentes.
   @satisfies RF-01, RF-04, RF-15, RNF-05
 -->
 <script setup lang="ts">
@@ -10,6 +10,7 @@ import { Check, ChevronDown } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import CloseButton from '~/components/CloseButton.vue';
 import SheetDragHandle from '~/components/SheetDragHandle.vue';
+import { isDesktopViewport } from '~/composables/ui/viewportBreakpoints';
 
 export interface BaseSelectOption {
     value: string;
@@ -89,8 +90,7 @@ const manejarClickFuera = (ev: Event): void => {
 };
 
 const manejarScroll = (ev: Event): void => {
-    if (!abierto.value || typeof window === 'undefined') return;
-    if (window.innerWidth < 640) return;
+    if (!abierto.value || !isDesktopViewport()) return;
     if (ev.target instanceof Node && panelRef.value?.contains(ev.target)) {
         return;
     }
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
             :aria-expanded="abierto"
             :aria-controls="panelId"
             :aria-label="ariaLabel || label || undefined"
-            class="min-h-[44px] sm:min-h-[38px] w-full min-w-0 max-w-full sm:w-auto sm:min-w-[12.5rem] inline-flex items-center justify-between gap-2.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-sm sm:text-xs font-sans font-semibold transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+            class="min-h-[44px] desktop:min-h-[38px] pointer-coarse:min-h-[44px] w-full min-w-0 max-w-full desktop:w-auto desktop:min-w-[12.5rem] inline-flex items-center justify-between gap-2.5 px-3.5 py-2 desktop:py-1.5 rounded-xl text-sm desktop:text-xs font-sans font-semibold transition-all touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
             :class="
                 abierto
                     ? 'bg-white dark:bg-slate-800 border-2 border-brand-secundario text-brand-texto dark:text-slate-100 shadow-hard-sm dark:shadow-[2px_2px_0px_rgba(0,0,0,0.6)]'
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
                 type="button"
                 tabindex="-1"
                 aria-label="Cerrar opciones"
-                class="fixed inset-0 z-40 bg-zinc-950/45 backdrop-blur-[2px] sm:hidden cursor-default"
+                class="fixed inset-0 z-40 bg-zinc-950/45 backdrop-blur-[2px] desktop:hidden cursor-default"
                 :data-testid="`${testIdPrefix}-backdrop`"
                 @click="cerrar()"
             />
@@ -210,22 +210,22 @@ onBeforeUnmount(() => {
 
         <Transition
             enter-active-class="transition duration-150 ease-out"
-            enter-from-class="opacity-0 translate-y-2 sm:translate-y-1"
+            enter-from-class="opacity-0 translate-y-2 desktop:translate-y-1"
             enter-to-class="opacity-100 translate-y-0"
             leave-active-class="transition duration-100 ease-in"
             leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 translate-y-2 sm:translate-y-1"
+            leave-to-class="opacity-0 translate-y-2 desktop:translate-y-1"
         >
             <div
                 v-if="abierto"
                 ref="panelRef"
                 :style="panelDragStyle"
-                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-1.5 pt-0 px-3 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:z-20 sm:w-64 sm:rounded-xl sm:border-2 sm:border-brand-texto sm:dark:border-slate-600 sm:bg-white sm:dark:bg-slate-800 sm:shadow-hard sm:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] sm:p-1.5"
+                class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 border-x-2 border-brand-texto dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))] desktop:pb-1.5 pt-0 px-3 desktop:absolute desktop:inset-auto desktop:right-0 desktop:top-full desktop:mt-2 desktop:z-20 desktop:w-64 desktop:rounded-xl desktop:border-2 desktop:border-brand-texto desktop:dark:border-slate-600 desktop:bg-white desktop:dark:bg-slate-800 desktop:shadow-hard desktop:dark:shadow-[4px_4px_0px_rgba(0,0,0,0.6)] desktop:p-1.5"
                 :data-testid="`${testIdPrefix}-panel`"
             >
-                <div class="sm:hidden pb-2.5 mb-2 border-b border-zinc-200 dark:border-slate-800">
+                <div class="desktop:hidden pb-2.5 short:pb-1.5 mb-2 border-b border-zinc-200 dark:border-slate-800">
                     <SheetDragHandle
-                        hide-on-desktop="sm"
+                        hide-on-desktop="desktop"
                         aria-label="Cerrar opciones"
                         :test-id="`${testIdPrefix}-handle`"
                         @close="cerrar(true)"
@@ -248,14 +248,14 @@ onBeforeUnmount(() => {
                 <ul
                     :id="panelId"
                     :aria-label="tituloDialogo"
-                    class="space-y-1 max-h-[60vh] sm:max-h-72 overflow-y-auto"
+                    class="space-y-1 max-h-[60vh] short:max-h-[65dvh] desktop:max-h-72 overflow-y-auto"
                 >
                     <li v-for="opt in options" :key="opt.value">
                         <button
                             type="button"
                             data-select-option
                             :aria-pressed="opt.value === modelValue"
-                            class="min-h-[48px] sm:min-h-[38px] w-full flex items-center justify-between gap-3 px-3.5 sm:px-3 py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-left text-sm sm:text-xs font-sans transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                            class="min-h-[48px] desktop:min-h-[38px] pointer-coarse:min-h-[44px] w-full flex items-center justify-between gap-3 px-3.5 desktop:px-3 py-2.5 desktop:py-2 rounded-xl desktop:rounded-lg text-left text-sm desktop:text-xs font-sans transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                             :class="
                                 opt.value === modelValue
                                     ? 'bg-brand-acento text-zinc-950 font-bold border-2 border-brand-texto dark:border-slate-500 shadow-hard-sm'

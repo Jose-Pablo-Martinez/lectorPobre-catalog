@@ -39,8 +39,8 @@ const handleSelect = (id: string): void => {
 
 <template>
     <div class="space-y-3" data-testid="legal-toc-nav">
-        <!-- Menú colapsable en móvil -->
-        <div class="lg:hidden rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm overflow-hidden">
+        <!-- Menú colapsable en móvil y tableta -->
+        <div class="desktop:hidden rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm overflow-hidden">
             <button
                 type="button"
                 class="w-full min-h-[44px] flex items-center justify-between gap-2 px-4 py-3 font-display font-bold text-sm text-zinc-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
@@ -83,7 +83,7 @@ const handleSelect = (id: string): void => {
         </div>
 
         <!-- Índice lateral fijo en escritorio -->
-        <aside class="hidden lg:block lg:sticky lg:top-28 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-sm">
+        <aside class="hidden desktop:block desktop:sticky desktop:top-[var(--lp-header-offset,9.5rem)] rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-sm">
             <h2 class="font-display font-bold text-sm uppercase tracking-wider text-zinc-900 dark:text-slate-100 mb-3 flex items-center gap-2">
                 <List class="w-4 h-4 text-brand-secundario" aria-hidden="true" />
                 <span>Contenido</span>

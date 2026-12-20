@@ -680,7 +680,7 @@ try {
 <template>
     <div
         class="space-y-8 sm:space-y-10"
-        :class="{ 'pb-24 lg:pb-0': mostrarBarraStickyMovil }"
+        :class="{ 'pb-24 desktop:pb-0': mostrarBarraStickyMovil }"
         data-testid="product-detail-page"
     >
         <!-- Navegación de regreso y migas de pan jerárquicas (P0.0-B) -->
@@ -719,7 +719,7 @@ try {
         <!-- Vista principal del producto -->
         <div
             v-if="producto"
-            class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+            class="grid grid-cols-1 desktop:grid-cols-12 gap-6 desktop:gap-8 items-start"
         >
             <!-- Columna izquierda: Galería 1:1 y miniaturas -->
             <ProductGallery
@@ -731,7 +731,7 @@ try {
             />
 
             <!-- Columna derecha: Conversión above-the-fold antes que descripción y tags -->
-            <div class="lg:col-span-6 space-y-6">
+            <div class="desktop:col-span-6 space-y-6">
                 <div class="p-5 sm:p-7 bg-white dark:bg-slate-900/90 rounded-2xl border border-zinc-200 dark:border-slate-800 shadow-sm space-y-5 transition-colors">
                     <!-- 1. Categoría, subcategorías temáticas y StockIndicator en vivo -->
                     <div class="flex flex-wrap items-center justify-between gap-2">

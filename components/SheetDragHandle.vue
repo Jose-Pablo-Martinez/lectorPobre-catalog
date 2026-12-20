@@ -15,13 +15,13 @@ const SYNTHETIC_CLICK_GUARD_MS = 80;
 export interface SheetDragHandleProps {
     ariaLabel?: string;
     testId?: string;
-    hideOnDesktop?: 'md' | 'sm' | 'none';
+    hideOnDesktop?: 'md' | 'sm' | 'desktop' | 'none';
 }
 
 const {
     ariaLabel = 'Cerrar panel',
     testId = undefined,
-    hideOnDesktop = 'md',
+    hideOnDesktop = 'desktop',
 } = defineProps<SheetDragHandleProps>();
 
 const emit = defineEmits<{
@@ -32,7 +32,8 @@ const emit = defineEmits<{
 const visibilityClass = computed<string>(() => {
     if (hideOnDesktop === 'none') return 'flex';
     if (hideOnDesktop === 'sm') return 'flex sm:hidden';
-    return 'flex md:hidden';
+    if (hideOnDesktop === 'md') return 'flex md:hidden';
+    return 'flex desktop:hidden';
 });
 
 let activeSource: 'touch' | 'pointer' | null = null;

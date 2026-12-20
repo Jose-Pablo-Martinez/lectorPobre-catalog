@@ -180,7 +180,7 @@ const handleNavigateToDetail = (): void => {
         :labelled-by="titleId"
         close-label="Cerrar selector de opciones"
         desktop-variant="centered"
-        panel-max-width-class="md:max-w-md"
+        panel-max-width-class="desktop:max-w-md"
         dialog-test-id="variant-quick-select-modal"
         backdrop-test-id="quick-select-backdrop"
         panel-test-id="quick-select-panel"
@@ -189,7 +189,7 @@ const handleNavigateToDetail = (): void => {
     >
         <template v-if="activeProduct">
             <!-- Cabecera con miniatura sincronizada, título, precio y stock en vivo -->
-            <header class="flex items-start gap-3 px-4 pt-1.5 md:pt-3.5 pb-3.5 border-b border-zinc-200 dark:border-slate-800 shrink-0">
+            <header class="flex items-start gap-3 px-4 pt-1.5 short:pt-0.5 desktop:pt-3.5 pb-3.5 short:pb-2 border-b border-zinc-200 dark:border-slate-800 shrink-0">
                 <div class="w-16 h-16 shrink-0 aspect-square bg-zinc-50 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
                     <ProtectedImage
                         v-if="previewImageUrl"
@@ -238,7 +238,7 @@ const handleNavigateToDetail = (): void => {
             </header>
 
             <!-- Cuerpo desplazable: Selector de variantes y cantidad -->
-            <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 short:py-2.5 space-y-4 short:space-y-2.5">
                 <VariantSelector
                     v-model="selectedKey"
                     :variantes="activeProduct.variantes ?? []"
@@ -273,7 +273,7 @@ const handleNavigateToDetail = (): void => {
             </div>
 
             <!-- Pie fijo en zona del pulgar -->
-            <footer class="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 space-y-2 shrink-0">
+            <footer class="px-4 pt-3 short:pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-zinc-50 dark:bg-slate-950/90 border-t border-zinc-200 dark:border-slate-800 space-y-2 short:space-y-1.5 shrink-0">
                 <button
                     type="button"
                     :disabled="isAddButtonDisabled"

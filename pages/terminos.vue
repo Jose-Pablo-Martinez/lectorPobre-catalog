@@ -91,8 +91,8 @@ useStaticPageSeo({
         </section>
 
         <!-- Índice lateral + cláusulas completas -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            <div class="lg:col-span-4">
+        <div class="grid grid-cols-1 desktop:grid-cols-12 gap-6 desktop:gap-8 items-start">
+            <div class="desktop:col-span-4">
                 <LegalTocNav
                     :items="tocItems"
                     :active-id="activeSectionId"
@@ -100,12 +100,12 @@ useStaticPageSeo({
                 />
             </div>
 
-            <div class="lg:col-span-8 space-y-4 sm:space-y-6">
+            <div class="desktop:col-span-8 space-y-4 sm:space-y-6">
                 <section
                     v-for="section in TERMS_SECTIONS"
                     :id="section.id"
                     :key="section.id"
-                    class="scroll-mt-28 rounded-2xl bg-white dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-4 sm:p-7 shadow-sm space-y-3 sm:space-y-4 transition-colors"
+                    class="scroll-mt-[var(--lp-header-offset,5.25rem)] rounded-2xl bg-white dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-4 sm:p-7 shadow-sm space-y-3 sm:space-y-4 transition-colors"
                     :aria-labelledby="`term-heading-${section.id}`"
                     :data-testid="`term-section-${section.id}`"
                 >
