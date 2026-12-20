@@ -164,7 +164,7 @@ const urlYouTube = computed(() =>
         :class="{ 'patron-decorativo-activo': configGlobal?.patronDecorativoActivo }"
     >
         <!-- Barra superior de anuncios del taller -->
-        <div class="bg-zinc-900 dark:bg-slate-950 text-white border-b border-zinc-800 py-2 px-4">
+        <div class="bg-zinc-900 dark:bg-slate-950 text-white border-b border-zinc-800 py-2 short:py-1 px-4">
             <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 font-sans text-xs font-medium tracking-wide text-center">
                 <Sparkles class="w-3.5 h-3.5 text-brand-acento shrink-0" aria-hidden="true" />
                 <span>
@@ -175,11 +175,11 @@ const urlYouTube = computed(() =>
 
         <!-- Encabezado principal Mobile-First optimizado para liberar espacio above-the-fold en móvil -->
         <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-zinc-200 dark:border-slate-800 transition-colors duration-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.25rem] sm:min-h-[6rem] py-2 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.25rem] short:min-h-[3.25rem] desktop:min-h-[6rem] py-2 short:py-1 desktop:py-3 flex items-center justify-between gap-3 desktop:gap-4">
                 <!-- Identidad de marca con logotipo del periquito artesano y tipografía -->
                 <NuxtLink
                     to="/"
-                    class="inline-flex items-center gap-2.5 sm:gap-4 min-h-[44px] py-0.5 sm:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
+                    class="inline-flex items-center gap-2.5 desktop:gap-4 min-h-[44px] py-0.5 short:py-0 desktop:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario rounded-lg group"
                     aria-label="Ir al inicio del catálogo de Lector Pobre"
                 >
                     <picture class="shrink-0">
@@ -187,7 +187,7 @@ const urlYouTube = computed(() =>
                         <img
                             src="/logo.png"
                             alt="Logotipo de Lector Pobre"
-                            class="h-14 sm:h-24 md:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+                            class="h-14 short:h-9 desktop:h-28 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
                             width="122"
                             height="112"
                             loading="eager"
@@ -195,20 +195,20 @@ const urlYouTube = computed(() =>
                         />
                     </picture>
                     <div class="flex flex-col justify-center">
-                        <span class="font-display font-extrabold text-lg sm:text-2xl tracking-tight text-zinc-900 dark:text-slate-100 leading-none group-hover:text-brand-primario transition-colors">
+                        <span class="font-display font-extrabold text-lg short:text-base desktop:text-2xl tracking-tight text-zinc-900 dark:text-slate-100 leading-none group-hover:text-brand-primario transition-colors">
                             {{ nombreSitio }}
                         </span>
-                        <span class="font-sans text-[11px] sm:text-sm font-semibold text-brand-secundario dark:text-sky-400 tracking-wide mt-0.5 sm:mt-1">
+                        <span class="font-sans text-[11px] short:hidden desktop:text-sm font-semibold text-brand-secundario dark:text-sky-400 tracking-wide mt-0.5 desktop:mt-1">
                             Arte &amp; Artesanías
                         </span>
                     </div>
                 </NuxtLink>
 
                 <!-- Acciones del Header: Navegación + Conmutador Dark Mode + Botón Táctil Lista de Pedido -->
-                <div class="flex items-center gap-2.5 sm:gap-4">
+                <div class="flex items-center gap-2.5 desktop:gap-4">
                     <NuxtLink
                         to="/"
-                        class="hidden sm:inline-flex items-center min-h-[44px] px-3 py-2 font-display font-bold text-sm text-brand-texto hover:text-brand-secundario transition-colors focus-visible:outline-none focus-visible:underline"
+                        class="hidden desktop:inline-flex items-center min-h-[44px] px-3 py-2 font-display font-bold text-sm text-brand-texto hover:text-brand-secundario transition-colors focus-visible:outline-none focus-visible:underline"
                     >
                         Catálogo
                     </NuxtLink>
@@ -216,7 +216,7 @@ const urlYouTube = computed(() =>
                     <!-- Botón Conmutador de Modo Oscuro (RF-15, RNF-05) con contraste >= 4.5:1 -->
                     <button
                         type="button"
-                        class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-lg bg-white dark:bg-slate-800 text-zinc-800 dark:text-amber-400 border-2 border-zinc-900 dark:border-slate-600 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:bg-zinc-100 dark:hover:bg-slate-700 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
+                        class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 short:p-2 rounded-lg bg-white dark:bg-slate-800 text-zinc-800 dark:text-amber-400 border-2 border-zinc-900 dark:border-slate-600 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:bg-zinc-100 dark:hover:bg-slate-700 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario cursor-pointer"
                         :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
                         :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
                         data-testid="theme-toggle-button"
@@ -228,13 +228,13 @@ const urlYouTube = computed(() =>
 
                     <button
                         type="button"
-                        class="min-h-[44px] inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 py-2 rounded-lg bg-brand-primario text-white font-display font-bold text-sm border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
+                        class="min-h-[44px] inline-flex items-center gap-2 desktop:gap-2.5 px-3.5 desktop:px-4 py-2 short:py-1.5 rounded-lg bg-brand-primario text-white font-display font-bold text-sm border-2 border-brand-texto dark:border-slate-400 shadow-hard-sm dark:shadow-[3px_3px_0px_rgba(0,0,0,0.6)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secundario"
                         aria-label="Abrir mi lista de pedido"
                         data-testid="open-cart-button"
                         @click="toggleCart"
                     >
                         <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span class="hidden sm:inline">Carrito de Compras</span>
+                        <span class="hidden desktop:inline">Carrito de Compras</span>
                         <span
                             class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1.5 rounded bg-brand-acento text-zinc-950 font-mono text-xs font-black border border-zinc-950"
                             data-testid="cart-badge-count"
@@ -247,7 +247,7 @@ const urlYouTube = computed(() =>
         </header>
 
         <!-- Contenido principal centrado max-w-7xl con espaciado Mobile-First (RNF-05) -->
-        <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 short:py-3 sm:px-6 desktop:py-8 lg:px-8">
             <slot />
         </main>
 
