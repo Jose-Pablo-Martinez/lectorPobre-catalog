@@ -333,3 +333,22 @@ git commit -m "docs(vyv): actualizar matriz VyV y changelog para la versión v1.
 
 - Para el PR hacia `develop`: `fix`, `ui/ux`, `a11y`, `enhancement`, `test`, `docs`.
 - Para el PR contenedor de release `develop` → `main` (`release(v1.9.7): ...`): usar `ignore-for-release` y actualizar `CHANGELOG.md` con la sección `## [1.9.7]`.
+
+---
+
+## 8. Anexo — Refinamiento UI/UX e IHC (`tablet:` M3 y `short-wide:` Split Landscape)
+
+Basado en revisión visual sobre `iPad Mini (768×1024)`, `Surface Pro 10 (960×1440)` y `Samsung Galaxy A55 (800×360)`, alineado a **Material Design 3** (`max-width: 640px` centrado en bottom sheets) y **NN/g + Baymard** (conversión a full-height en landscape corto, eliminación de recortes y agrupación ergonómica):
+
+- **Nuevas variantes mutuamente excluyentes en `tailwind.config.ts`:**
+  - `tablet`: `(min-width: 768px) and (max-width: 1023px) and (min-height: 540px)` (con `--lp-header-offset: 6.5rem`).
+  - `short-wide`: `(min-width: 640px) and (max-height: 500px)`.
+- **Tableta vertical (`tablet:`):** escala proporcionalmente controles y tipografía (`logo tablet:h-20`, botón tema/carrito/filtros/acciones `>= 48px`, píldora flotante `>= 50px`, etiqueta `"Carrito de Compras"` visible) y acota bottom sheets (`tablet:max-w-[600px]` / `tablet:max-w-[640px]`).
+- **Móvil horizontal (`short:` / `short-wide:`):**
+  - `SheetDragHandle` oculto en `short:` (`short:hidden`) liberando `44 px` (el botón `X` `>= 44×44 px` mantiene cierre de 1 toque según WCAG 2.2 AA 2.5.7).
+  - `BottomSheetDialog` usa `max-h-[88dvh] short:h-[100dvh] short:max-h-[100dvh] short:rounded-none short:border-0` (eliminando el duplicado `max-h-[88vh]`).
+  - `min-h-0` obligatorio en contenedores desplazables de `CartDrawer`, `MobileFilterSheet` y `VariantQuickSelectModal` para eliminar recortes de footer.
+  - `CartDrawer` en split 2 columnas (`short-wide:flex-row`: lista a la izquierda, resumen + WhatsApp a la derecha `short-wide:w-80`).
+  - `VariantQuickSelectModal` con cabecera compacta y pie en 1 fila (`short:flex-row-reverse`).
+  - `MobileFilterSheet` y `BaseSelect` con listas de opciones en 2 columnas (`short-wide:grid-cols-2`).
+- **Pruebas:** aserciones unitarias en `SheetPrimitivesAndMessages.test.ts` y `layout.test.ts`, y validaciones geométricas E2E sin `test.skip` en `tests/e2e/responsive.spec.ts`.

@@ -498,7 +498,7 @@ Las pruebas de sistema validan el comportamiento del sistema completo desplegado
 | `ST-11` | `tests/e2e/not-found.spec.ts` | HTTP `404` real en rutas y slugs inexistentes con retorno al catálogo | RF-01, RNF-05 |
 | `ST-12` | `tests/e2e/accessibility.spec.ts` | Auditoría `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`): 0 violaciones `critical`/`serious` en `/` y PDP | RNF-05 |
 | `ST-13`..`ST-14` | `tests/e2e/reviews.spec.ts` | Selector de estrellas, validación cliente de reseña y envío controlado en `E2E_TARGET_ENV=staging` | RF-06, RF-07, RNF-04 |
-| `ST-RESP-01`..`ST-RESP-04` | `tests/e2e/responsive.spec.ts` | Header sticky compacto en móvil horizontal (`<= 64 px`), tableta en flujo móvil (`768×1024`), escritorio exclusivo sin solapamiento (`1280×800`) y barra sticky PDP sin overflow (`UT-RESP-01..05` en Vitest) | RF-01, RF-02, RF-04, RF-18, RNF-05 |
+| `ST-RESP-01`..`ST-RESP-04` | `tests/e2e/responsive.spec.ts` | Header sticky compacto en móvil horizontal (`<= 64 px`), overlays full-height sin recorte (`short-wide`: `CartDrawer` 2 columnas, `VariantQuickSelectModal` footer 1 fila, `MobileFilterSheet`), tableta vertical en flujo móvil (`768×1024`, `"Carrito de Compras"` visible, botones `>= 48 px`, `CartDrawer <= 640 px` M3), escritorio exclusivo sin solapamiento (`1280×800`) y barra sticky PDP sin overflow (`UT-RESP-01..05` en Vitest; `0` `test.skip`) | RF-01, RF-02, RF-04, RF-18, RNF-05 |
 
 ---
 
