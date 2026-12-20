@@ -157,7 +157,9 @@ export function useSmartStickyBar(options: SmartStickyBarOptions) {
     onMounted(() => {
         if (typeof window === 'undefined') return;
         lastScrollY = Math.max(0, window.scrollY || 0);
-        evaluateScroll();
+        if (lastScrollY > 0) {
+            evaluateScroll();
+        }
         window.addEventListener('scroll', evaluateScroll, { passive: true });
         window.addEventListener('resize', evaluateScroll, { passive: true });
         window.visualViewport?.addEventListener('resize', evaluateScroll, { passive: true });

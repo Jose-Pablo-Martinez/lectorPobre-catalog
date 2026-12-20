@@ -11,7 +11,9 @@ export default defineNuxtConfig({
     experimental: { appManifest: false },
     modules: ['@nuxtjs/tailwindcss', '@nuxtjs/sanity'],
 
-    css: ['~/assets/css/global.css'],
+    tailwindcss: {
+        cssPath: '~/assets/css/global.css',
+    },
 
     // Excluir subdirectorios del monorepo (como sanity/node_modules con miles de archivos)
     // y archivos placeholder vacíos para evitar bloqueos del watcher y fallos EPIPE en esbuild.
